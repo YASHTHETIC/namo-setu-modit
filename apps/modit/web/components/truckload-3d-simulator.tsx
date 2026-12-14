@@ -123,9 +123,9 @@ export function Truckload3DSimulator({
             <span className="text-micro font-black tracking-wider text-[#7CB518] uppercase">
               Smart Logistics Engine
             </span>
-            <h3 className="text-title-md font-black tracking-tight text-white flex items-center gap-2">
+            <h3 className="text-title-md font-black tracking-tight text-white flex flex-wrap items-center gap-2">
               <span>3D Fleet &amp; Truckload Simulator</span>
-              <span className="text-tiny font-extrabold bg-white/10 text-[#00BCD4] px-2 py-0.5 rounded-full border border-[#00BCD4]/30">
+              <span className="text-tiny font-extrabold bg-white/10 text-[#00BCD4] px-2 py-0.5 rounded-full border border-[#00BCD4]/30 whitespace-nowrap shrink-0">
                 MoRTH Compliant
               </span>
             </h3>

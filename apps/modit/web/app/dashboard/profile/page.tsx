@@ -1,22 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createApiClient } from "@foundation/api-client";
 import Link from "next/link";
 import {
   User, Shield, Bell, Key, Eye, EyeOff, CheckCircle, Loader2, MapPin, Plus, Trash2,
-  Package, Heart, MessageCircle, Smartphone, ShieldCheck,
+  Package, Heart, MessageCircle, Smartphone, ShieldCheck, Building2, CreditCard, CheckCircle2, Clock, FileText,
 } from "lucide-react";
 import { getAccessToken } from "@/lib/auth";
 import { env } from "@/lib/env";
-import { cn } from "@/lib/utils";
+import { cn, formatINR2 } from "@/lib/utils";
 import { useAddressStore } from "@/lib/address-store";
 import { AddressForm } from "@/components/address-form";
 import { useToast } from "@foundation/ui";
+import { useCurrentUser } from "@/lib/use-current-user";
+import { useAuthReady } from "@/lib/use-auth";
+import { useInvoices, useMyBusinessProfile, useMyCreditStatus, useRegisterBusinessProfile } from "@/lib/modit-api";
 
 const tabs = [
   { id: "overview", label: "Overview", icon: User },
+  { id: "business", label: "Business & Credit", icon: Building2 },
   { id: "addresses", label: "Addresses", icon: MapPin },
   { id: "sessions", label: "Sessions", icon: Key },
   { id: "security", label: "Security", icon: Shield },
@@ -44,6 +48,10 @@ interface UserProfile {
 }
 
 function OverviewTab() {
+  const { isStaff } = useCurrentUser();
+  const loggedIn = useAuthReady();
+  const { data: business } = useMyBusinessProfile(loggedIn);
+  const { data: credit } = useMyCreditStatus(loggedIn);
   const { data: user, isLoading } = useQuery<UserProfile>({
     queryKey: ["modit", "profile"],
     queryFn: () => getClient().request<UserProfile>("/auth/profile"),
@@ -59,7 +67,7 @@ function OverviewTab() {
 
   const infoItems = [
     { label: "Role", value: user?.roles?.[0]?.name ?? "User", color: "#2D1B69", bg: "#F0ECF9" },
-    { label: "Organization", value: "N/A", color: "#00BCD4", bg: "#E0F7FA" },
+    { label: "Organization", value: business?.name ? `${business.name}${business.gst_number ? ` (${business.gst_number})` : ""}` : "Individual Account", color: "#00BCD4", bg: "#E0F7FA" },
     { label: "Joined", value: user?.created_at ? new Date(user.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "N/A", color: "#7CB518", bg: "#F0F9E8" },
     { label: "Last Login", value: user?.last_login_at ? new Date(user.last_login_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "N/A", color: "#E91E63", bg: "#FCE4EC" },
   ];
@@ -98,7 +106,8 @@ function OverviewTab() {
           { label: "My Orders", href: "/orders", icon: Package, tint: "bg-[#F0ECF9] text-[#2D1B69]" },
           { label: "Wishlist", href: "/wishlist", icon: Heart, tint: "bg-[#FCE4EC] text-[#E91E63]" },
           { label: "Need help?", href: "/contact", icon: MessageCircle, tint: "bg-[#F0F9E8] text-[#5A8010]" },
-          { label: "Admin Panel", href: "/admin", icon: ShieldCheck, tint: "bg-[#FCE4EC] text-[#E91E63]" },
+          ...(credit?.has_account && credit.is_active ? [{ label: `Credit: ${formatINR2(credit.available_credit)}`, href: "/checkout", icon: CreditCard, tint: "bg-[#E0F7FA] text-[#00838F]" }] : []),
+          ...(isStaff ? [{ label: "Admin Panel", href: "/admin", icon: ShieldCheck, tint: "bg-[#FCE4EC] text-[#E91E63]" }] : []),
         ].map((t) => (
           <Link
             key={t.label}
@@ -130,6 +139,327 @@ function OverviewTab() {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+const GSTIN_REGEX = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+const PAN_REGEX = /^[A-Z]{5}\d{4}[A-Z]$/;
+
+function BusinessAndCreditTab() {
+  const loggedIn = useAuthReady();
+  const toast = useToast();
+  const { data: business, isLoading: bizLoading } = useMyBusinessProfile(loggedIn);
+  const { data: credit, isLoading: creditLoading } = useMyCreditStatus(loggedIn);
+  const { data: invoices = [] } = useInvoices(undefined, loggedIn);
+  const registerBiz = useRegisterBusinessProfile();
+
+  const [name, setName] = useState("");
+  const [legalName, setLegalName] = useState("");
+  const [orgType, setOrgType] = useState<"builder" | "contractor" | "enterprise" | "dealer">("builder");
+  const [gstNumber, setGstNumber] = useState("");
+  const [panNumber, setPanNumber] = useState("");
+  const [regNumber, setRegNumber] = useState("");
+  const [billingEmail, setBillingEmail] = useState("");
+  const [formError, setFormError] = useState("");
+
+  useEffect(() => {
+    if (!business) return;
+    setName(business.name || "");
+    setLegalName(business.legal_name || "");
+    if (
+      business.organization_type === "builder" ||
+      business.organization_type === "contractor" ||
+      business.organization_type === "enterprise" ||
+      business.organization_type === "dealer"
+    ) {
+      setOrgType(business.organization_type);
+    }
+    setGstNumber(business.gst_number || "");
+    setPanNumber(business.pan_number || "");
+    setRegNumber(business.registration_number || "");
+    setBillingEmail(business.billing_email || "");
+  }, [business]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError("");
+    const cleanName = name.trim();
+    const cleanGst = gstNumber.trim().toUpperCase();
+    const cleanPan = panNumber.trim().toUpperCase();
+    if (cleanName.length < 2) {
+      setFormError("Company or firm name is required.");
+      return;
+    }
+    if (!GSTIN_REGEX.test(cleanGst)) {
+      setFormError("Enter a valid 15-character GSTIN (e.g. 27AABCU9603R1ZM).");
+      return;
+    }
+    if (!PAN_REGEX.test(cleanPan)) {
+      setFormError("Enter a valid 10-character PAN (e.g. AABCU9603R).");
+      return;
+    }
+
+    registerBiz.mutate(
+      {
+        name: cleanName,
+        legal_name: legalName.trim() || null,
+        organization_type: orgType,
+        gst_number: cleanGst,
+        pan_number: cleanPan,
+        registration_number: regNumber.trim() || null,
+        billing_email: billingEmail.trim() || null,
+      },
+      {
+        onSuccess: (saved) => {
+          toast.success(
+            "Business KYC saved",
+            `${saved.name} is registered and queued for Net-30 credit review.`
+          );
+        },
+        onError: (err: Error) => {
+          setFormError(err.message || "Could not save business KYC details.");
+        },
+      }
+    );
+  };
+
+  const utilizationPct =
+    credit && credit.credit_limit > 0
+      ? Math.max(0, Math.min(100, Math.round((credit.available_credit / credit.credit_limit) * 100)))
+      : 0;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h3 className="text-body-md font-bold text-[#150726]">Business Account &amp; Net-30 Credit</h3>
+        <p className="text-micro text-[#9B8CB5] mt-0.5">
+          Register your GSTIN and PAN to unlock 30-day credit terms on bulk material orders.
+        </p>
+      </div>
+
+      {/* Live Net-30 Status Card */}
+      <div className="rounded-2xl border border-[#DDD6EE] bg-[#F8F6FC] p-5">
+        {creditLoading || bizLoading ? (
+          <p className="text-caption font-bold text-[#9B8CB5]">Checking business credit status...</p>
+        ) : credit?.has_account && credit.is_active ? (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-5 w-5 text-[#7CB518]" />
+                <span className="text-body-sm font-extrabold text-[#150726]">
+                  {credit.organization_name || business?.name || "Approved Business Credit"}
+                </span>
+              </div>
+              <span className="rounded-full bg-[#F0F9E8] px-3 py-1 text-tiny font-bold text-[#5A8010]">
+                Active · Net {credit.due_days} days
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 tabular-nums">
+              <div className="rounded-xl bg-white border border-[#DDD6EE] p-3">
+                <p className="text-tiny font-bold uppercase text-[#9B8CB5]">Available Balance</p>
+                <p className="text-title-sm font-extrabold text-[#5A8010] mt-0.5">
+                  {formatINR2(credit.available_credit)}
+                </p>
+              </div>
+              <div className="rounded-xl bg-white border border-[#DDD6EE] p-3">
+                <p className="text-tiny font-bold uppercase text-[#9B8CB5]">Sanctioned Limit</p>
+                <p className="text-title-sm font-extrabold text-[#150726] mt-0.5">
+                  {formatINR2(credit.credit_limit)}
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <div className="h-2 w-full rounded-full bg-[#E8E0F7] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#7CB518] transition-all"
+                  style={{ width: `${utilizationPct}%` }}
+                />
+              </div>
+              <p className="text-tiny text-[#5C4A7A] mt-1 tabular-nums">
+                {utilizationPct}% of Net-{credit.due_days} credit available
+                {credit.gst_number ? ` · GSTIN ${credit.gst_number}` : ""}
+              </p>
+            </div>
+          </div>
+        ) : business ? (
+          <div className="flex items-start gap-3">
+            <Clock className="h-5 w-5 text-[#FF9800] shrink-0 mt-0.5" />
+            <div>
+              <p className="text-body-sm font-extrabold text-[#150726]">
+                {business.name} — Pending Net-30 Credit Approval
+              </p>
+              <p className="text-micro text-[#5C4A7A] mt-1">
+                GSTIN <span className="font-mono font-bold text-[#150726]">{business.gst_number || "N/A"}</span> &amp; PAN{" "}
+                <span className="font-mono font-bold text-[#150726]">{business.pan_number || "N/A"}</span> are queued for our credit team review. You can continue ordering via Razorpay or COD meanwhile.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-start gap-3">
+            <CreditCard className="h-5 w-5 text-[#2D1B69] shrink-0 mt-0.5" />
+            <div>
+              <p className="text-body-sm font-extrabold text-[#150726]">Apply for Net-30 Business Credit</p>
+              <p className="text-micro text-[#5C4A7A] mt-1">
+                Submit your GSTIN and PAN below so our credit desk can verify your firm and enable Net-30 billing at checkout.
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Business KYC Form */}
+      <form onSubmit={handleSubmit} className="space-y-3 rounded-2xl border border-[#DDD6EE] bg-white p-5">
+        <p className="text-body-sm font-extrabold text-[#150726]">
+          {business ? "Update Company KYC Details" : "Company KYC Details"}
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label className="block">
+            <span className="block text-micro font-bold text-[#5C4A7A] mb-1">Trading / Company Name *</span>
+            <input
+              type="text"
+              aria-label="Company Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Apex Infra Builders"
+              className="w-full rounded-xl border border-[#DDD6EE] px-3 py-2 text-body-sm font-medium text-[#150726] outline-none focus:border-[#2D1B69]"
+            />
+          </label>
+          <label className="block">
+            <span className="block text-micro font-bold text-[#5C4A7A] mb-1">Business Type *</span>
+            <select
+              aria-label="Business Type"
+              value={orgType}
+              onChange={(e) => setOrgType(e.target.value as "builder" | "contractor" | "enterprise" | "dealer")}
+              className="w-full rounded-xl border border-[#DDD6EE] bg-white px-3 py-2 text-body-sm font-medium text-[#150726] outline-none focus:border-[#2D1B69]"
+            >
+              <option value="builder">Builder / Developer</option>
+              <option value="contractor">Civil / MEP Contractor</option>
+              <option value="enterprise">Enterprise Procurement</option>
+              <option value="dealer">Hardware Dealer</option>
+            </select>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label className="block">
+            <span className="block text-micro font-bold text-[#5C4A7A] mb-1">GSTIN (15 characters) *</span>
+            <input
+              type="text"
+              aria-label="Business GSTIN"
+              maxLength={15}
+              value={gstNumber}
+              onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
+              placeholder="27AABCU9603R1ZM"
+              className="w-full rounded-xl border border-[#DDD6EE] px-3 py-2 text-body-sm font-mono font-bold text-[#150726] uppercase outline-none focus:border-[#2D1B69]"
+            />
+          </label>
+          <label className="block">
+            <span className="block text-micro font-bold text-[#5C4A7A] mb-1">PAN (10 characters) *</span>
+            <input
+              type="text"
+              aria-label="Business PAN"
+              maxLength={10}
+              value={panNumber}
+              onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
+              placeholder="AABCU9603R"
+              className="w-full rounded-xl border border-[#DDD6EE] px-3 py-2 text-body-sm font-mono font-bold text-[#150726] uppercase outline-none focus:border-[#2D1B69]"
+            />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label className="block">
+            <span className="block text-micro font-bold text-[#5C4A7A] mb-1">Legal Entity Name (optional)</span>
+            <input
+              type="text"
+              aria-label="Legal Entity Name"
+              value={legalName}
+              onChange={(e) => setLegalName(e.target.value)}
+              placeholder="As on GST certificate"
+              className="w-full rounded-xl border border-[#DDD6EE] px-3 py-2 text-body-sm font-medium text-[#150726] outline-none focus:border-[#2D1B69]"
+            />
+          </label>
+          <label className="block">
+            <span className="block text-micro font-bold text-[#5C4A7A] mb-1">CIN / MSME Udyam (optional)</span>
+            <input
+              type="text"
+              aria-label="Registration Number"
+              value={regNumber}
+              onChange={(e) => setRegNumber(e.target.value)}
+              placeholder="CIN or UDYAM-..."
+              className="w-full rounded-xl border border-[#DDD6EE] px-3 py-2 text-body-sm font-medium text-[#150726] outline-none focus:border-[#2D1B69]"
+            />
+          </label>
+        </div>
+
+        <label className="block">
+          <span className="block text-micro font-bold text-[#5C4A7A] mb-1">Accounts / Billing Email (optional)</span>
+          <input
+            type="email"
+            aria-label="Billing Email"
+            value={billingEmail}
+            onChange={(e) => setBillingEmail(e.target.value)}
+            placeholder="accounts@company.in"
+            className="w-full rounded-xl border border-[#DDD6EE] px-3 py-2 text-body-sm font-medium text-[#150726] outline-none focus:border-[#2D1B69]"
+          />
+        </label>
+
+        {formError && (
+          <p className="rounded-xl bg-[#FCE4EC] px-3 py-2 text-micro font-bold text-[#AD1457]">{formError}</p>
+        )}
+
+        <button
+          type="submit"
+          disabled={registerBiz.isPending}
+          className="w-full sm:w-auto px-6 h-11 rounded-xl bg-[#2D1B69] text-white text-body-sm font-bold hover:bg-[#1E1245] disabled:opacity-50 transition-all"
+        >
+          {registerBiz.isPending ? "Submitting..." : business ? "Save Company Details" : "Submit for Net-30 Credit"}
+        </button>
+      </form>
+
+      {/* Net-30 / Organization Invoices */}
+      {invoices.length > 0 && (
+        <div className="rounded-2xl border border-[#DDD6EE] bg-white p-5 space-y-2.5">
+          <div className="flex items-center gap-2">
+            <FileText className="h-4 w-4 text-[#2D1B69]" />
+            <p className="text-body-sm font-extrabold text-[#150726]">Business Invoices</p>
+          </div>
+          <div className="space-y-2">
+            {invoices.slice(0, 6).map((inv) => (
+              <div
+                key={inv.id}
+                className="flex items-center justify-between gap-3 rounded-xl bg-[#F8F6FC] px-3.5 py-2.5 text-caption"
+              >
+                <div>
+                  <p className="font-bold text-[#150726]">{inv.invoice_number}</p>
+                  <p className="text-tiny text-[#9B8CB5]">
+                    Issued {String(inv.invoice_date).slice(0, 10)}
+                    {inv.due_date ? ` · Due ${String(inv.due_date).slice(0, 10)}` : ""}
+                  </p>
+                </div>
+                <div className="text-right tabular-nums">
+                  <p className="font-extrabold text-[#150726]">{formatINR2(inv.grand_total)}</p>
+                  <span
+                    className={`inline-block rounded-full px-2 py-0.5 text-tiny font-bold uppercase ${
+                      inv.status === "paid"
+                        ? "bg-[#F0F9E8] text-[#5A8010]"
+                        : inv.status === "cancelled"
+                        ? "bg-[#FCE4EC] text-[#AD1457]"
+                        : "bg-[#F0ECF9] text-[#2D1B69]"
+                    }`}
+                  >
+                    {inv.status}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -624,6 +954,7 @@ export default function ProfilePage() {
         <div className="flex-1">
           <div className="rounded-2xl border border-[#DDD6EE] bg-white p-6">
             {activeTab === "overview" && <OverviewTab />}
+            {activeTab === "business" && <BusinessAndCreditTab />}
             {activeTab === "addresses" && <AddressesTab />}
             {activeTab === "sessions" && <SessionsTab />}
             {activeTab === "security" && <SecurityTab />}

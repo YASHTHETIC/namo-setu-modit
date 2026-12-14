@@ -562,6 +562,7 @@ function ProductsContent() {
                   <div className="flex items-center gap-2">
                     <input
                       type="number"
+                      aria-label="Minimum price"
                       value={priceRange[0]}
                       onChange={(e) => setPriceRange([Number(e.target.value), priceRange[1]])}
                       className="h-9 w-full rounded-lg border border-[#DDD6EE] bg-white px-2.5 text-xs font-medium focus:outline-none focus:ring-2 transition-all focus:border-[#2D1B69] focus:ring-[#2D1B69]/10"
@@ -570,6 +571,7 @@ function ProductsContent() {
                     <span className="text-tiny font-bold text-[var(--text-muted)]">TO</span>
                     <input
                       type="number"
+                      aria-label="Maximum price"
                       value={priceRange[1]}
                       onChange={(e) => setPriceRange([priceRange[0], Number(e.target.value)])}
                       className="h-9 w-full rounded-lg border border-[#DDD6EE] bg-white px-2.5 text-xs font-medium focus:outline-none focus:ring-2 transition-all focus:border-[#2D1B69] focus:ring-[#2D1B69]/10"
@@ -663,15 +665,19 @@ function ProductsContent() {
                 </div>
 
                 {/* In Stock */}
-                <div
-                  className="flex items-center gap-2.5 cursor-pointer rounded-xl px-3 py-2.5 transition-all"
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={inStockOnly}
+                  aria-label="In Stock Only"
+                  className="w-full text-left flex items-center gap-2.5 cursor-pointer rounded-xl px-3 py-2.5 transition-all"
                   style={{
                     background: inStockOnly ? 'linear-gradient(135deg, #ECFDF5, #D1FAE5)' : 'transparent',
                     border: inStockOnly ? '1px solid #A7F3D0' : '1px solid transparent',
                   }}
                   onClick={() => setInStockOnly(!inStockOnly)}
                 >
-                  <div
+                  <span
                     className="h-4 w-4 rounded border-2 flex items-center justify-center transition-all flex-shrink-0"
                     style={{
                       borderColor: inStockOnly ? '#059669' : '#D1D5DB',
@@ -683,11 +689,11 @@ function ProductsContent() {
                         <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                       </svg>
                     )}
-                  </div>
+                  </span>
                   <span className={`text-xs ${inStockOnly ? 'font-bold text-emerald-700' : 'font-medium text-[var(--text-secondary)]'}`}>
                     In Stock Only
                   </span>
-                </div>
+                </button>
 
                 {/* Clear */}
                 {hasActiveFilters && (
@@ -709,9 +715,9 @@ function ProductsContent() {
           {/* Blinkit-exact search results headline */}
           {search && (
             <div className="mb-3 px-1">
-              <h1 className="text-body-lg sm:text-title-sm font-extrabold text-[#150726] tracking-tight">
+              <h2 className="text-body-lg sm:text-title-sm font-extrabold text-[#150726] tracking-tight">
                 Showing results for &ldquo;{search}&rdquo;
-              </h1>
+              </h2>
             </div>
           )}
 
@@ -745,6 +751,7 @@ function ProductsContent() {
 
             <div className="flex items-center gap-3">
               <select
+                aria-label="Sort products"
                 value={sort}
                 onChange={(e) => setSort(e.target.value as SortOption)}
                 className="rounded-xl border bg-white px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 transition-all border-[#DDD6EE] text-[var(--text-secondary)] focus:border-[#2D1B69] focus:ring-[#2D1B69]/10"
@@ -758,6 +765,9 @@ function ProductsContent() {
 
               <div className="hidden items-center overflow-hidden rounded-xl border bg-white sm:flex border-[#DDD6EE]">
                 <button
+                  type="button"
+                  aria-label="Grid view"
+                  aria-pressed={viewMode === "grid"}
                   onClick={() => setViewMode("grid")}
                   className="p-2 transition-all"
                   style={{
@@ -768,6 +778,9 @@ function ProductsContent() {
                   <Grid3X3 className="h-4 w-4" />
                 </button>
                 <button
+                  type="button"
+                  aria-label="List view"
+                  aria-pressed={viewMode === "list"}
                   onClick={() => setViewMode("list")}
                   className="p-2 transition-all"
                   style={{
@@ -1142,12 +1155,19 @@ function ProductsContent() {
               </div>
 
               {/* In Stock */}
-              <label className="flex items-center gap-2.5 cursor-pointer" onClick={() => setInStockOnly(!inStockOnly)}>
-                <div className="h-5 w-5 rounded border-2 flex items-center justify-center transition-all" style={{ borderColor: inStockOnly ? "#7CB518" : "#D1D5DB", background: inStockOnly ? "#7CB518" : "white" }}>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={inStockOnly}
+                aria-label="In Stock Only"
+                className="flex items-center gap-2.5 cursor-pointer"
+                onClick={() => setInStockOnly(!inStockOnly)}
+              >
+                <span className="h-5 w-5 rounded border-2 flex items-center justify-center transition-all" style={{ borderColor: inStockOnly ? "#7CB518" : "#D1D5DB", background: inStockOnly ? "#7CB518" : "white" }}>
                   {inStockOnly && <svg className="h-3 w-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>}
-                </div>
+                </span>
                 <span className={`text-xs font-bold ${inStockOnly ? "text-[#7CB518]" : "text-[#9B8CB5]"}`}>In Stock Only</span>
-              </label>
+              </button>
             </div>
 
             {/* Footer */}
@@ -1307,9 +1327,11 @@ function ProductCard({ product, onAddToCart, eager = false }: { product: Product
       {/* Info — Blinkit anatomy: name, unit, bottom price+ADD row */}
       <div className="p-3 sm:p-3.5 flex-1 flex flex-col">
         <Link href={productLink(product)}>
-          <h3 className="text-sm font-medium text-[#150726] line-clamp-2 leading-snug min-h-[38px] hover:text-[#2D1B69] transition-colors cursor-pointer">
-            {product.name}
-          </h3>
+          <div className="min-h-[38px]">
+            <h3 className="text-sm font-medium text-[#150726] line-clamp-2 leading-snug hover:text-[#2D1B69] transition-colors cursor-pointer">
+              {product.name}
+            </h3>
+          </div>
         </Link>
         {/* Pack size / Unit selector pill — Blinkit style */}
         <div className="flex items-center gap-1.5 my-1">
@@ -1417,7 +1439,7 @@ function ProductListCard({ product, onAddToCart, eager = false }: { product: Pro
 
       {/* Image */}
       <div
-        className="product-image-wrap aspect-square relative flex-shrink-0 !border-b-0 border-r border-[#EDE7F6]"
+        className="product-image-wrap aspect-square relative h-36 w-36 sm:h-44 sm:w-44 flex-shrink-0 !border-b-0 border-r border-[#EDE7F6]"
         style={{ "--cat-accent": catColor.accent, background: catColor.bg } as React.CSSProperties}
       >
         <div className="product-image-enhanced p-2">

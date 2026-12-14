@@ -53,7 +53,7 @@ export default function ModitPaymentHistoryPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
 
-  const { data: payments, isLoading } = useQuery({
+  const { data: payments, isLoading, isError, refetch } = useQuery({
     queryKey: ["modit", "payments-history", statusFilter],
     queryFn: async () => {
       const client = createApiClient({
@@ -157,6 +157,20 @@ export default function ModitPaymentHistoryPage() {
               </div>
             ))}
           </div>
+        ) : isError ? (
+          <EmptyState
+            icon={<CreditCard className="h-6 w-6" />}
+            title="Could not load payment history"
+            description="Sign in to view your transactions, or retry if you're offline."
+            action={
+              <button
+                onClick={() => refetch()}
+                className="px-4 py-2 rounded-xl bg-[#2D1B69] text-white text-caption font-bold hover:bg-[#1E1245]"
+              >
+                Retry
+              </button>
+            }
+          />
         ) : filteredPayments.length === 0 ? (
           <EmptyState
             icon={<CreditCard className="h-6 w-6" />}

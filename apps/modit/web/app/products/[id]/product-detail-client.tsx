@@ -133,7 +133,32 @@ export default function ProductDetailPage({
     }
   }, [product?.id, product?.defaultVariantId, product?.variants]);
 
-  const [selectedShade, setSelectedShade] = useState<string | null>("Soft Lilac");
+  const [selectedShade, setSelectedShade] = useState<string | null>(() => {
+    if (initialProduct?.hasShades && initialProduct.shades?.length) {
+      return (
+        initialProduct.shades.find((s) => s.name === "Soft Lilac")?.name ??
+        initialProduct.shades[0]?.name ??
+        null
+      );
+    }
+    return null;
+  });
+
+  useEffect(() => {
+    if (!product?.hasShades || !product.shades?.length) {
+      setSelectedShade(null);
+      setCustomColorCode("");
+      return;
+    }
+    setSelectedShade((prev) => {
+      if (prev && product.shades?.some((s) => s.name === prev)) return prev;
+      return (
+        product.shades?.find((s) => s.name === "Soft Lilac")?.name ??
+        product.shades?.[0]?.name ??
+        null
+      );
+    });
+  }, [product?.id, product?.hasShades, product?.shades]);
   const [visualizerOpen, setVisualizerOpen] = useState(false);
   const [rfqOpen, setRfqOpen] = useState(false);
   const [stockEmail, setStockEmail] = useState("");
@@ -231,39 +256,39 @@ export default function ProductDetailPage({
   }, [product, categoryList]);
 
   const activeVariantId = selectedVariant ?? product?.defaultVariantId ?? null;
+  const hasShadeOptions = Boolean(product?.hasShades && product?.shades && product.shades.length > 0);
+  const chosenShadeColor = hasShadeOptions ? ((selectedShade || customColorCode) || undefined) : undefined;
 
   const handleAddToCart = useCallback(() => {
     if (!product) return;
-    if (product.hasShades && product.shades && product.shades.length > 0 && !selectedShade && !customColorCode) {
+    if (hasShadeOptions && !selectedShade && !customColorCode) {
       setShadeWarning(true);
       const el = document.getElementById("shade-picker-section");
       if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     setShadeWarning(false);
-    const chosenColor = (selectedShade || customColorCode) || undefined;
-    if (!tryAdd(product, quantity, activeVariantId ?? undefined, chosenColor)) return;
+    if (!tryAdd(product, quantity, activeVariantId ?? undefined, chosenShadeColor)) return;
     setAdded(true);
     setToastVisible(true);
     setTimeout(() => {
       setAdded(false);
       setToastVisible(false);
     }, 3000);
-  }, [product, quantity, tryAdd, activeVariantId, selectedShade, customColorCode]);
+  }, [product, hasShadeOptions, quantity, tryAdd, activeVariantId, selectedShade, customColorCode, chosenShadeColor]);
 
   const handleBuyNow = useCallback(() => {
     if (!product) return;
-    if (product.hasShades && product.shades && product.shades.length > 0 && !selectedShade && !customColorCode) {
+    if (hasShadeOptions && !selectedShade && !customColorCode) {
       setShadeWarning(true);
       const el = document.getElementById("shade-picker-section");
       if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     setShadeWarning(false);
-    const chosenColor = (selectedShade || customColorCode) || undefined;
-    if (!tryAdd(product, quantity, activeVariantId ?? undefined, chosenColor)) return;
+    if (!tryAdd(product, quantity, activeVariantId ?? undefined, chosenShadeColor)) return;
     window.location.href = "/checkout";
-  }, [product, quantity, tryAdd, activeVariantId, selectedShade, customColorCode]);
+  }, [product, hasShadeOptions, quantity, tryAdd, activeVariantId, selectedShade, customColorCode, chosenShadeColor]);
 
   // Blinkit stepper: current selection's cart qty, adjustable in place.
   const cartLines = useCartStore((s) => s.items);
@@ -309,6 +334,7 @@ export default function ProductDetailPage({
   const displayUnit = activeVariant?.unit ?? product?.unit ?? "";
   const displayDiscount = activeVariant?.discount ?? product?.discount ?? 0;
   const displayStock = activeVariant?.stockLevel ?? product?.stockLevel ?? 0;
+  const outOfStock = !product?.inStock || displayStock <= 0;
 
   if (isLoading) {
     return (
@@ -386,12 +412,18 @@ export default function ProductDetailPage({
               shared={shared}
               handleShare={handleShare}
               onOpenLightbox={() => setLightboxOpen(true)}
-              isPaintProduct={product.categorySlug === "painting" || Boolean(product.hasShades)}
+              isPaintProduct={hasShadeOptions}
               selectedShadeColor={
-                product.shades?.find((s) => s.name === selectedShade)?.code ??
-                (customColorCode ? `#${customColorCode.replace("#", "")}` : null)
+                hasShadeOptions
+                  ? (product.shades?.find((s) => s.name === selectedShade)?.code ??
+                    (customColorCode ? `#${customColorCode.replace("#", "")}` : null))
+                  : null
               }
-              selectedShadeName={selectedShade || (customColorCode ? `Code ${customColorCode}` : null)}
+              selectedShadeName={
+                hasShadeOptions
+                  ? (selectedShade || (customColorCode ? `Code ${customColorCode}` : null))
+                  : null
+              }
               shades={product.shades}
               onSelectShade={(s) => {
                 setSelectedShade(s);
@@ -429,7 +461,7 @@ export default function ProductDetailPage({
         price={activeVariant?.price ?? product.price}
         unit={activeVariant?.unit ?? product.unit}
         initialImageIndex={safeImageIndex}
-        isPaintProduct={product.categorySlug === "painting" || Boolean(product.hasShades)}
+        isPaintProduct={hasShadeOptions}
         shades={product.shades}
         selectedShade={selectedShade}
         onSelectShade={(s) => setSelectedShade(s)}
@@ -458,7 +490,7 @@ export default function ProductDetailPage({
           <Reveal direction="right">
           {/* Brand & Title (Canva Style for Paints from Pic 3) */}
           <div>
-            {(product.categorySlug === "painting" || product.hasShades) && (
+            {hasShadeOptions && (
               <div className="mb-3 rounded-2xl bg-gradient-to-br from-[#F5F2FC] via-[#EDE8F5] to-[#E0F7FA]/30 border border-[#2D1B69]/15 p-4 sm:p-5 relative overflow-hidden shadow-xs">
                 {/* Decorative Ambient Swatch Aura in Corner */}
                 <div
@@ -470,7 +502,7 @@ export default function ProductDetailPage({
                 <div className="relative z-10">
                   <span className="text-micro font-mono font-black uppercase tracking-wider text-[#7CB518] flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518] animate-pulse" />
-                    — THE ULTIMATE EXTERIOR FINISH
+                    THE ULTIMATE EXTERIOR FINISH
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-black text-[#150726] tracking-tight mt-1">
                     Walls that <span className="bg-gradient-to-r from-[#2D1B69] via-[#4A2D8A] to-[#7CB518] bg-clip-text text-transparent">stand out.</span>
@@ -641,12 +673,12 @@ export default function ProductDetailPage({
                   Choose your backdrop shade
                 </span>
                 <span className="text-body-sm font-black text-[#2D1B69] bg-[#F0ECF9] px-3 py-0.5 rounded-full border border-[#2D1B69]/10">
-                  {selectedShade || (customColorCode ? `Code ${customColorCode}` : "Soft Lilac")}
+                  {selectedShade || (customColorCode ? `Code ${customColorCode}` : product.shades[0]?.name ?? "")}
                 </span>
               </div>
               <ShadePicker
                 shades={product.shades}
-                selectedShade={selectedShade || "Soft Lilac"}
+                selectedShade={selectedShade || product.shades[0]?.name || ""}
                 onSelectShade={(s) => { setSelectedShade(s); setShadeWarning(false); }}
                 customColorCode={customColorCode}
                 onCustomColorCodeChange={(c) => { setCustomColorCode(c); setShadeWarning(false); }}
@@ -732,7 +764,7 @@ export default function ProductDetailPage({
                 onChange={setQuantity}
               />
               <span className="text-xs text-[var(--text-muted)]">
-                {product.stockLevel > 100 ? "In Stock" : `Only ${product.stockLevel} left`}
+                {outOfStock ? "Out of Stock" : displayStock > 100 ? "In Stock" : `Only ${displayStock} left`}
               </span>
             </div>
 
@@ -740,8 +772,8 @@ export default function ProductDetailPage({
               <Button
                 onClick={handleAddToCart}
                 className="btn-shine h-12 text-body-lg font-semibold"
-                disabled={!product.inStock || areaBlocked}
-                title={areaBlocked ? `Not deliverable to ${deliveryPincode}` : undefined}
+                disabled={outOfStock || areaBlocked}
+                title={outOfStock ? "Currently out of stock" : areaBlocked ? `Not deliverable to ${deliveryPincode}` : undefined}
               >
                 {added ? (
                   <><CheckCircle2 className="h-5 w-5" /> Added</>
@@ -749,7 +781,13 @@ export default function ProductDetailPage({
                   <><ShoppingCart className="h-5 w-5" /> Add to Cart</>
                 )}
               </Button>
-              <Button onClick={handleBuyNow} variant="secondary" className="btn-shine h-12 text-body-lg font-semibold" disabled={areaBlocked} title={areaBlocked ? `Not deliverable to ${deliveryPincode}` : undefined}>
+              <Button
+                onClick={handleBuyNow}
+                variant="secondary"
+                className="btn-shine h-12 text-body-lg font-semibold"
+                disabled={outOfStock || areaBlocked}
+                title={outOfStock ? "Currently out of stock" : areaBlocked ? `Not deliverable to ${deliveryPincode}` : undefined}
+              >
                 <Zap className="h-5 w-5" /> Buy Now
               </Button>
               <Button onClick={() => { if (requireLogin()) setRfqOpen(true); }} variant="secondary" className="col-span-2 h-11 text-sm font-semibold" title="Request a competitive bulk quote from sellers">
@@ -772,7 +810,7 @@ export default function ProductDetailPage({
                   </button>
                   <span className="tabular-nums">{inCartQty}</span>
                   <button
-                    onClick={() => product && tryAdd(product, 1, activeVariantId ?? undefined, selectedShade ?? undefined)}
+                    onClick={() => product && tryAdd(product, 1, activeVariantId ?? undefined, chosenShadeColor)}
                     aria-label="Increase quantity"
                   >
                     +
@@ -887,7 +925,7 @@ export default function ProductDetailPage({
         </div>
         <button
           onClick={handleAddToCart}
-          disabled={areaBlocked}
+          disabled={outOfStock || areaBlocked}
           className="flex-1 h-12 rounded-2xl bg-gradient-to-r from-[#7CB518] to-[#5A8010] text-white text-body-sm font-black hover:scale-102 transition-all active:scale-95 shadow-[0_0_15px_rgba(124,181,24,0.35)] flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer border border-emerald-400/30"
         >
           {added ? (
@@ -898,7 +936,7 @@ export default function ProductDetailPage({
         </button>
         <button
           onClick={handleBuyNow}
-          disabled={areaBlocked}
+          disabled={outOfStock || areaBlocked}
           className="flex-1 h-12 rounded-2xl bg-gradient-to-r from-[#2D1B69] to-[#150726] text-white text-body-sm font-black hover:scale-102 transition-all active:scale-95 shadow-[0_0_15px_rgba(45,27,105,0.35)] flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer border border-white/20"
         >
           <Zap className="h-5 w-5 text-[#F8CB46] fill-[#F8CB46]" /> Buy Now
@@ -976,8 +1014,8 @@ export default function ProductDetailPage({
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
               onClick={handleSpatialAdd}
-              disabled={added}
-              className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#7CB518] to-[#5A8010] text-white text-caption font-black flex items-center gap-1.5 hover:brightness-110 active:scale-95 transition-all shadow-[0_0_15px_rgba(124,181,24,0.35)] cursor-pointer"
+              disabled={outOfStock || areaBlocked || added}
+              className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#7CB518] to-[#5A8010] text-white text-caption font-black flex items-center gap-1.5 hover:brightness-110 active:scale-95 transition-all shadow-[0_0_15px_rgba(124,181,24,0.35)] cursor-pointer disabled:opacity-40"
             >
               {added ? (
                 <><CheckCircle2 className="h-4 w-4" /> Added</>
@@ -987,7 +1025,8 @@ export default function ProductDetailPage({
             </button>
             <button
               onClick={handleBuyNow}
-              className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#2D1B69] to-[#150726] border border-white/20 text-white text-caption font-black flex items-center gap-1.5 hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+              disabled={outOfStock || areaBlocked}
+              className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#2D1B69] to-[#150726] border border-white/20 text-white text-caption font-black flex items-center gap-1.5 hover:bg-white/10 active:scale-95 transition-all cursor-pointer disabled:opacity-40"
             >
               <Zap className="h-3.5 w-3.5 text-[#F8CB46] fill-[#F8CB46]" /> Buy Now
             </button>
@@ -1118,9 +1157,11 @@ export default function ProductDetailPage({
                         </p>
                       )}
                       <Link href={productLink(p)}>
-                        <p className="text-caption font-bold text-[#150726] line-clamp-2 min-h-[32px] mt-0.5 hover:text-[#2D1B69] transition-colors leading-snug">
-                          {p.name}
-                        </p>
+                        <div className="min-h-[32px] mt-0.5">
+                          <p className="text-caption font-bold text-[#150726] line-clamp-2 hover:text-[#2D1B69] transition-colors leading-snug">
+                            {p.name}
+                          </p>
+                        </div>
                       </Link>
                     </div>
 
@@ -1178,7 +1219,9 @@ export default function ProductDetailPage({
                   </div>
                 </div>
                 <p className="mt-2 text-micro font-semibold text-[var(--brand)] truncate">{p.brand}</p>
-                <p className="text-caption font-medium text-[var(--text-primary)] line-clamp-2 min-h-[28px]">{p.name}</p>
+                <div className="min-h-[28px]">
+                  <p className="text-caption font-medium text-[var(--text-primary)] line-clamp-2">{p.name}</p>
+                </div>
                 <div className="mt-1 flex items-center gap-1">
                   <Star className="h-3 w-3 fill-[var(--cyan)] text-[var(--brand)]" />
                   <span className="text-tiny font-bold text-[var(--text-primary)]">{p.rating}</span>

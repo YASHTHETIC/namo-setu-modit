@@ -23,7 +23,7 @@ export default function ShippingPage() {
           <div className="space-y-4 text-body-sm text-[#6B5B83] leading-relaxed">
             <section>
               <h2 className="text-body-md font-bold text-[#150726] mb-1">1. Delivery</h2>
-              <p>Standard delivery timelines are shown per product (pincode-checked). Orders above ₹5,000 ship free; a ₹99 fulfillment fee applies below that. Track every order live from Orders → order detail, which auto-refreshes.</p>
+              <p>Standard delivery timelines are shown per product (pincode-checked). Orders above ₹5,000 ship free; a ₹250 fulfillment fee applies below that. Track every order live from Orders → order detail, which auto-refreshes.</p>
             </section>
             <section>
               <h2 className="text-body-md font-bold text-[#150726] mb-1">2. Bulk & site delivery</h2>

@@ -61,7 +61,7 @@ export function LocationMenu() {
         className="flex flex-col items-start leading-tight px-1 py-1 text-left"
         aria-label="Delivery location"
       >
-        <span className="text-body-sm font-extrabold text-white">Delivery in 60 min</span>
+        <span className="text-body-sm font-extrabold text-white">{pincode && !serviceable ? "Delivery Unavailable" : "Delivery in 60 min"}</span>
         <span className="flex items-center gap-1 text-caption font-semibold text-white/60">
           <span className={`h-1.5 w-1.5 rounded-full ${pincode ? (serviceable ? "bg-[#7CB518]" : "bg-[#E91E63]") : "bg-[#F8CB46]"}`} />
           <MapPin className="h-3.5 w-3.5 text-white/50" />
@@ -110,12 +110,26 @@ export function LocationMenu() {
             </p>
           )}
           {pincode && (
-            <p className="mt-2 text-micro text-[#9B8CB5]">
-              Current: <span className="font-bold text-[#150726] tabular-nums">{pincode}</span>{" "}
-              <span className={`font-bold ${serviceable ? "text-[#7CB518]" : "text-[#E91E63]"}`}>
-                {serviceable ? "· Serviceable" : "· Not serviceable"}
-              </span>
-            </p>
+            <div className="mt-2 flex items-center justify-between gap-2 text-micro text-[#9B8CB5]">
+              <p>
+                Current: <span className="font-bold text-[#150726] tabular-nums">{pincode}</span>{" "}
+                <span className={`font-bold ${serviceable ? "text-[#7CB518]" : "text-[#E91E63]"}`}>
+                  {serviceable ? "· Serviceable" : "· Not serviceable"}
+                </span>
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setPincode(null);
+                  setManual("");
+                  setError("");
+                  setSaved(false);
+                }}
+                className="font-bold text-[#2D1B69] hover:underline shrink-0"
+              >
+                Clear
+              </button>
+            </div>
           )}
           {nearest && (
             <p className="mt-2 flex items-center gap-1 text-micro font-bold text-[#2D1B69]">

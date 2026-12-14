@@ -32,8 +32,15 @@ function isLightColor(hex: string): boolean {
  */
 export function VariantOptionsModal({ open, onClose, product }: VariantOptionsModalProps) {
   const addItem = useCartStore((s) => s.addItem);
+  const variants = useMemo(() => product.variants ?? [], [product]);
+  const shades = useMemo(() => product.shades ?? [], [product]);
+  const hasShadePalette = Boolean(product.hasShades && shades.length > 0);
   const [addedKey, setAddedKey] = useState<string | null>(null);
-  const [selectedShade, setSelectedShade] = useState<string | null>("Soft Lilac");
+  const [selectedShade, setSelectedShade] = useState<string | null>(() =>
+    product.hasShades && product.shades?.length
+      ? (product.shades.find((s) => s.name === "Soft Lilac")?.name ?? product.shades[0].name)
+      : null
+  );
   const [customColorCode, setCustomColorCode] = useState("");
   const [showAllShades, setShowAllShades] = useState(false);
   const [shadeRequiredError, setShadeRequiredError] = useState(false);
@@ -42,6 +49,18 @@ export function VariantOptionsModal({ open, onClose, product }: VariantOptionsMo
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!hasShadePalette) {
+      setSelectedShade(null);
+      setCustomColorCode("");
+      return;
+    }
+    setSelectedShade((prev) => {
+      if (prev && shades.some((s) => s.name === prev)) return prev;
+      return shades.find((s) => s.name === "Soft Lilac")?.name ?? shades[0]?.name ?? null;
+    });
+  }, [product.id, hasShadePalette, shades]);
 
   useModalBehavior(open, onClose);
 
@@ -65,16 +84,15 @@ export function VariantOptionsModal({ open, onClose, product }: VariantOptionsMo
     }
   }, [open]);
 
-  const variants = useMemo(() => product.variants ?? [], [product]);
-  const shades = useMemo(() => product.shades ?? [], [product]);
-
-  // Set default shade if available and none selected yet
-  const effectiveShade = selectedShade || (customColorCode ? `Code ${customColorCode}` : null);
+  // Set default shade only when product actually has paint shades
+  const effectiveShade = hasShadePalette
+    ? (selectedShade || (customColorCode ? `Code ${customColorCode}` : null))
+    : null;
 
   if (!open || !mounted) return null;
 
   const handleAddVariant = (variantId: string) => {
-    if (shades.length > 0 && !effectiveShade) {
+    if (hasShadePalette && !effectiveShade) {
       setShadeRequiredError(true);
       return;
     }

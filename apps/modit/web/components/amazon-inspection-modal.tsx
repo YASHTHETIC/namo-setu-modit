@@ -64,7 +64,7 @@ export function AmazonInspectionModal({
     active: false,
   });
   const [tilt, setTilt] = useState<{ rx: number; ry: number }>({ rx: 0, ry: 0 });
-  const [activeShade, setActiveShade] = useState<string>(selectedShade || shades[0]?.name || "Soft Lilac");
+  const [activeShade, setActiveShade] = useState<string>(selectedShade || shades[0]?.name || "");
   const [added, setAdded] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -72,8 +72,8 @@ export function AmazonInspectionModal({
   const dragStart = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   useEffect(() => {
-    if (selectedShade) setActiveShade(selectedShade);
-  }, [selectedShade]);
+    setActiveShade(selectedShade || shades[0]?.name || "");
+  }, [selectedShade, shades]);
 
   useEffect(() => {
     setActiveIndex(initialImageIndex);

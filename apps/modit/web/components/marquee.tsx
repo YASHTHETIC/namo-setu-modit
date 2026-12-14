@@ -19,28 +19,30 @@ export function Marquee({
   className = "",
   reverse = false,
   pauseOnHover = true,
-  speed = 45,
+  speed = 30,
 }: MarqueeProps) {
   return (
     <div
-      className={`group flex overflow-hidden p-1 [--gap:1.25rem] [gap:var(--gap)] ${className}`}
+      className={`overflow-hidden py-1 [--gap:16px] ${
+        pauseOnHover ? "marquee-pause-on-hover" : ""
+      } ${className}`}
     >
       <div
-        className={`flex shrink-0 justify-around [gap:var(--gap)] animate-marquee ${
-          pauseOnHover ? "group-hover:[animation-play-state:paused]" : ""
-        } ${reverse ? "[animation-direction:reverse]" : ""}`}
-        style={{ animationDuration: `${speed}s` }}
+        className="flex w-max items-center animate-marquee motion-reduce:animate-none"
+        style={{
+          animationDuration: `${speed}s`,
+          animationDirection: reverse ? "reverse" : "normal",
+        }}
       >
-        {children}
-      </div>
-      <div
-        aria-hidden="true"
-        className={`flex shrink-0 justify-around [gap:var(--gap)] animate-marquee ${
-          pauseOnHover ? "group-hover:[animation-play-state:paused]" : ""
-        } ${reverse ? "[animation-direction:reverse]" : ""}`}
-        style={{ animationDuration: `${speed}s` }}
-      >
-        {children}
+        <div className="flex shrink-0 items-center [gap:var(--gap)] pr-[var(--gap)]">
+          {children}
+        </div>
+        <div
+          aria-hidden="true"
+          className="flex shrink-0 items-center [gap:var(--gap)] pr-[var(--gap)]"
+        >
+          {children}
+        </div>
       </div>
     </div>
   );

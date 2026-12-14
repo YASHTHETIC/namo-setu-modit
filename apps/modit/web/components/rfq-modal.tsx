@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useCreateRFQ } from "@/lib/modit-api";
 import { X, Send, Check } from "lucide-react";
+import { useToast } from "@foundation/ui";
 import { notifyOrderEvent } from "@/lib/order-notifications";
 import { useRequireLogin } from "@/lib/use-auth";
 
@@ -14,10 +15,12 @@ interface RFQModalProps {
 }
 
 export function RFQModal({ open, onClose, productName, sku }: RFQModalProps) {
+  const toast = useToast();
   const [title, setTitle] = useState(productName ? `Quote for ${productName}` : "");
   const [description, setDescription] = useState("");
   const [quantity, setQuantity] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const createRFQ = useCreateRFQ();
   const requireLogin = useRequireLogin();
@@ -29,10 +32,16 @@ export function RFQModal({ open, onClose, productName, sku }: RFQModalProps) {
       onClose();
       return;
     }
+    setSubmitError(null);
+    const notesParts = [
+      title.trim(),
+      sku ? `SKU: ${sku}` : "",
+      quantity.trim() ? `Estimated Qty: ${quantity.trim()}` : "",
+      description.trim(),
+    ].filter(Boolean);
     try {
       await createRFQ.mutateAsync({
-        title: title.trim(),
-        description: description.trim() || undefined,
+        notes: notesParts.join(" | "),
         due_date: dueDate || undefined,
       } as never);
       notifyOrderEvent({
@@ -49,13 +58,15 @@ export function RFQModal({ open, onClose, productName, sku }: RFQModalProps) {
         setDueDate("");
         onClose();
       }, 1800);
-    } catch {
-      setSubmitted(true);
+    } catch (err) {
+      const msg = err instanceof Error && err.message ? err.message : "Could not submit quote request. Please try again.";
+      setSubmitError(msg);
+      toast.error("Quote request failed", msg);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm animate-[fadeIn_0.4s_ease-out]" onClick={onClose}>
+    <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-[fadeIn_0.4s_ease-out]" onClick={onClose}>
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-[#DDD6EE] animate-[scaleIn_0.2s_ease-out]" onClick={(e) => e.stopPropagation()}>
         {submitted ? (
           <div className="flex flex-col items-center py-10 text-center">
@@ -117,6 +128,11 @@ export function RFQModal({ open, onClose, productName, sku }: RFQModalProps) {
                 />
               </div>
             </div>
+            {submitError && (
+              <div className="mt-4 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-micro font-medium text-red-700">
+                {submitError}
+              </div>
+            )}
             <div className="mt-5 flex justify-end gap-3">
               <button onClick={onClose} className="px-4 py-2.5 rounded-lg text-caption font-bold text-[#9B8CB5] hover:bg-[#F7F4FC]">Cancel</button>
               <button

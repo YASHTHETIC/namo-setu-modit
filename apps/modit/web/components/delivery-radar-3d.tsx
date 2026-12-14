@@ -32,8 +32,19 @@ export function DeliveryRadar3D({
     }
   }, [cameraMode]);
 
-  // Smooth transit animation position (0 to 1 along route)
-  const [transitProgress, setTransitProgress] = useState(0.55);
+  // Derive route progress deterministically from verified order/delivery status
+  const normalizedStatus = (status || "").toLowerCase();
+  const transitProgress = isDelivered
+    ? 1
+    : normalizedStatus === "out_for_delivery"
+    ? 0.8
+    : normalizedStatus === "in_transit"
+    ? 0.58
+    : normalizedStatus === "dispatched" || normalizedStatus === "picked_up"
+    ? 0.35
+    : normalizedStatus === "assigned" || normalizedStatus === "packed"
+    ? 0.2
+    : 0.1;
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (cameraMode !== "isometric") return;
@@ -53,16 +64,9 @@ export function DeliveryRadar3D({
   };
 
   useEffect(() => {
-    if (isDelivered) {
-      setTransitProgress(1);
-      return;
-    }
+    if (isDelivered) return;
     const interval = setInterval(() => {
       setPulse((p) => (p + 1) % 100);
-      setTransitProgress((prev) => {
-        const next = prev + 0.002;
-        return next > 0.9 ? 0.2 : next;
-      });
     }, 100);
     return () => clearInterval(interval);
   }, [isDelivered]);
@@ -258,10 +262,10 @@ export function DeliveryRadar3D({
       <div className="mb-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between text-tiny text-white/80">
         <span className="flex items-center gap-1.5 font-bold">
           <Radio className="h-3 w-3 text-[#7CB518] animate-pulse" />
-          <span>NavIC GPS Mesh &middot; Corridor: NH-48 Express</span>
+          <span>MODIT Dispatch Radar &middot; Live Status Telemetry</span>
         </span>
         <span className="text-[#F8CB46] font-black tabular-nums">
-          {isDelivered ? "0 km/h" : "42 km/h"}
+          {isDelivered ? "Arrived" : normalizedStatus === "out_for_delivery" || normalizedStatus === "in_transit" ? "En route" : "Scheduled"}
         </span>
       </div>
 
@@ -270,14 +274,14 @@ export function DeliveryRadar3D({
         <div className="rounded-xl bg-white/5 p-2 border border-white/5">
           <p className="text-micro font-bold text-white/50 uppercase">Distance</p>
           <p className="text-body-sm font-black text-white">
-            {isDelivered ? "0 km" : distanceKm ? `${distanceKm} km` : "2.4 km"}
+            {isDelivered ? "0 km" : distanceKm ? `${distanceKm} km` : "Pending GPS"}
           </p>
         </div>
 
         <div className="rounded-xl bg-white/5 p-2 border border-white/5">
           <p className="text-micro font-bold text-white/50 uppercase">Est. Arrival</p>
           <p className="text-body-sm font-black text-[#7CB518]">
-            {isDelivered ? "Delivered" : etaMinutes ? `~${etaMinutes} min` : "45 min"}
+            {isDelivered ? "Delivered" : etaMinutes ? `~${etaMinutes} min` : "Updating"}
           </p>
         </div>
 

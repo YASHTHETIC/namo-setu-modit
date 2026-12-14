@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createApiClient } from "@foundation/api-client";
 
 import { getAccessToken } from "./auth";
+import { useAuthReady } from "./use-auth";
 import { env } from "./env";
 
 export const STAFF_ROLE_NAMES = ["super_admin", "admin", "support", "manager"] as const;
@@ -22,7 +23,7 @@ interface MeResponse {
 
 /** Logged-in user + role flags. Disabled without a token (public pages). */
 export function useCurrentUser() {
-  const token = typeof window !== "undefined" ? getAccessToken() : null;
+  const loggedIn = useAuthReady();
   const query = useQuery({
     queryKey: ["modit", "me"],
     queryFn: async () => {
@@ -32,7 +33,7 @@ export function useCurrentUser() {
       });
       return client.request<MeResponse>("/auth/me");
     },
-    enabled: Boolean(token),
+    enabled: loggedIn,
     retry: false,
     staleTime: 60_000,
     gcTime: 120_000,
@@ -42,7 +43,7 @@ export function useCurrentUser() {
     .filter((n): n is string => typeof n === "string");
   return {
     ...query,
-    loggedIn: Boolean(token),
+    loggedIn,
     roles,
     isStaff: roles.some((r) => (STAFF_ROLE_NAMES as readonly string[]).includes(r)),
     isSupplier: roles.includes(SUPPLIER_ROLE_NAME),

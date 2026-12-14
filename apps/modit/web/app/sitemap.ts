@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { categories } from "@/lib/product-data";
 import { indexableProducts } from "@/lib/seo-product";
 
 const SITE_URL =
@@ -50,5 +51,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.8,
     }));
-  return [...staticEntries, ...productEntries];
+  const categoryEntries: MetadataRoute.Sitemap = categories.map((c) => ({
+    url: `${SITE_URL}/products?category=${encodeURIComponent(c.slug)}`,
+    lastModified: now,
+    changeFrequency: "daily",
+    priority: 0.85,
+  }));
+  return [...staticEntries, ...categoryEntries, ...productEntries];
 }

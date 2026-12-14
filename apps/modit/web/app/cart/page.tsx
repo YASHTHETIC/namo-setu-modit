@@ -253,7 +253,7 @@ export default function CartPage() {
                     </div>
 
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                         {/* Quantity selector */}
                         <div className="flex items-center border border-[#DDD6EE] bg-[#F8F6FC] rounded-xl overflow-hidden shadow-xs">
                           <button
@@ -394,7 +394,9 @@ export default function CartPage() {
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="text-body-sm font-bold text-[#150726]">Free Delivery</h4>
                   <span className="text-tiny font-bold text-[#7CB518]">
-                    ₹{Math.max(0, 5000 - getCartTotal()).toLocaleString("en-IN")} more
+                    {bill.shipping === 0
+                      ? "Unlocked ✓"
+                      : `₹${Math.max(0, 5000 - getCartTotal()).toLocaleString("en-IN")} more`}
                   </span>
                 </div>
                 <div className="h-2 w-full rounded-full bg-[#F0ECF9] overflow-hidden">

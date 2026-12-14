@@ -9,6 +9,7 @@ import { fetchLivePincode } from "@/lib/pincode-context";
 import { env } from "@/lib/env";
 import { onlyDigits } from "@/lib/utils";
 import { useAuthReady } from "@/lib/use-auth";
+import { useShowDemoTools } from "@/lib/use-demo-tools";
 import { isStandalone } from "@/lib/pwa";
 
 /**
@@ -19,6 +20,7 @@ import { isStandalone } from "@/lib/pwa";
 export function PhoneVerificationModal() {
   const pathname = usePathname();
   const loggedIn = useAuthReady();
+  const showDemoTools = useShowDemoTools();
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -92,10 +94,10 @@ export function PhoneVerificationModal() {
         body: JSON.stringify({ phone: digits }),
       });
       setSent(true);
-      setCode(digits === "9999900001" ? "123456" : "");
+      setCode(showDemoTools && digits === "9999900001" ? "123456" : "");
       setCooldown(30);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send OTP. Try demo number.");
+      setError(err instanceof Error ? err.message : "Could not send OTP. Please try email login.");
     } finally {
       setBusy(false);
     }
@@ -196,16 +198,18 @@ export function PhoneVerificationModal() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <label className="text-caption font-bold text-[#150726]">Mobile Number</label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPhone("9999900001");
-                        setError("");
-                      }}
-                      className="text-micro font-bold text-[#7CB518] hover:underline"
-                    >
-                      Fill Demo Number
-                    </button>
+                    {showDemoTools && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPhone("9999900001");
+                          setError("");
+                        }}
+                        className="text-micro font-bold text-[#7CB518] hover:underline"
+                      >
+                        Fill Demo Number
+                      </button>
+                    )}
                   </div>
                   <div className="relative">
                     <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-body-md font-extrabold text-[#150726]">
@@ -222,7 +226,7 @@ export function PhoneVerificationModal() {
                       className="w-full h-12 rounded-xl border-2 border-[#E8E0F0] pl-14 pr-4 text-body-lg font-bold text-[#150726] placeholder:text-[#B8A9CC] focus:outline-none focus:border-[#7CB518] focus:ring-2 focus:ring-[#7CB518]/10 transition-all"
                     />
                   </div>
-                  {digits === "9999900001" && (
+                  {showDemoTools && digits === "9999900001" && (
                     <div className="rounded-xl bg-[#F0F9E8] border border-[#C5E1A5] p-2.5 text-tiny font-bold text-[#5A8010] flex items-center justify-between gap-2 animate-fade-in">
                       <span>⚡ Demo Account: OTP code will be <strong>123456</strong></span>
                     </div>
@@ -270,7 +274,7 @@ export function PhoneVerificationModal() {
                     autoFocus
                     className="w-full h-12 text-center tracking-[0.35em] rounded-xl border-2 border-[#E8E0F0] px-4 text-title-md font-black text-[#150726] placeholder:text-[#B8A9CC] focus:outline-none focus:border-[#7CB518] focus:ring-2 focus:ring-[#7CB518]/10 transition-all"
                   />
-                  {digits === "9999900001" && (
+                  {showDemoTools && digits === "9999900001" && (
                     <div className="rounded-xl bg-[#F0F9E8] border border-[#C5E1A5] p-2.5 text-tiny font-bold text-[#5A8010] flex items-center justify-between gap-2 animate-fade-in">
                       <span>⚡ Demo OTP: <strong>123456</strong></span>
                       <button

@@ -133,9 +133,11 @@ export function MobileProductCard({ product, eager = false }: { product: Display
         </div>
 
         <Link href={productLink(product)}>
-          <h3 className="text-body-sm font-semibold text-[#150726] leading-tight line-clamp-2 min-h-[32px] hover:text-[#2D1B69] transition-colors">
-            {product.name}
-          </h3>
+          <div className="min-h-[32px]">
+            <h3 className="text-body-sm font-semibold text-[#150726] leading-tight line-clamp-2 hover:text-[#2D1B69] transition-colors">
+              {product.name}
+            </h3>
+          </div>
         </Link>
 
         {/* Pack size / Unit selector pill — Blinkit style */}

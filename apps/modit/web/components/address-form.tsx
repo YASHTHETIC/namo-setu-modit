@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { onlyDigits } from "@/lib/utils";
+import { useShowDemoTools } from "@/lib/use-demo-tools";
 import type { Address } from "@/lib/address-store";
 
 export type AddressFormValue = Omit<Address, "id" | "isDefault">;
@@ -47,6 +48,7 @@ export function AddressForm({
   onCancel?: () => void;
   saveLabel?: string;
 }) {
+  const showDemoTools = useShowDemoTools();
   const [form, setForm] = useState<AddressFormValue>({ ...EMPTY, ...initial });
   const [error, setError] = useState("");
 
@@ -72,14 +74,16 @@ export function AddressForm({
       <div className="flex items-center justify-between">
         <span className="text-body-sm font-bold text-[#150726]">New Address</span>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => { setForm(TEST_ADDRESS); setError(""); }}
-            className="inline-flex items-center gap-1 rounded-md bg-[#7CB518]/15 px-2 py-1 text-tiny font-bold text-[#7CB518] hover:bg-[#7CB518]/25 transition-colors cursor-pointer"
-            title="Autofill test address"
-          >
-            ⚡ Fill Test Address
-          </button>
+          {showDemoTools && (
+            <button
+              type="button"
+              onClick={() => { setForm(TEST_ADDRESS); setError(""); }}
+              className="inline-flex items-center gap-1 rounded-md bg-[#7CB518]/15 px-2 py-1 text-tiny font-bold text-[#7CB518] hover:bg-[#7CB518]/25 transition-colors cursor-pointer"
+              title="Autofill test address"
+            >
+              ⚡ Fill Test Address
+            </button>
+          )}
           {onCancel && (
             <button onClick={onCancel} aria-label="Close" className="text-[#9B8CB5] hover:text-[#150726]">
               <X className="h-4 w-4" />
@@ -93,7 +97,7 @@ export function AddressForm({
           <select
             value={form.type}
             onChange={(e) => setForm({ ...form, type: e.target.value as Address["type"] })}
-            className="col-span-2 px-3 py-2 rounded-lg border border-[#DDD6EE] text-body-lg focus:outline-none focus:border-[#2D1B69]"
+            className="w-full h-[46px] bg-white px-3 py-2 rounded-lg border border-[#DDD6EE] text-body-lg focus:outline-none focus:border-[#2D1B69]"
           >
             <option value="site">Site / Project</option>
             <option value="home">Home</option>

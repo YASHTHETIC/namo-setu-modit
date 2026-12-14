@@ -50,6 +50,9 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
   const activePrice = selectedVariant?.price ?? live.price;
   const activeMrp = selectedVariant?.mrp ?? live.mrp;
 
+  const selectedStock = selectedVariant?.stockLevel ?? live.stockLevel;
+  const outOfStock = !live.inStock || selectedStock <= 0;
+
   const discount = activeMrp > activePrice
     ? Math.round(((activeMrp - activePrice) / activeMrp) * 100)
     : 0;
@@ -177,9 +180,11 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
             </div>
           )}
         </div>
-        <h3 className="text-body-sm font-semibold text-[#150726] leading-[1.3] line-clamp-2 min-h-[34px] group-hover/card:text-[#2D1B69] transition-colors">
-          {product.name}
-        </h3>
+        <div className="min-h-[34px]">
+          <h3 className="text-body-sm font-semibold text-[#150726] leading-[1.3] line-clamp-2 group-hover/card:text-[#2D1B69] transition-colors">
+            {product.name}
+          </h3>
+        </div>
         {/* Pack size / Unit selector pill — Blinkit style */}
         <div className="flex items-center gap-1.5 my-0.5">
           {optLabel ? (
@@ -217,10 +222,11 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
             {qty === 0 ? (
               <button
                 onClick={handleAdd}
-                className={`btn-add btn-add-enhanced cursor-pointer whitespace-nowrap !min-w-0 ${compact ? "!px-2.5 !py-1 text-caption font-bold" : "!px-3 !py-1 text-caption font-bold"}`}
-                aria-label={`Add ${product.name} to cart`}
+                disabled={outOfStock}
+                className={`btn-add btn-add-enhanced cursor-pointer whitespace-nowrap !min-w-0 disabled:opacity-40 disabled:cursor-not-allowed ${compact ? "!px-2.5 !py-1 text-caption font-bold" : "!px-3 !py-1 text-caption font-bold"}`}
+                aria-label={outOfStock ? `${product.name} is out of stock` : `Add ${product.name} to cart`}
               >
-                ADD
+                {outOfStock ? "Out" : "ADD"}
               </button>
             ) : (
               <div className={`stepper shadow-md shadow-green-500/35 border border-white/20 ${compact ? "stepper-compact" : ""}`}>

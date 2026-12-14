@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, X, Power, Trash2, Ticket, Check, Loader2 } from "lucide-react";
 import { useAdminCoupons, useCreateAdminCoupon, useUpdateAdminCoupon, useDeleteAdminCoupon, useCategories } from "@/lib/modit-api";
 import { useToast } from "@foundation/ui";
@@ -45,6 +45,13 @@ export default function AdminCouponsPage() {
   const [formError, setFormError] = useState("");
   const [editingLimit, setEditingLimit] = useState<string | null>(null);
   const [limitValue, setLimitValue] = useState("");
+  const [armedDeleteId, setArmedDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!armedDeleteId) return;
+    const t = setTimeout(() => setArmedDeleteId(null), 3500);
+    return () => clearTimeout(t);
+  }, [armedDeleteId]);
 
   const set = (k: keyof typeof emptyForm, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -134,11 +141,24 @@ export default function AdminCouponsPage() {
                   <Power className="h-3.5 w-3.5" />
                 </button>
                 <button
-                  onClick={() => { if (confirm(`Delete coupon "${c.code}"?`)) deleteCoupon.mutate(c.id); }}
+                  type="button"
+                  aria-label={armedDeleteId === c.id ? `Confirm delete coupon ${c.code}` : `Delete coupon ${c.code}`}
+                  onClick={() => {
+                    if (armedDeleteId !== c.id) {
+                      setArmedDeleteId(c.id);
+                      return;
+                    }
+                    setArmedDeleteId(null);
+                    deleteCoupon.mutate(c.id);
+                  }}
                   disabled={deleteCoupon.isPending}
-                  className="p-2 rounded-lg border border-[#DDD6EE] text-[#9B8CB5] hover:text-[#E91E63] hover:border-[#E91E63]/40 disabled:opacity-50"
+                  className={`rounded-lg border transition-colors disabled:opacity-50 ${
+                    armedDeleteId === c.id
+                      ? "border-[#E91E63] bg-[#E91E63] px-2.5 py-1.5 text-tiny font-bold text-white whitespace-nowrap"
+                      : "p-2 border-[#DDD6EE] text-[#9B8CB5] hover:text-[#E91E63] hover:border-[#E91E63]/40"
+                  }`}
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  {armedDeleteId === c.id ? "Confirm?" : <Trash2 className="h-3.5 w-3.5" />}
                 </button>
               </div>
             </div>

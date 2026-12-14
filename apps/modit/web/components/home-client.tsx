@@ -39,8 +39,6 @@ import { SiteFooter } from "@/components/site-footer";
 import { BottomNav } from "@/components/bottom-nav";
 import { AiProjectKitsSection } from "@/components/ai-project-kits";
 import { useIsStandalone } from "@/lib/pwa";
-import { BorderBeam } from "@/components/border-beam";
-import { Marquee } from "@/components/marquee";
 import { NumberTicker } from "@/components/number-ticker";
 import { Magnetic } from "@/components/magnetic";
 import { NeuralSearch } from "@/components/neural-search";
@@ -102,14 +100,12 @@ export default function HomeClient() {
     [searchQuery, products]
   );
   const isApp = useIsStandalone();
-  const [mounted, setMounted] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [cartToast, setCartToast] = useState<{ name: string; price: number } | null>(null);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [highlightIdx, setHighlightIdx] = useState(-1);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { setMounted(true); }, []);
   useEffect(() => {
     setPincodeLocal(ctxPincode ?? "");
   }, [ctxPincode]);
@@ -473,7 +469,7 @@ export default function HomeClient() {
         ].map(({ badge, title, sub, Icon, accent, softBg, labelColor, borderCls, shadowStyle, hoverBorder }) => (
           <div
             key={title}
-            className={`shrink-0 snap-start w-[178px] sm:w-[218px] lg:w-auto relative overflow-hidden flex items-center gap-2.5 sm:gap-3 rounded-2xl bg-gradient-to-b from-white via-white to-[#F8F6FC] border border-[#DDD6EE] px-2.5 py-2 sm:p-3.5 lg:p-4 shadow-[0_2px_10px_rgba(21,7,38,0.04)] ${hoverBorder} transition-all duration-300 hover:-translate-y-1 group`}
+            className={`shrink-0 snap-start min-w-[216px] sm:min-w-[244px] lg:min-w-0 w-auto relative overflow-hidden flex items-center gap-2.5 sm:gap-3 rounded-2xl bg-gradient-to-b from-white via-white to-[#F8F6FC] border border-[#DDD6EE] px-2.5 py-2 sm:p-3.5 lg:p-4 shadow-[0_2px_10px_rgba(21,7,38,0.04)] ${hoverBorder} transition-all duration-300 hover:-translate-y-1 group`}
           >
             <div
               className="absolute top-0 inset-x-0 h-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
@@ -497,10 +493,10 @@ export default function HomeClient() {
               <span className="block text-micro sm:text-tiny font-black uppercase tracking-wider leading-none" style={{ color: labelColor }}>
                 {badge}
               </span>
-              <h4 className="text-caption sm:text-body-sm font-black text-[#150726] leading-tight mt-0.5 whitespace-nowrap truncate">
+              <h4 className="text-caption sm:text-body-sm font-black text-[#150726] leading-tight mt-0.5 whitespace-nowrap lg:truncate">
                 {title}
               </h4>
-              <p className="text-micro text-[#6B5B83] leading-snug mt-0.5 truncate">{sub}</p>
+              <p className="text-micro text-[#6B5B83] leading-snug mt-0.5 whitespace-nowrap lg:truncate">{sub}</p>
             </div>
           </div>
         ))}
@@ -549,63 +545,58 @@ export default function HomeClient() {
       </div>
 
       {/* ═══ CATEGORY GRID — 2028 Specular Perimeter Reflection Tiles ═══ */}
-      <Reveal delay={150}>
-        <div className="mt-4 sm:mt-5">
-          <div className="section-header">
-            <h2>Shop by Category</h2>
-          </div>
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 sm:gap-3 lg:gap-4 pb-2 pt-1">
-            {visibleCategories.map((cat, i) => {
-              const manual = TILE_IMAGES[cat.slug];
-              const fallbackImg = !manual
-                ? products.find((p) => p.categorySlug === cat.slug)?.images?.[0]
-                : undefined;
-              const img = manual?.img ?? fallbackImg;
-              const tint = manual?.color ?? "#2D1B69";
-              return (
-                <Link
-                  key={cat.slug}
-                  href={`/products?category=${cat.slug}`}
-                  prefetch
-                  className="flex w-full flex-col items-center gap-1.5 group cursor-pointer group-hover:-translate-y-1 transition-transform duration-200"
-                >
-                  <div
-                    className={`category-plate-3d card-2028 specular-sheen relative w-full aspect-square rounded-2xl bg-gradient-to-b from-white via-[#F7F4FC] to-[#F5F2FC] border border-[#DDD6EE] overflow-hidden flex items-center justify-center transition-all duration-300 group-hover:shadow-[0_20px_40px_-6px_rgba(45,27,105,0.28),0_0_25px_-3px_rgba(124,181,24,0.32)] ${
-                      mounted ? "animate-fade-up" : "opacity-0"
-                    }`}
-                    style={{
-                      animationDelay: `${Math.min(i, 12) * 45}ms`,
-                    }}
-                    onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = tint; }}
-                    onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "#DDD6EE"; }}
-                  >
-                    {/* 2028 Specular Perimeter Reflection Sheen */}
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                    {img ? (
-                      <div className="product-thumb-blend relative h-full w-full bg-gradient-to-b from-white via-[#F7F4FC] to-[#F5F2FC]">
-                        <Image
-                          src={img}
-                          alt={cat.name}
-                          fill
-                          sizes="(min-width: 1024px) 128px, (min-width: 640px) 96px, 56px"
-                          loading="lazy"
-                          draggable={false}
-                          className="object-contain p-1.5 sm:p-2 animate-fade-in transition-transform duration-500 group-hover:scale-115 drop-shadow-[0_8px_14px_rgba(0,0,0,0.12)]"
-                        />
-                      </div>
-                    ) : (
-                      <div className="layer-3d-pop">
-                        <CategoryTileIcon slug={cat.slug} className="h-9 w-9 text-[#2D1B69] transition-transform duration-500 group-hover:scale-115 drop-shadow-[0_8px_14px_rgba(0,0,0,0.12)]" />
-                      </div>
-                    )}
-                  </div>
-                  <p className="text-micro sm:text-caption font-bold text-[#150726] text-center leading-tight line-clamp-2 min-h-[26px] sm:min-h-[30px] group-hover:text-[#2D1B69] transition-colors">{cat.name}</p>
-                </Link>
-              );
-            })}
-          </div>
+      <div className="mt-4 sm:mt-5">
+        <div className="section-header">
+          <h2>Shop by Category</h2>
         </div>
-      </Reveal>
+        <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 sm:gap-3 lg:gap-4 pb-2 pt-1">
+          {visibleCategories.map((cat) => {
+            const manual = TILE_IMAGES[cat.slug];
+            const fallbackImg = !manual
+              ? products.find((p) => p.categorySlug === cat.slug)?.images?.[0]
+              : undefined;
+            const img = manual?.img ?? fallbackImg;
+            const tint = manual?.color ?? "#2D1B69";
+            return (
+              <Link
+                key={cat.slug}
+                href={`/products?category=${cat.slug}`}
+                prefetch
+                className="flex w-full flex-col items-center gap-1.5 group cursor-pointer group-hover:-translate-y-1 transition-transform duration-200"
+              >
+                <div
+                  className="category-plate-3d card-2028 specular-sheen relative w-full aspect-square rounded-2xl bg-gradient-to-b from-white via-[#F7F4FC] to-[#F5F2FC] border border-[#DDD6EE] overflow-hidden flex items-center justify-center transition-all duration-300 group-hover:shadow-[0_20px_40px_-6px_rgba(45,27,105,0.28),0_0_25px_-3px_rgba(124,181,24,0.32)]"
+                  onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = tint; }}
+                  onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "#DDD6EE"; }}
+                >
+                  {/* 2028 Specular Perimeter Reflection Sheen */}
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                  {img ? (
+                    <div className="product-thumb-blend relative h-full w-full bg-gradient-to-b from-white via-[#F7F4FC] to-[#F5F2FC]">
+                      <Image
+                        src={img}
+                        alt={cat.name}
+                        fill
+                        sizes="(min-width: 1024px) 128px, (min-width: 640px) 96px, 56px"
+                        loading="lazy"
+                        draggable={false}
+                        className="object-contain p-1.5 sm:p-2 transition-transform duration-500 group-hover:scale-115 drop-shadow-[0_8px_14px_rgba(0,0,0,0.12)]"
+                      />
+                    </div>
+                  ) : (
+                    <div className="layer-3d-pop">
+                      <CategoryTileIcon slug={cat.slug} className="h-9 w-9 text-[#2D1B69] transition-transform duration-500 group-hover:scale-115 drop-shadow-[0_8px_14px_rgba(0,0,0,0.12)]" />
+                    </div>
+                  )}
+                </div>
+                <div className="min-h-[26px] sm:min-h-[30px] w-full">
+                  <p className="text-micro sm:text-caption font-bold text-[#150726] text-center leading-tight line-clamp-2 group-hover:text-[#2D1B69] transition-colors">{cat.name}</p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
 
       {/* ═══ RECENTLY VIEWED — personal, right after categories ═══ */}
       <div>
@@ -724,132 +715,126 @@ export default function HomeClient() {
       </div>
       </div>{/* ═══ /shared edge B (rails + feature) ═══ */}
 
-      {/* ═══ BRAND MARQUEE — Modern Infinite Hardware-Accelerated Rail (Magic UI Style) ═══ */}
-      <Reveal>
-        <div className="page-gutter mx-auto w-full max-w-[1600px] lg:w-[84vw] px-4 sm:px-6 mb-6 pb-2">
-          <div className="section-header px-0 mb-3 flex items-center justify-between">
-            <h2>Trusted Mill Brands</h2>
-            <span className="text-tiny font-mono font-bold text-[#6B5B83] uppercase tracking-wider flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518] animate-pulse" />
-              100% DIRECT DEPOT
-            </span>
-          </div>
+      {/* ═══ TRUSTED MILL BRANDS — Steady User-Scrollable Brand Strip ═══ */}
+      <div className="page-gutter mx-auto w-full max-w-[1600px] lg:w-[84vw] px-4 sm:px-6 mb-6 pb-2">
+        <div className="section-header px-0 mb-3 flex items-center justify-between">
+          <h2>Trusted Mill Brands</h2>
+          <span className="text-tiny font-mono font-bold text-[#6B5B83] uppercase tracking-wider flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518]" />
+            100% DIRECT DEPOT
+          </span>
+        </div>
 
-          <div className="relative overflow-hidden rounded-2xl bg-white/40 border border-[#EDE7F6] py-3 shadow-[0_2px_12px_rgba(26,10,51,0.03)]">
-            {/* Dual Edge Fade Gradients */}
-            <div className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-24 bg-gradient-to-r from-[#F8F6FC] to-transparent z-10" />
-            <div className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-24 bg-gradient-to-l from-[#F8F6FC] to-transparent z-10" />
-
-            <Marquee speed={40} pauseOnHover={true}>
-              {[
-                { name: "UltraTech", img: "/products/cement/Ultratech Cement.png", tag: "CEMENT" },
-                { name: "ACC", img: "/products/cement/ACC Cement.png", tag: "CEMENT" },
-                { name: "Ambuja", img: "/products/cement/Ambuja Cement.png", tag: "CEMENT" },
-                { name: "Asian Paints", img: "/products/painting/Asian Paint.png", tag: "PAINT" },
-                { name: "Philips", img: "/products/lighting/Philips AstraSpot Next LED COB light.webp", tag: "LIGHTING" },
-                { name: "Dr. Fixit", img: "/products/tiling/Dr Fixit.png", tag: "FIX-IT" },
-                { name: "Kajaria", img: "/products/tiling/Kajaria Adhesives Tiling.png", tag: "TILES" },
-                { name: "Roff", img: "/products/tiling/Roff T1.png", tag: "TILES" },
-                { name: "Hettich", img: "/products/hinges/Hettich Clamps for KA Channels.png", tag: "FITTINGS" },
-                { name: "Crompton", img: "/products/lighting/crompton-led-star-slim-recess-panel-round-6k-1678368249930_SKU-0684_0-1756465491712-Photoroom.png", tag: "LIGHTING" },
-                { name: "Jaquar", img: "/products/sanitary/32-45-8-wash-basin-over-counter-for-bathroom-45-x-32-x-10-cm-original-imahdff46mfrfvtu.webp", tag: "BATH" },
-                { name: "Legrand", img: "/products/switches/1000023225_25325e44-5c03-4885-8994-7222219bde89_250x2502x 1.webp", tag: "SWITCHES" },
-                { name: "Fevicol", img: "/products/hardware-tools/Fevicol Craft and General Adhesives 2 Fevistik 15gm 2.jpg", tag: "ADHESIVES" },
-                { name: "Havells", img: "/products/switches/6-ampere-rectangular-polycarbonate-havells-modular-switch--957.jpg", tag: "ELECTRICAL" },
-                { name: "Birla White", img: "/products/painting/Birla Putty.png", tag: "PUTTY" },
-                { name: "Stanley", img: "/products/hardware-tools/STANLEY 15 mx Long Measuring Tape Yellow STHT38515-812.png", tag: "TOOLS" },
-              ].map((brand) => (
-                <Link
-                  key={brand.name}
-                  href={`/products?search=${encodeURIComponent(brand.name)}`}
-                  className="flex-shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white border border-[#EDE7F6] hover:border-[#7CB518] hover:shadow-[0_8px_20px_-4px_rgba(124,181,24,0.22)] hover:-translate-y-0.5 transition-all duration-300 group cursor-pointer"
-                >
-                  <div className="product-thumb-blend h-10 w-10 sm:h-12 sm:w-12 rounded-lg bg-[#F7F4FC] overflow-hidden flex items-center justify-center p-1 border border-[#F0ECF9]">
-                    <Image
-                      src={brand.img}
-                      alt={brand.name}
-                      width={48}
-                      height={48}
-                      loading="lazy"
-                      draggable={false}
-                      className="h-full w-full object-contain group-hover:scale-110 transition-transform duration-300"
-                    />
-                  </div>
-                  <div className="text-left pr-1">
-                    <span className="text-micro font-mono font-bold text-[#7CB518] uppercase leading-none block">
-                      {brand.tag}
-                    </span>
-                    <span className="text-caption font-extrabold text-[#150726] group-hover:text-[#7CB518] transition-colors leading-tight block mt-0.5">
-                      {brand.name}
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </Marquee>
+        <div className="relative overflow-hidden rounded-2xl bg-white/60 border border-[#EDE7F6] py-3 shadow-[0_2px_12px_rgba(26,10,51,0.03)]">
+          <div className="flex items-center gap-2.5 sm:gap-3 overflow-x-auto scrollbar-hide snap-x px-3 py-0.5">
+            {[
+              { name: "UltraTech", img: "/products/cement/Ultratech Cement.png", tag: "CEMENT" },
+              { name: "ACC", img: "/products/cement/ACC Cement.png", tag: "CEMENT" },
+              { name: "Ambuja", img: "/products/cement/Ambuja Cement.png", tag: "CEMENT" },
+              { name: "Asian Paints", img: "/products/painting/Asian Paint.png", tag: "PAINT" },
+              { name: "Philips", img: "/products/lighting/Philips AstraSpot Next LED COB light.webp", tag: "LIGHTING" },
+              { name: "Dr. Fixit", img: "/products/tiling/Dr Fixit.png", tag: "FIX-IT" },
+              { name: "Kajaria", img: "/products/tiling/Kajaria Adhesives Tiling.png", tag: "TILES" },
+              { name: "Roff", img: "/products/tiling/Roff T1.png", tag: "TILES" },
+              { name: "Hettich", img: "/products/hinges/Hettich Clamps for KA Channels.png", tag: "FITTINGS" },
+              { name: "Crompton", img: "/products/lighting/crompton-led-star-slim-recess-panel-round-6k-1678368249930_SKU-0684_0-1756465491712-Photoroom.png", tag: "LIGHTING" },
+              { name: "Jaquar", img: "/products/sanitary/32-45-8-wash-basin-over-counter-for-bathroom-45-x-32-x-10-cm-original-imahdff46mfrfvtu.webp", tag: "BATH" },
+              { name: "Legrand", img: "/products/switches/1000023225_25325e44-5c03-4885-8994-7222219bde89_250x2502x 1.webp", tag: "SWITCHES" },
+              { name: "Fevicol", img: "/products/hardware-tools/Fevicol Craft and General Adhesives 2 Fevistik 15gm 2.jpg", tag: "ADHESIVES" },
+              { name: "Havells", img: "/products/switches/6-ampere-rectangular-polycarbonate-havells-modular-switch--957.jpg", tag: "ELECTRICAL" },
+              { name: "Birla White", img: "/products/painting/Birla Putty.png", tag: "PUTTY" },
+              { name: "Stanley", img: "/products/hardware-tools/STANLEY 15 mx Long Measuring Tape Yellow STHT38515-812.png", tag: "TOOLS" },
+            ].map((brand) => (
+              <Link
+                key={brand.name}
+                href={`/products?search=${encodeURIComponent(brand.name)}`}
+                className="flex-shrink-0 snap-start flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white border border-[#EDE7F6] hover:border-[#7CB518] hover:shadow-[0_6px_16px_-4px_rgba(124,181,24,0.18)] transition-colors duration-200 group cursor-pointer"
+              >
+                <div className="product-thumb-blend h-10 w-10 sm:h-12 sm:w-12 rounded-lg bg-[#F7F4FC] overflow-hidden flex items-center justify-center p-1 border border-[#F0ECF9]">
+                  <Image
+                    src={brand.img}
+                    alt={brand.name}
+                    width={48}
+                    height={48}
+                    loading="eager"
+                    decoding="async"
+                    draggable={false}
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+                <div className="text-left pr-1">
+                  <span className="text-micro font-mono font-bold text-[#7CB518] uppercase leading-none block">
+                    {brand.tag}
+                  </span>
+                  <span className="text-caption font-extrabold text-[#150726] group-hover:text-[#7CB518] transition-colors leading-tight block mt-0.5 whitespace-nowrap">
+                    {brand.name}
+                  </span>
+                </div>
+              </Link>
+            ))}
           </div>
         </div>
-      </Reveal>
+      </div>
 
       {/* ═══ MATERIAL CALCULATOR + BULK CTA — one compact band ═══ */}
-      <Reveal>
-        <div className="page-gutter mx-auto w-full max-w-[1600px] lg:w-[84vw] px-4 sm:px-6 pt-2 pb-4 sm:pb-6">
-          <div className="grid grid-cols-2 gap-3 sm:block">
-            {/* Calculator */}
-            <Link
-              href="/calculator"
-              className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#F0ECF9] to-[#E8F9FC] p-3 sm:p-5 flex flex-col sm:flex-row items-center gap-2.5 sm:gap-4 text-center sm:text-left transition-transform hover:scale-[1.01] active:scale-[0.99] border border-white/40 shadow-sm sm:mb-6 group"
-            >
-              <BorderBeam duration={8} colorFrom="#00BCD4" colorTo="#7CB518" borderWidth={1.5} />
-              <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl sm:rounded-2xl bg-[#2D1B69] flex items-center justify-center flex-shrink-0 relative z-10">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="4" y="2" width="16" height="20" rx="2"/>
-                  <line x1="8" y1="6" x2="16" y2="6"/>
-                  <line x1="8" y1="10" x2="16" y2="10"/>
-                  <line x1="8" y1="14" x2="12" y2="14"/>
-                </svg>
+      <div className="page-gutter mx-auto w-full max-w-[1600px] lg:w-[84vw] px-4 sm:px-6 pt-2 pb-4 sm:pb-6">
+        <div className="grid grid-cols-2 gap-3 sm:block">
+          {/* Calculator */}
+          <Link
+            href="/calculator"
+            className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#F0ECF9] to-[#E8F9FC] p-3 sm:p-5 flex flex-col justify-between sm:flex-row sm:items-center gap-2.5 sm:gap-4 text-center sm:text-left transition-colors hover:border-[#00BCD4]/60 border border-[#DDD6EE] shadow-sm sm:mb-6 group"
+          >
+            <div className="h-9 w-9 sm:h-10 sm:w-10 mx-auto sm:mx-0 rounded-xl sm:rounded-2xl bg-[#2D1B69] flex items-center justify-center flex-shrink-0 relative z-10">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="4" y="2" width="16" height="20" rx="2"/>
+                <line x1="8" y1="6" x2="16" y2="6"/>
+                <line x1="8" y1="10" x2="16" y2="10"/>
+                <line x1="8" y1="14" x2="12" y2="14"/>
+              </svg>
+            </div>
+            <div className="flex-1 min-w-0 relative z-10 flex flex-col items-center sm:items-start justify-center">
+              <div className="flex items-center justify-center sm:justify-start gap-1.5 mb-0.5">
+                <span className="inline-flex items-center gap-1 rounded bg-[#2D1B69] px-2 py-0.5 text-micro font-black text-[#F8CB46]">
+                  <Sparkles className="h-2.5 w-2.5" /> AI ESTIMATOR
+                </span>
               </div>
-              <div className="flex-1 min-w-0 relative z-10">
-                <div className="flex items-center gap-1.5 mb-0.5">
-                  <span className="inline-flex items-center gap-1 rounded bg-[#2D1B69] px-2 py-0.5 text-micro font-black text-[#F8CB46]">
-                    <Sparkles className="h-2.5 w-2.5" /> AI ESTIMATOR
-                  </span>
-                </div>
-                <h3 className="text-caption sm:text-body-md font-extrabold text-[#150726] leading-tight">Smart Material Estimator</h3>
-                <p className="text-caption text-[#9B8CB5] hidden sm:block mt-0.5">Instant formulas for cement, paint, tiles &amp; steel with 1-tap cart addition</p>
-              </div>
-              <span className="btn-shine hidden sm:inline-flex items-center gap-2 bg-[#2D1B69] text-white text-caption font-bold px-5 py-2.5 rounded-full hover:bg-[#150726] transition-all shadow-lg shadow-purple-900/20 flex-shrink-0 relative z-10">
-                Calculate <ArrowRight className="h-3.5 w-3.5" />
-              </span>
-              <span className="h-7 w-7 sm:hidden rounded-full bg-[#2D1B69]/10 flex items-center justify-center flex-shrink-0 relative z-10">
-                <ArrowRight className="h-3.5 w-3.5 text-[#2D1B69]" />
-              </span>
-            </Link>
+              <h3 className="text-caption sm:text-body-md font-extrabold text-[#150726] leading-tight">Smart Material Estimator</h3>
+              <p className="text-caption text-[#9B8CB5] hidden sm:block mt-0.5">Instant formulas for cement, paint, tiles &amp; steel with 1-tap cart addition</p>
+            </div>
+            <span className="btn-shine hidden sm:inline-flex items-center gap-2 bg-[#2D1B69] text-white text-caption font-bold px-5 py-2.5 rounded-full hover:bg-[#150726] transition-colors shadow-lg shadow-purple-900/20 flex-shrink-0 relative z-10">
+              Calculate <ArrowRight className="h-3.5 w-3.5" />
+            </span>
+            <span className="h-7 w-7 mx-auto sm:hidden rounded-full bg-[#2D1B69]/10 flex items-center justify-center flex-shrink-0 relative z-10">
+              <ArrowRight className="h-3.5 w-3.5 text-[#2D1B69]" />
+            </span>
+          </Link>
 
-            {/* Bulk / business */}
-            <Link
-              href="/rfq"
-              className="relative overflow-hidden rounded-2xl bg-[#150726] px-3 sm:px-5 py-3 sm:py-5 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 text-center sm:text-left transition-transform hover:scale-[1.01] active:scale-[0.99] border border-white/10 shadow-lg group"
-            >
-              <BorderBeam duration={8} colorFrom="#7CB518" colorTo="#F8CB46" borderWidth={1.5} />
-              <div className="flex-1 min-w-0 relative z-10">
-                <div className="flex items-center gap-1.5 justify-center sm:justify-start mb-0.5">
-                  <span className="inline-flex items-center gap-1 rounded bg-[#7CB518] px-2 py-0.5 text-micro font-black text-white">
-                    <Sparkles className="h-2.5 w-2.5" /> AI PAPER OCR
-                  </span>
-                </div>
-                <h3 className="text-caption sm:text-body-md font-extrabold text-white leading-tight">Handwritten Slip &amp; Bulk RFQ</h3>
-                <p className="text-caption text-white/55 mt-0.5 hidden sm:block">Upload site slip photo or WhatsApp list · Direct mill rates &amp; GST invoice</p>
+          {/* Bulk / business */}
+          <Link
+            href="/rfq"
+            className="relative overflow-hidden rounded-2xl bg-[#150726] px-3 sm:px-5 py-3 sm:py-5 flex flex-col justify-between sm:flex-row sm:items-center gap-2.5 sm:gap-3 text-center sm:text-left transition-colors hover:border-[#7CB518]/60 border border-white/15 shadow-lg group"
+          >
+            <div className="h-9 w-9 sm:hidden mx-auto rounded-xl bg-white/10 border border-white/10 flex items-center justify-center flex-shrink-0 relative z-10">
+              <Sparkles className="h-4 w-4 text-[#7CB518]" />
+            </div>
+            <div className="flex-1 min-w-0 relative z-10 flex flex-col items-center sm:items-start justify-center">
+              <div className="flex items-center gap-1.5 justify-center sm:justify-start mb-0.5">
+                <span className="inline-flex items-center gap-1 rounded bg-[#7CB518] px-2 py-0.5 text-micro font-black text-white">
+                  <Sparkles className="h-2.5 w-2.5" /> AI PAPER OCR
+                </span>
               </div>
-              <span className="btn-shine hidden sm:inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-button font-bold text-[#2D1B69] hover:bg-[#F0ECF9] transition-all flex-shrink-0 relative z-10">
-                Upload Slip <ArrowRight className="h-4 w-4" />
-              </span>
-              <span className="h-7 w-7 sm:hidden rounded-full bg-white/10 flex items-center justify-center mx-auto flex-shrink-0 relative z-10">
-                <ArrowRight className="h-3.5 w-3.5 text-[#7CB518]" />
-              </span>
-            </Link>
-          </div>
+              <h3 className="text-caption sm:text-body-md font-extrabold text-white leading-tight">Handwritten Slip &amp; Bulk RFQ</h3>
+              <p className="text-caption text-white/55 mt-0.5 hidden sm:block">Upload site slip photo or WhatsApp list · Direct mill rates &amp; GST invoice</p>
+            </div>
+            <span className="btn-shine hidden sm:inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-button font-bold text-[#2D1B69] hover:bg-[#F0ECF9] transition-colors flex-shrink-0 relative z-10">
+              Upload Slip <ArrowRight className="h-4 w-4" />
+            </span>
+            <span className="h-7 w-7 sm:hidden rounded-full bg-white/10 flex items-center justify-center mx-auto flex-shrink-0 relative z-10">
+              <ArrowRight className="h-3.5 w-3.5 text-[#7CB518]" />
+            </span>
+          </Link>
         </div>
-      </Reveal>
+      </div>
 
       {/* ═══ BLINKIT-STYLE APP DOWNLOAD SECTION (Android / iOS 1-tap triggers + QR) ═══ */}
       <Reveal>

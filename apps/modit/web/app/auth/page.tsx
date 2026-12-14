@@ -10,6 +10,7 @@ import { setAccessToken } from "@/lib/auth";
 import { fetchLivePincode } from "@/lib/pincode-context";
 import { env } from "@/lib/env";
 import { onlyDigits } from "@/lib/utils";
+import { useShowDemoTools } from "@/lib/use-demo-tools";
 import { ModitLogo } from "@/components/modit-logo";
 import { BottomNav } from "@/components/bottom-nav";
 import { FxBackdrop } from "@/components/fx";
@@ -24,6 +25,7 @@ export default function LoginPage() {
 }
 
 function LoginForm() {
+  const showDemoTools = useShowDemoTools();
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextParam = searchParams.get("next");
@@ -156,6 +158,7 @@ function LoginForm() {
             </div>
 
             {/* Quick Test Accounts Bar */}
+            {showDemoTools && (
             <div className="mb-4 flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-[#F0ECF9]/60 border border-[#DDD6EE]">
               <span className="text-tiny font-bold text-[#6B5B83] mr-1">⚡ Test Mode:</span>
               <button
@@ -181,6 +184,7 @@ function LoginForm() {
                 🛡️ Admin Demo
               </button>
             </div>
+            )}
 
             {mode === "otp" ? (
               <OtpForm onSuccess={handleAuthSuccess} />
@@ -271,6 +275,7 @@ function LoginForm() {
 
 /** Blinkit-style mobile OTP login-or-signup. One flow — no name/email needed. */
 function OtpForm({ onSuccess }: { onSuccess: (data: { access_token: string }) => void }) {
+  const showDemoTools = useShowDemoTools();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -301,7 +306,7 @@ function OtpForm({ onSuccess }: { onSuccess: (data: { access_token: string }) =>
         body: JSON.stringify({ phone: digits }),
       });
       setSent(true);
-      setCode(digits === "9999900001" ? "123456" : "");
+      setCode(showDemoTools && digits === "9999900001" ? "123456" : "");
       setCooldown(30);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send OTP.");
@@ -349,6 +354,7 @@ function OtpForm({ onSuccess }: { onSuccess: (data: { access_token: string }) =>
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <label className="block text-body-sm font-semibold text-[#150726]">Mobile number</label>
+            {showDemoTools && (
             <button
               type="button"
               onClick={() => {
@@ -360,6 +366,7 @@ function OtpForm({ onSuccess }: { onSuccess: (data: { access_token: string }) =>
             >
               ⚡ Use Test Phone
             </button>
+            )}
           </div>
           <div className="relative">
             <Phone className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9B8CB5]" />
@@ -377,7 +384,7 @@ function OtpForm({ onSuccess }: { onSuccess: (data: { access_token: string }) =>
               className={`${field} pl-[70px] tabular-nums tracking-wider`}
             />
           </div>
-          {digits === "9999900001" && (
+          {showDemoTools && digits === "9999900001" && (
             <div className="rounded-xl bg-[#F0F9E8] border border-[#C5E1A5] p-2.5 text-tiny font-bold text-[#5A8010] flex items-center justify-between gap-2">
               <span>⚡ Demo Account: OTP will be <strong>123456</strong></span>
             </div>
@@ -401,7 +408,7 @@ function OtpForm({ onSuccess }: { onSuccess: (data: { access_token: string }) =>
                 className={`${field} text-center tracking-[0.4em] font-extrabold tabular-nums`}
               />
             </div>
-            {digits === "9999900001" && (
+            {showDemoTools && digits === "9999900001" && (
               <div className="rounded-xl bg-[#F0F9E8] border border-[#C5E1A5] p-2 text-tiny font-bold text-[#5A8010] flex items-center justify-between gap-2">
                 <span>⚡ Demo OTP: <strong>123456</strong></span>
                 <button

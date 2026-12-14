@@ -30,7 +30,7 @@ export default function OrdersPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "delivered" | "cancelled">("all");
   // No mock fallback: fake orders flashed for ~1s (wrong ₹ totals + fake
   // reorder rows that 404 at checkout). Skeleton shows until real data lands.
-  const { data: orders, isLoading } = useOrders(undefined);
+  const { data: orders, isLoading, isError, refetch } = useOrders(undefined);
   const orderList = orders ?? [];
 
   const totalSpent = orderList.reduce((sum, o) => sum + ((o as any).total || 0), 0);
@@ -158,6 +158,30 @@ export default function OrdersPage() {
                 </div>
               </div>
             ))}
+          </div>
+        ) : isError ? (
+          <div className="py-16 text-center px-4">
+            <div className="mx-auto mb-4 h-16 w-16 rounded-full bg-[#FCE4EC] flex items-center justify-center">
+              <Package className="h-8 w-8 text-[#E91E63]" />
+            </div>
+            <h2 className="text-title-md font-bold text-[#150726]">Could not load your orders</h2>
+            <p className="mt-2 text-body-sm text-[#9B8CB5] max-w-xs mx-auto">
+              Sign in with your account or check your connection to view order tracking and invoices.
+            </p>
+            <div className="mt-5 flex items-center justify-center gap-3">
+              <button
+                onClick={() => refetch()}
+                className="h-10 px-5 rounded-xl border border-[#DDD6EE] bg-white text-body-sm font-bold text-[#2D1B69] hover:border-[#2D1B69]"
+              >
+                Retry
+              </button>
+              <Link
+                href="/auth?next=%2Forders"
+                className="h-10 px-5 inline-flex items-center rounded-xl bg-[#2D1B69] text-white text-body-sm font-bold hover:bg-[#1E1245]"
+              >
+                Sign In
+              </Link>
+            </div>
           </div>
         ) : orderList.length === 0 ? (
           <div className="py-20 text-center px-4">

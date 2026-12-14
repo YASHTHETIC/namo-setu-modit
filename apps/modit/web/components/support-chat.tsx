@@ -23,10 +23,12 @@ const QUICK_TOPICS = [
 
 export function SupportChat() {
   const pathname = usePathname();
+  const currentPath = pathname ?? "";
   const loggedIn = useAuthReady();
   const cartCount = useCartStore((s) => s.items.reduce((sum, i) => sum + i.quantity, 0));
-  // Lift above the floating View-Cart bar whenever the cart is non-empty.
-  const docked = cartCount > 0;
+  const hasDockBar = currentPath.startsWith("/products/") || currentPath === "/checkout";
+  // Lift above any bottom dock bar (PDP buy bar, checkout pay bar, or View-Cart bar).
+  const docked = cartCount > 0 || hasDockBar;
   const [open, setOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [subject, setSubject] = useState("");
@@ -59,7 +61,6 @@ export function SupportChat() {
   };
 
   // Buyer chat stays on the buyer platform — never inside ops surfaces.
-  const currentPath = pathname ?? "";
   if (currentPath.startsWith("/admin") || currentPath.startsWith("/supplier")) return null;
 
   return (

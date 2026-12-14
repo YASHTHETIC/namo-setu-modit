@@ -34,7 +34,7 @@ export function Reveal({ children, delay = 0, direction = "up", variant = "defau
           obs.disconnect();
         }
       },
-      { threshold: 0.08, rootMargin: "0px 0px -40px 0px" }
+      { threshold: 0.01, rootMargin: "120px 0px 120px 0px" }
     );
     obs.observe(el);
     return () => obs.disconnect();

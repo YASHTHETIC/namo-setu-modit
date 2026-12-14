@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Store, CheckCircle2, LogOut } from "lucide-react";
 import { supplierApply } from "@/lib/supplier-api";
-import { getAccessToken, clearAccessToken } from "@/lib/auth";
+import { clearAccessToken } from "@/lib/auth";
+import { useAuthReady } from "@/lib/use-auth";
 import { useToast } from "@foundation/ui";
 
 const CATEGORY_OPTIONS = [
@@ -18,7 +19,7 @@ const labelCls = "text-micro font-bold text-[#150726] uppercase tracking-wide";
 
 export default function SupplierApplyPage() {
   const toast = useToast();
-  const loggedIn = typeof window !== "undefined" && Boolean(getAccessToken());
+  const loggedIn = useAuthReady();
   const [form, setForm] = useState({
     business_name: "", contact_name: "", email: "", phone: "",
     password: "", gstin: "", pan: "", city: "", pincode: "", brands: "",

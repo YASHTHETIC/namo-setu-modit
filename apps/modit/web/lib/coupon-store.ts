@@ -41,13 +41,12 @@ interface CouponState {
 }
 
 const defaultCoupons: Coupon[] = [
-  { code: "FIRST100", description: "₹100 off on first order", discountType: "flat", discountValue: 100, minOrder: 1000, validTill: "2026-12-31", usageLimit: 1, usedCount: 0, active: true },
-  { code: "BULK10", description: "10% off on orders above ₹5000", discountType: "percentage", discountValue: 10, maxDiscount: 500, minOrder: 5000, validTill: "2026-12-31", usageLimit: 5, usedCount: 0, active: true },
-  { code: "CEMENT50", description: "₹50 off on cement orders", discountType: "flat", discountValue: 50, minOrder: 2000, validTill: "2026-12-31", usageLimit: 3, usedCount: 0, category: "cement", active: true },
-  { code: "PAINT15", description: "15% off on paints", discountType: "percentage", discountValue: 15, maxDiscount: 300, minOrder: 1000, validTill: "2026-12-31", usageLimit: 3, usedCount: 0, category: "painting", active: true },
-  { code: "FREESHIP", description: "Free delivery on all orders", discountType: "free_shipping", discountValue: 0, minOrder: 0, validTill: "2026-12-31", usageLimit: 10, usedCount: 0, active: true },
-  { code: "DIWALI20", description: "20% off on tiles — festive sale", discountType: "percentage", discountValue: 20, maxDiscount: 400, minOrder: 1500, validTill: "2026-11-30", usageLimit: 2, usedCount: 0, category: "tiling", active: true },
-  { code: "LIGHT200", description: "₹200 off on lighting above ₹3000", discountType: "flat", discountValue: 200, minOrder: 3000, validTill: "2026-12-31", usageLimit: 2, usedCount: 0, category: "lighting", active: true },
+  { code: "FIRST100", description: "₹100 off on first order", discountType: "flat", discountValue: 100, minOrder: 1000, validTill: "2027-12-31", usageLimit: 1, usedCount: 0, active: true },
+  { code: "BULK10", description: "10% off on orders above ₹5000", discountType: "percentage", discountValue: 10, maxDiscount: 500, minOrder: 5000, validTill: "2027-12-31", usageLimit: 5, usedCount: 0, active: true },
+  { code: "CEMENT50", description: "₹50 off on cement orders", discountType: "flat", discountValue: 50, minOrder: 2000, validTill: "2027-12-31", usageLimit: 3, usedCount: 0, category: "cement", active: true },
+  { code: "PAINT15", description: "15% off on paints", discountType: "percentage", discountValue: 15, maxDiscount: 300, minOrder: 1000, validTill: "2027-12-31", usageLimit: 3, usedCount: 0, category: "painting", active: true },
+  { code: "FREESHIP", description: "Free delivery on all orders", discountType: "free_shipping", discountValue: 0, minOrder: 0, validTill: "2027-12-31", usageLimit: 10, usedCount: 0, active: true },
+  { code: "LIGHT200", description: "₹200 off on lighting above ₹3000", discountType: "flat", discountValue: 200, minOrder: 3000, validTill: "2027-12-31", usageLimit: 2, usedCount: 0, category: "lighting", active: true },
 ];
 
 export const useCouponStore = create<CouponState>()(
@@ -91,9 +90,6 @@ export const useCouponStore = create<CouponState>()(
         set({
           appliedCoupon: coupon,
           couponError: "",
-          availableCoupons: get().availableCoupons.map((c) =>
-            c.code === coupon.code ? { ...c, usedCount: c.usedCount + 1 } : c
-          ),
         });
         return { success: true, message: `Coupon "${coupon.code}" applied!` };
       },
@@ -118,8 +114,14 @@ export const useCouponStore = create<CouponState>()(
       },
 
       getBestCoupon: (subtotal) => {
+        const now = new Date();
         const coupons = get().availableCoupons.filter(
-          (c) => c.active && subtotal >= c.minOrder && c.usedCount < c.usageLimit
+          (c) =>
+            c.active &&
+            !c.category &&
+            subtotal >= c.minOrder &&
+            c.usedCount < c.usageLimit &&
+            new Date(c.validTill) >= now
         );
         if (coupons.length === 0) return null;
         return coupons.reduce((best, c) => {

@@ -6,11 +6,12 @@ import { useCallback, useEffect, useState } from "react";
 import {
   LayoutDashboard, Package, Zap, ShoppingCart, Ticket, Store, ChevronRight,
   Lock, RotateCcw, IndianRupee, FileText, Building2, Warehouse,
-  Users, ShieldCheck, Tags, KeyRound,
+  Users, ShieldCheck, Tags, KeyRound, CreditCard,
 } from "lucide-react";
 import { logAdminActivity } from "@/lib/admin-activity";
 import { getAccessToken } from "@/lib/auth";
 import { useCurrentUser } from "@/lib/use-current-user";
+import { useShowDemoTools } from "@/lib/use-demo-tools";
 import { env } from "@/lib/env";
 
 type StaffCheck =
@@ -175,6 +176,7 @@ const links = [
   { href: "/admin/returns", label: "Returns", icon: RotateCcw },
   { href: "/admin/coupons", label: "Coupons", icon: Ticket },
   { href: "/admin/payouts", label: "Payouts", icon: IndianRupee },
+  { href: "/admin/credit", label: "Credit Terms", icon: CreditCard },
   { href: "/admin/users", label: "Users", icon: Users },
   { href: "/admin/roles", label: "Roles", icon: ShieldCheck },
   { href: "/admin/audit", label: "Activity Log", icon: FileText },
@@ -188,6 +190,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   // at the API). No PIN wall — a PIN string in public JS is not a gate.
   const gate = useStaffStatus();
   const { isSupplier } = useCurrentUser();
+  const showDemoTools = useShowDemoTools();
   const { state, load } = gate;
   // A logged-in non-staff whose server says "no": supplier logins go to their
   // own hub, everyone else is a buyer and stays on the login wall below.
@@ -227,11 +230,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <p className="text-caption text-[#9B8CB5] mt-1">
             This panel controls live prices, stock and orders. Log in with a staff account — buyer logins won&apos;t pass.
           </p>
+          {showDemoTools && (
           <div className="my-3 rounded-xl bg-[#F0ECF9] p-3 text-left border border-[#DDD6EE]">
             <p className="text-tiny font-bold text-[#2D1B69]">Staff Test Credentials:</p>
             <p className="text-micro text-[#4B396B] mt-0.5">Email: <span className="font-mono font-bold text-[#150726]">demo@modit.in</span></p>
             <p className="text-micro text-[#4B396B]">Password: <span className="font-mono font-bold text-[#150726]">Demo@1234</span></p>
           </div>
+          )}
           <button
             onClick={() => load()}
             className="mt-2 w-full h-11 rounded-xl border border-[#DDD6EE] text-caption font-bold text-[#2D1B69] hover:border-[#2D1B69]"

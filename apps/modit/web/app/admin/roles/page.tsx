@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createApiClient } from "@foundation/api-client";
 import {
@@ -52,6 +52,13 @@ export default function RolesPage() {
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
   const [selectedUserId, setSelectedUserId] = useState("");
   const [error, setError] = useState("");
+  const [armedDeleteId, setArmedDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!armedDeleteId) return;
+    const t = setTimeout(() => setArmedDeleteId(null), 3500);
+    return () => clearTimeout(t);
+  }, [armedDeleteId]);
 
   // Backend is the source of truth for both lists (paths match the API base,
   // which is already /api/v1 — never double-prefix)
@@ -271,15 +278,24 @@ export default function RolesPage() {
                           <Users className="h-4 w-4" />
                         </button>
                         <button
+                          type="button"
+                          aria-label={armedDeleteId === role.id ? `Confirm delete role ${role.name}` : `Delete role ${role.name}`}
                           onClick={() => {
-                            if (window.confirm(`Delete role "${role.name}"?`)) {
-                              deleteMutation.mutate(role.id);
+                            if (armedDeleteId !== role.id) {
+                              setArmedDeleteId(role.id);
+                              return;
                             }
+                            setArmedDeleteId(null);
+                            deleteMutation.mutate(role.id);
                           }}
-                          className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-red-50 hover:text-red-600"
-                          title="Delete"
+                          className={`rounded-lg transition-colors ${
+                            armedDeleteId === role.id
+                              ? "bg-red-600 px-2.5 py-1 text-tiny font-bold text-white whitespace-nowrap hover:bg-red-700"
+                              : "p-1.5 text-[var(--text-muted)] hover:bg-red-50 hover:text-red-600"
+                          }`}
+                          title={armedDeleteId === role.id ? "Click again to confirm deletion" : "Delete"}
                         >
-                          <Trash2 className="h-4 w-4" />
+                          {armedDeleteId === role.id ? "Confirm?" : <Trash2 className="h-4 w-4" />}
                         </button>
                       </div>
                     </TableCell>

@@ -87,6 +87,8 @@ export default function CalculatorPage() {
     };
     if (tab === "paint") {
       const items: Reco[] = [];
+      const emulsion = products.find((p) => p.sku === "PNT-AP-TRC20") ?? products.find((p) => p.categorySlug === "painting" && /emulsion/i.test(p.name));
+      if (emulsion) items.push({ name: "Topcoat Emulsion (20 L)", product: emulsion, quantity: packsOf(emulsion.unit, paint.paintLitres), icon: "\ud83c\udfa8" });
       const primer = products.find((p) => p.id === "paint-asian-int-primer");
       if (primer) items.push({ name: "Primer (20 L can)", product: primer, quantity: packsOf(primer.unit, paint.primerLitres), icon: "🎨" });
       const putty = products.find((p) => p.id === "paint-asian-putty");
@@ -117,6 +119,21 @@ export default function CalculatorPage() {
     return []; // steel: no TMT category yet — RFQ path instead
   }, [tab, paint, tiles, concrete]);
 
+  const rfqPrefillNotes = useMemo(() => {
+    if (tab === "paint") {
+      return `Paint Material Estimate (${roomPresets[roomType].label}, ${area} sq ft, ${coats} coats): ${paint.paintLitres} L Topcoat, ${paint.primerLitres} L Primer, ${paint.puttyKg} kg Wall Putty.`;
+    }
+    if (tab === "tiles") {
+      return `Tiles Estimate (${tileArea} sq ft, ${tileLen}x${tileWid} in): ${tiles.tileCount} tiles, ${tiles.adhesiveBags} adhesive bags, ${tiles.groutKg} kg grout.`;
+    }
+    if (tab === "concrete") {
+      return `Concrete Estimate (${grade}, ${slabL}x${slabW} ft, ${slabT} in): ${concrete.cementBags} cement bags, ${concrete.sandCuft} cft sand, ${concrete.aggCuft} cft aggregate.`;
+    }
+    return `TMT Steel Direct Mill RFQ: ${steel.totalKg} kg (${steelDia} mm, ${steel.bars12m} x 12m bars, ${steelLen} m total).`;
+  }, [tab, roomType, area, coats, paint, tileArea, tileLen, tileWid, tiles, grade, slabL, slabW, slabT, concrete, steel, steelDia, steelLen]);
+
+  const rfqHref = `/rfq?notes=${encodeURIComponent(rfqPrefillNotes)}`;
+
   const handleAddAll = () => {
     recommendations.forEach((item) => {
       addItem(item.product, item.quantity);
@@ -143,10 +160,10 @@ export default function CalculatorPage() {
               <ArrowLeft className="h-5 w-5" />
             </Link>
             <div className="flex-1 min-w-0">
-              <h1 className="text-title-md font-black text-white flex items-center gap-2">
-                <Calculator className="h-5 w-5 text-[#00BCD4]" />
+              <h1 className="text-title-md font-black text-white flex flex-wrap items-center gap-2">
+                <Calculator className="h-5 w-5 text-[#00BCD4] shrink-0" />
                 <span>Material Estimator</span>
-                <span className="text-tiny font-bold text-[#7CB518] bg-[#7CB518]/20 px-2 py-0.5 rounded-full border border-[#7CB518]/30">
+                <span className="text-tiny font-bold text-[#7CB518] bg-[#7CB518]/20 px-2 py-0.5 rounded-full border border-[#7CB518]/30 whitespace-nowrap shrink-0">
                   Precision AI
                 </span>
               </h1>
@@ -483,7 +500,7 @@ export default function CalculatorPage() {
               <Zap className="h-7 w-7 text-[#2D1B69] mx-auto mb-2" />
               <p className="text-body-sm font-extrabold text-[#150726]">TMT Steel Direct Mill Procurement</p>
               <p className="text-caption text-[#9B8CB5] mt-1">Get contractor bulk rates for {steel.totalKg} kg ({steelDia} mm) via RFQ</p>
-              <Link href="/rfq" className="btn-shine specular-sheen mt-4 inline-flex items-center gap-2 bg-[#2D1B69] text-white text-caption font-extrabold px-6 py-2.5 rounded-xl hover:bg-[#150726] transition-all shadow-cyber-purple">
+              <Link href={rfqHref} className="btn-shine specular-sheen mt-4 inline-flex items-center gap-2 bg-[#2D1B69] text-white text-caption font-extrabold px-6 py-2.5 rounded-xl hover:bg-[#150726] transition-all shadow-cyber-purple">
                 Request Instant Quote <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -529,11 +546,16 @@ export default function CalculatorPage() {
                 </Link>
               ))}
             </div>
-            <div className="mt-3.5 pt-3 border-t border-[#DDD6EE] flex justify-between items-center">
+            <div className="mt-3.5 pt-3 border-t border-[#DDD6EE] flex flex-wrap justify-between items-center gap-2">
               <span className="text-caption font-bold text-[#9B8CB5]">Estimated Bundle Total</span>
-              <span className="text-body-lg font-black text-[#2D1B69]">
-                ₹{recommendations.reduce((sum, r) => sum + r.product.price * r.quantity, 0).toLocaleString("en-IN")}
-              </span>
+              <div className="flex items-center gap-3">
+                <Link href={rfqHref} className="text-micro font-bold text-[#2D1B69] hover:text-[#7CB518] underline whitespace-nowrap">
+                  Need bulk quote? Prefill RFQ →
+                </Link>
+                <span className="text-body-lg font-black text-[#2D1B69]">
+                  ₹{recommendations.reduce((sum, r) => sum + r.product.price * r.quantity, 0).toLocaleString("en-IN")}
+                </span>
+              </div>
             </div>
           </div>
         )}

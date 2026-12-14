@@ -212,9 +212,11 @@ export function FlashDeals() {
                   </div>
 
                   <Link href={productLink(product)}>
-                    <h3 className="text-caption sm:text-body-sm font-bold text-white leading-snug line-clamp-2 min-h-[34px] group-hover:text-[#F8CB46] transition-colors">
-                      {product.name}
-                    </h3>
+                    <div className="min-h-[34px]">
+                      <h3 className="text-caption sm:text-body-sm font-bold text-white leading-snug line-clamp-2 group-hover:text-[#F8CB46] transition-colors">
+                        {product.name}
+                      </h3>
+                    </div>
                   </Link>
 
                   {/* Price & Savings — fixed height so batch bar and CTA align cleanly across cards */}
@@ -246,14 +248,24 @@ export function FlashDeals() {
                   {/* Add to Cart Actions */}
                   <div className="mt-3">
                     <button
-                      onClick={() => { tryAdd(product); }}
-                      className={`w-full py-2 rounded-xl text-tiny font-black tracking-wider uppercase transition-all cursor-pointer ${
-                        inCart
-                          ? "bg-[#7CB518]/25 text-[#7CB518] border border-[#7CB518]/60 shadow-[0_0_12px_rgba(124,181,24,0.25)]"
-                          : "bg-gradient-to-r from-[#7CB518] to-[#5A8010] hover:brightness-110 text-white shadow-[0_4px_12px_rgba(124,181,24,0.3)] active:scale-95"
+                      type="button"
+                      disabled={!product.inStock || (typeof product.stockLevel === "number" && product.stockLevel <= 0)}
+                      onClick={() => {
+                        if (!tryAdd(product)) setOptionsFor(product);
+                      }}
+                      className={`w-full py-2 rounded-xl text-tiny font-black tracking-wider uppercase transition-all ${
+                        !product.inStock || (typeof product.stockLevel === "number" && product.stockLevel <= 0)
+                          ? "bg-white/10 text-white/40 cursor-not-allowed"
+                          : inCart
+                          ? "bg-[#7CB518]/25 text-[#7CB518] border border-[#7CB518]/60 shadow-[0_0_12px_rgba(124,181,24,0.25)] cursor-pointer"
+                          : "bg-gradient-to-r from-[#7CB518] to-[#5A8010] hover:brightness-110 text-white shadow-[0_4px_12px_rgba(124,181,24,0.3)] active:scale-95 cursor-pointer"
                       }`}
                     >
-                      {inCart ? "IN CART ✓" : "ADD TO CART"}
+                      {!product.inStock || (typeof product.stockLevel === "number" && product.stockLevel <= 0)
+                        ? "OUT OF STOCK"
+                        : inCart
+                        ? "IN CART ✓"
+                        : "ADD TO CART"}
                     </button>
                     {optLabel && (
                       <button

@@ -2450,16 +2450,24 @@ body {
 
 @keyframes marquee-scroll {
   from {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateX(calc(-100% - var(--gap, 1.25rem)));
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
 .animate-marquee {
-  animation: marquee-scroll 45s linear infinite;
+  animation: marquee-scroll 30s linear infinite;
   will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .marquee-pause-on-hover:hover .animate-marquee {
+    animation-play-state: paused;
+  }
 }
 
 .animate-shimmer { animation: shimmer 1.5s infinite; }

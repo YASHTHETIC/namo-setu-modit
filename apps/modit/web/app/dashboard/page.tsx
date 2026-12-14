@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 import { useProducts, useOrders, useRFQs, useProjects, useSuppliers } from "@/lib/modit-api";
-import { Package, Users, FileText, ShoppingCart, FolderOpen, ArrowRight, TrendingUp, TrendingDown, Zap, Truck, Building2 } from "lucide-react";
+import { Package, Users, FileText, ShoppingCart, FolderOpen, ArrowRight, Zap, Truck, Building2 } from "lucide-react";
 
 export default function DashboardPage() {
-  const productsQuery = useProducts({ page: 1, page_size: 2000 });
+  const productsQuery = useProducts({ page: 1, page_size: 12 });
   const ordersQuery = useOrders();
   const rfqsQuery = useRFQs();
   const projectsQuery = useProjects();
   const suppliersQuery = useSuppliers();
 
   const { data: productsData } = productsQuery;
-  const { data: ordersData, isLoading: loadingOrders } = ordersQuery;
+  const { data: ordersData } = ordersQuery;
   const { data: rfqsData } = rfqsQuery;
   const { data: projectsData } = projectsQuery;
   const { data: suppliersData } = suppliersQuery;
@@ -26,18 +26,20 @@ export default function DashboardPage() {
   const fallbackProjects = [{ id: "pr1", name: "Skyline Residency", project_code: "SKY-2026", status: "active", budget_amount: 12000000 }];
   const fallbackSuppliers = [{ id: "s1", supplier_code: "Tata Steel", is_verified: true }];
 
+  const usingSample = !ordersData && !rfqsData && !projectsData;
   const products = productsData?.items ?? fallbackProducts;
+  const productCount = Number((productsData as { total?: number } | undefined)?.total ?? products.length);
   const orders = (ordersData ?? fallbackOrders) as typeof fallbackOrders;
   const rfqs = (rfqsData ?? fallbackRFQs) as typeof fallbackRFQs;
   const projects = (projectsData ?? fallbackProjects) as typeof fallbackProjects;
   const suppliers = (suppliersData ?? fallbackSuppliers) as typeof fallbackSuppliers;
 
   const stats = [
-    { label: "Products", value: products.length, icon: Package, link: "/products", delta: 12, color: "#2D1B69", bg: "#F0ECF9" },
-    { label: "Suppliers", value: suppliers.length, icon: Users, link: "/products", delta: 5, color: "#7CB518", bg: "#F0F9E8" },
-    { label: "Active RFQs", value: rfqs.length, icon: FileText, link: "/rfq", delta: -3, color: "#E91E63", bg: "#FCE4EC" },
-    { label: "Orders", value: orders.length, icon: ShoppingCart, link: "/orders", delta: 8, color: "#00BCD4", bg: "#E0F7FA" },
-    { label: "Projects", value: projects.length, icon: FolderOpen, link: "/projects", delta: 2, color: "#FF9800", bg: "#FFF3E0" },
+    { label: "Products", value: productCount, icon: Package, link: "/products", color: "#2D1B69", bg: "#F0ECF9" },
+    { label: "Suppliers", value: suppliers.length, icon: Users, link: "/products", color: "#7CB518", bg: "#F0F9E8" },
+    { label: "Active RFQs", value: rfqs.length, icon: FileText, link: "/rfq", color: "#E91E63", bg: "#FCE4EC" },
+    { label: "Orders", value: orders.length, icon: ShoppingCart, link: "/orders", color: "#00BCD4", bg: "#E0F7FA" },
+    { label: "Projects", value: projects.length, icon: FolderOpen, link: "/projects", color: "#FF9800", bg: "#FFF3E0" },
   ];
 
   const statusColors: Record<string, { label: string; color: string; bg: string }> = {
@@ -65,7 +67,11 @@ export default function DashboardPage() {
             <span className="text-micro font-bold uppercase tracking-wider text-[#7CB518]">Dashboard</span>
           </div>
           <h1 className="text-title-lg font-extrabold">Welcome back!</h1>
-          <p className="mt-1 text-body-sm text-white/60">Here&apos;s your procurement overview</p>
+          <p className="mt-1 text-body-sm text-white/60">
+            {usingSample
+              ? "Showing sample overview — sign in for live orders, RFQs, and project tracking"
+              : "Here's your live procurement overview"}
+          </p>
         </div>
       </div>
 
@@ -80,10 +86,9 @@ export default function DashboardPage() {
                   <div className="h-10 w-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110" style={{ background: stat.bg }}>
                     <Icon className="h-5 w-5" style={{ color: stat.color }} />
                   </div>
-                  <div className={`flex items-center gap-0.5 text-micro font-bold ${stat.delta >= 0 ? "text-[#7CB518]" : "text-[#E91E63]"}`}>
-                    {stat.delta >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-                    {stat.delta >= 0 ? "+" : ""}{stat.delta}%
-                  </div>
+                  <span className="text-tiny font-bold uppercase tracking-wider text-[#9B8CB5]">
+                    {usingSample ? "Demo" : "Live"}
+                  </span>
                 </div>
                 <p className="text-title-lg font-extrabold text-[#150726]">{stat.value}</p>
                 <p className="text-micro font-semibold text-[#9B8CB5] mt-0.5">{stat.label}</p>

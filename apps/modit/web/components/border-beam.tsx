@@ -20,18 +20,19 @@ interface BorderBeamProps {
 export function BorderBeam({
   className = "",
   duration = 8,
-  borderWidth = 1.5,
+  borderWidth = 2,
   colorFrom = "#7CB518",
   colorTo = "#00BCD4",
   reverse = false,
   delay = 0,
 }: BorderBeamProps) {
+  const strokePx = Math.max(2, Math.round(borderWidth));
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 rounded-[inherit] z-20 ${className}`}
+      className={`pointer-events-none absolute inset-0 overflow-hidden flex items-center justify-center rounded-[inherit] z-20 transform-gpu ${className}`}
       style={{
-        padding: `${borderWidth}px`,
+        padding: `${strokePx}px`,
         maskImage: "linear-gradient(black, black), linear-gradient(black, black)",
         WebkitMaskImage: "linear-gradient(black, black), linear-gradient(black, black)",
         maskClip: "content-box, border-box",
@@ -41,12 +42,12 @@ export function BorderBeam({
       }}
     >
       <div
-        className="absolute inset-[-150%] animate-[spin_8s_linear_infinite]"
+        className="w-[max(220%,42rem)] aspect-square shrink-0 animate-[spin_8s_linear_infinite] motion-reduce:animate-none transform-gpu"
         style={{
           animationDuration: `${duration}s`,
           animationDelay: `${delay}s`,
           animationDirection: reverse ? "reverse" : "normal",
-          background: `conic-gradient(from 0deg at 50% 50%, transparent 0deg, transparent 315deg, ${colorFrom} 342deg, ${colorTo} 360deg)`,
+          background: `conic-gradient(from 0deg at 50% 50%, transparent 0deg, transparent 285deg, ${colorFrom} 330deg, ${colorTo} 360deg)`,
         }}
       />
     </div>

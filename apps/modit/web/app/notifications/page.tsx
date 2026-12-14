@@ -57,7 +57,7 @@ export default function NotificationsPage() {
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<"all" | "unread">("all");
 
-  const { data: notifications, isLoading } = useQuery({
+  const { data: notifications, isLoading, isError, refetch } = useQuery({
     queryKey: ["modit", "notifications", "all", filter],
     queryFn: async () => {
       const client = getClient();
@@ -163,6 +163,21 @@ export default function NotificationsPage() {
 
       {isLoading ? (
         <LoadingSpinner />
+      ) : isError && visible.length === 0 ? (
+        <Card>
+          <CardContent>
+            <EmptyState
+              icon={<Bell className="h-8 w-8" />}
+              title="Notifications unavailable"
+              description="Sign in or check your connection to view account alerts."
+              action={
+                <Button variant="secondary" size="sm" onClick={() => refetch()}>
+                  Retry
+                </Button>
+              }
+            />
+          </CardContent>
+        </Card>
       ) : visible.length === 0 ? (
         <Card>
           <CardContent>

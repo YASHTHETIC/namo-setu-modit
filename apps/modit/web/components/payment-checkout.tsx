@@ -7,6 +7,8 @@ import { useToast } from "@foundation/ui";
 import { formatINR2 } from "@/lib/utils";
 import { Shield, Truck, Clock, Check, CreditCard, Banknote, Building2 } from "lucide-react";
 import { notifyOrderEvent } from "@/lib/order-notifications";
+import { useAuthReady } from "@/lib/use-auth";
+import { useMyCreditStatus } from "@/lib/modit-api";
 
 declare global {
   interface Window {
@@ -18,15 +20,18 @@ interface PaymentProps {
   total: number;
   onPaymentComplete: (orderId: string, serverTotal?: number) => void;
   gstin?: string;
+  gstinError?: string;
   shippingAddress?: Record<string, unknown> | null;
   couponCode?: string;
   clientReference?: string;
 }
 
-export function PaymentSection({ total, onPaymentComplete, gstin, shippingAddress, couponCode, clientReference }: PaymentProps) {
+export function PaymentSection({ total, onPaymentComplete, gstin, gstinError, shippingAddress, couponCode, clientReference }: PaymentProps) {
   const items = useCartStore((s) => s.items);
   const clearCart = useCartStore((s) => s.clearCart);
   const toast = useToast();
+  const loggedIn = useAuthReady();
+  const { data: creditStatus, isLoading: creditLoading } = useMyCreditStatus(loggedIn);
   // Payment methods. "upi" (pay-to-own-VPA manual flow) is intentionally
   // absent for launch: it recorded the order as pending with no way for the
   // buyer to actually pay the merchant. Razorpay's widget already covers
@@ -48,6 +53,8 @@ export function PaymentSection({ total, onPaymentComplete, gstin, shippingAddres
   };
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingOrder, setPendingOrder] = useState<{ orderId: string; orderNumber?: string; total: number } | null>(null);
+  const [codFallbackReady, setCodFallbackReady] = useState(false);
   // Server reachability probe — a dead API fails fast here instead of at tap.
   const [serverUp, setServerUp] = useState<boolean | null>(null);
   const pingServer = () => {
@@ -58,18 +65,33 @@ export function PaymentSection({ total, onPaymentComplete, gstin, shippingAddres
     pingServer();
   }, []);
 
+  useEffect(() => {
+    setPendingOrder(null);
+    setCodFallbackReady(false);
+  }, [clientReference]);
+
   const cartPayload = () => ({
-    items: items.map((i) => ({
-      sku: i.product.sku,
-      quantity: i.quantity,
-    })),
+    items: items.map((i) => {
+      const variant = i.variantId ? i.product.variants?.find((v) => v.id === i.variantId) : undefined;
+      return {
+        sku: i.product.sku,
+        quantity: i.quantity,
+        ...(i.variantId ? { variant_key: i.variantId } : {}),
+        ...(variant?.label ? { variant_label: variant.label } : {}),
+        ...(i.shade ? { shade: i.shade } : {}),
+      };
+    }),
     addressSnapshot: shippingAddress,
-    gstin,
+    gstin: gstinError ? undefined : gstin,
     couponCode,
     clientReference,
   });
 
   const handleCredit = async () => {
+    if (gstinError) {
+      setError(gstinError);
+      return;
+    }
     setError(null);
     setProcessing(true);
     try {
@@ -98,62 +120,69 @@ export function PaymentSection({ total, onPaymentComplete, gstin, shippingAddres
   };
 
   const handleRazorpayPayment = async () => {
+    if (gstinError) {
+      setError(gstinError);
+      return;
+    }
     setError(null);
+    setCodFallbackReady(false);
     setProcessing(true);
     try {
-      // 1. Real server order first (server prices/tax/shipping/coupons).
-      const result = await placeOrder({ ...cartPayload(), paymentMethod: "razorpay" });
-      if (!result.success || !result.orderId) {
-        setError(result.error || "Failed to create order. Please try again.");
-        setProcessing(false);
-        return;
+      // 1. Real server order first (or reuse pending unpaid order on retry).
+      let activeOrder = pendingOrder;
+      if (!activeOrder) {
+        const result = await placeOrder({ ...cartPayload(), paymentMethod: "razorpay" });
+        if (!result.success || !result.orderId) {
+          setError(result.error || "Failed to create order. Please try again.");
+          setProcessing(false);
+          return;
+        }
+        activeOrder = {
+          orderId: result.orderId,
+          orderNumber: result.orderNumber,
+          total: result.total ?? total,
+        };
+        setPendingOrder(activeOrder);
       }
       // 2. Server-side Razorpay order (amount from the server order, never the client).
       let rzp: { key_id: string; razorpay_order_id: string; amount_paise: number; currency: string };
       try {
-        rzp = await createRazorpayOrder(result.orderId);
+        rzp = await createRazorpayOrder(activeOrder.orderId);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "";
-        // If online payment setup encounters any issue, smoothly complete the order via Cash on Delivery
-        const due = result.total ?? total;
-        clearCart();
-        chooseMethod("cod");
-        toast.success("Order confirmed!", `Order ${result.orderNumber ?? result.orderId} placed — payable via Cash on Delivery.`);
-        notifyOrderEvent({
-          title: "Order placed (COD)",
-          body: `Order ${result.orderId} confirmed — ${formatINR2(due)} payable on delivery.`,
-          type: "order",
-          orderId: result.orderId,
-        });
-        onPaymentComplete(result.orderId, due);
+        const msg = err instanceof Error && err.message ? err.message : "Online payment gateway is unavailable right now.";
+        setCodFallbackReady(true);
+        setError(`${msg} Nothing was charged — retry online payment or confirm via Cash on Delivery below.`);
+        setProcessing(false);
         return;
       }
-      const due = result.total ?? total;
+      const due = activeOrder.total;
       const options = {
         key: rzp.key_id,
         amount: rzp.amount_paise,
         currency: rzp.currency,
         name: "MODIT",
-        description: `Order ${result.orderId}`,
+        description: `Order ${activeOrder.orderNumber ?? activeOrder.orderId}`,
         order_id: rzp.razorpay_order_id,
         handler: async function (response: any) {
           try {
             const verification = await verifyRazorpayPayment({
-              orderId: result.orderId!,
+              orderId: activeOrder!.orderId,
               razorpayOrderId: response.razorpay_order_id,
               razorpayPaymentId: response.razorpay_payment_id,
               razorpaySignature: response.razorpay_signature,
             });
             if (!verification.verified) throw new Error("verification failed");
+            setPendingOrder(null);
+            setCodFallbackReady(false);
             clearCart();
-            toast.success("Payment successful!", `Order ${result.orderId} confirmed`);
+            toast.success("Payment successful!", `Order ${activeOrder!.orderNumber ?? activeOrder!.orderId} confirmed`);
             notifyOrderEvent({
               title: "Payment successful",
-              body: `Order ${result.orderId} confirmed — ${formatINR2(due)} paid online. Receipt and GST invoice available on the order page.`,
+              body: `Order ${activeOrder!.orderNumber ?? activeOrder!.orderId} confirmed — ${formatINR2(due)} paid online. Receipt and GST invoice available on the order page.`,
               type: "payment",
-              orderId: result.orderId,
+              orderId: activeOrder!.orderId,
             });
-            onPaymentComplete(result.orderId!, due);
+            onPaymentComplete(activeOrder!.orderId, due);
           } catch {
             setError("Payment verification failed. If money was debited it will auto-refund. Your order is saved — retry from Orders.");
             setProcessing(false);
@@ -177,30 +206,45 @@ export function PaymentSection({ total, onPaymentComplete, gstin, shippingAddres
       if (typeof window !== "undefined" && window.Razorpay) {
         const rzpInstance = new window.Razorpay(options);
         rzpInstance.on("payment.failed", function () {
-          setError("Payment failed. Your order is saved — retry payment from Orders. Nothing was charged.");
+          setError("Payment failed. Retry online payment or switch to Cash on Delivery below — nothing was charged.");
+          setCodFallbackReady(true);
           setProcessing(false);
         });
         rzpInstance.open();
       } else {
-        const due = result.total ?? total;
-        clearCart();
-        chooseMethod("cod");
-        toast.success("Order confirmed!", `Order ${result.orderNumber ?? result.orderId} placed — payable via Cash on Delivery.`);
-        notifyOrderEvent({
-          title: "Order placed (COD)",
-          body: `Order ${result.orderId} confirmed — ${formatINR2(due)} payable on delivery.`,
-          type: "order",
-          orderId: result.orderId,
-        });
-        onPaymentComplete(result.orderId, due);
+        setCodFallbackReady(true);
+        setError("Payment widget failed to load. Please retry or confirm via Cash on Delivery below.");
+        setProcessing(false);
       }
-    } catch (err) {
+    } catch {
       setError("Something went wrong. Please try again.");
       setProcessing(false);
     }
   };
 
+  const confirmPendingAsCod = () => {
+    if (!pendingOrder) return;
+    const { orderId, orderNumber, total: due } = pendingOrder;
+    setPendingOrder(null);
+    setCodFallbackReady(false);
+    setError(null);
+    clearCart();
+    chooseMethod("cod");
+    toast.success("Order confirmed (COD)", `Order ${orderNumber ?? orderId} payable via Cash on Delivery.`);
+    notifyOrderEvent({
+      title: "Order placed (COD)",
+      body: `Order ${orderNumber ?? orderId} confirmed — ${formatINR2(due)} payable on delivery.`,
+      type: "order",
+      orderId,
+    });
+    onPaymentComplete(orderId, due);
+  };
+
   const handleCOD = async () => {
+    if (gstinError) {
+      setError(gstinError);
+      return;
+    }
     setError(null);
     setProcessing(true);
     try {
@@ -232,7 +276,7 @@ export function PaymentSection({ total, onPaymentComplete, gstin, shippingAddres
       : paymentMethod === "cod"
         ? handleCOD
         : handleCredit;
-  const placeDisabled = processing || items.length === 0 || !shippingAddress;
+  const placeDisabled = processing || items.length === 0 || !shippingAddress || Boolean(gstinError);
   const placeLabel =
     paymentMethod === "razorpay"
       ? `Pay ${formatINR2(total)} securely`
@@ -299,20 +343,67 @@ export function PaymentSection({ total, onPaymentComplete, gstin, shippingAddres
         {paymentMethod === "credit" && (
           <div className="mt-3 rounded-xl bg-[#F0F9E8] border border-[#7CB518]/30 px-4 py-3">
             <p className="text-caption font-semibold text-[#5A8010] flex items-center gap-1.5">
-              <Building2 className="h-4 w-4" /> Credit Terms — Net 30
+              <Building2 className="h-4 w-4" /> Credit Terms — Net {creditStatus?.due_days ?? 30}
             </p>
-            <p className="text-micro text-[#5C4A7A] mt-1">
-              For verified business/organization accounts. Invoice due in 30 days from delivery. Our credit team verifies GSTIN before approval.
-            </p>
+            {!loggedIn ? (
+              <p className="text-micro text-[#5C4A7A] mt-1">
+                Sign in with your business account to view approved Net-30 credit balance and available limit.
+              </p>
+            ) : creditLoading ? (
+              <p className="text-micro text-[#5C4A7A] mt-1">
+                Checking business credit facility...
+              </p>
+            ) : creditStatus?.has_account && creditStatus.is_active ? (
+              <div className="mt-1 space-y-1">
+                <p className="text-micro font-semibold text-[#150726]">
+                  {creditStatus.organization_name || "Approved Business Account"}
+                  {creditStatus.gst_number ? ` · GSTIN ${creditStatus.gst_number}` : ""}
+                </p>
+                <p className="text-micro text-[#5C4A7A] tabular-nums">
+                  Available balance: <span className="font-bold text-[#150726]">{formatINR2(creditStatus.available_credit)}</span> of {formatINR2(creditStatus.credit_limit)} limit · Net {creditStatus.due_days} days
+                </p>
+                {total > creditStatus.available_credit && (
+                  <p className="text-micro font-semibold text-[#AD1457]">
+                    Order total exceeds available credit by {formatINR2(total - creditStatus.available_credit)} — settle open invoices or pay via Razorpay / COD.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-micro text-[#5C4A7A] mt-1">
+                No active Net-30 facility linked to your account yet. Contact <span className="font-semibold text-[#150726]">support@modit.in</span> with your business GSTIN to activate Net-30 terms, or use Razorpay / COD today.
+              </p>
+            )}
           </div>
         )}
       </div>
 
       {/* Error Message */}
-      {error && (
-        <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-body-sm text-red-700 flex items-center gap-2">
-          <span className="text-red-500 font-bold">!</span>
-          {error}
+      {(error || gstinError) && (
+        <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-body-sm text-red-700 space-y-2.5">
+          <div className="flex items-start gap-2">
+            <span className="text-red-500 font-bold shrink-0">!</span>
+            <span>{error || gstinError}</span>
+          </div>
+          {codFallbackReady && pendingOrder && (
+            <div className="flex flex-wrap gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={handleRazorpayPayment}
+                disabled={processing}
+                className="px-3 py-1.5 rounded-lg bg-[#2D1B69] text-white text-micro font-bold hover:bg-[#1E1245] disabled:opacity-50"
+              >
+                Retry Online Payment
+              </button>
+              <button
+                type="button"
+                onClick={confirmPendingAsCod}
+                disabled={processing}
+                className="px-3 py-1.5 rounded-lg border border-[#7CB518] bg-white text-[#5A8010] text-micro font-bold hover:bg-[#F0F9E8] disabled:opacity-50"
+              >
+                Confirm via Cash on Delivery
+              </button>
+            </div>
+          )}
         </div>
       )}
 

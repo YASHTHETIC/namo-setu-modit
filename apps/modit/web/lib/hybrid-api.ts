@@ -108,9 +108,16 @@ function mapApiProduct(p: any): HybridProduct {
     deliveryDays: 1,
     freeDelivery: true,
     seller: { name: "MODIT Verified", rating: 4.5, isVerified: true },
-    images: p.images?.length > 0
-      ? p.images.map((img: any) => `/api/v1/media/${img.media_id}`)
-      : fallbackImageFor(p.name || p.slug || "", p.slug || "", p.category?.slug || ""),
+    images: (() => {
+      const urls = Array.isArray(p.images)
+        ? p.images
+            .map((img: any) => (typeof img === "string" ? img : typeof img?.url === "string" ? img.url : ""))
+            .filter(Boolean)
+        : [];
+      return urls.length > 0
+        ? urls
+        : fallbackImageFor(p.name || p.slug || "", p.slug || "", p.category?.slug || "");
+    })(),
     specifications: p.specification_json ? JSON.parse(p.specification_json) : {},
     features: [],
     tags: [],
@@ -138,7 +145,13 @@ export interface CheckoutResult {
 }
 
 export async function placeOrder(orderData: {
-  items: Array<{ sku: string; quantity: number }>;
+  items: Array<{
+    sku: string;
+    quantity: number;
+    variant_key?: string;
+    variant_label?: string;
+    shade?: string;
+  }>;
   paymentMethod: string;
   addressSnapshot?: Record<string, unknown> | null;
   couponCode?: string;

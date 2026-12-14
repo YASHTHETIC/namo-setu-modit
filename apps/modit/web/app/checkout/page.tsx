@@ -9,6 +9,7 @@ import {
 import { useCartStore, getBulkUnitPrice } from "@/lib/cart-store";
 import { useHideOnScroll } from "@/lib/use-hide-on-scroll";
 import { useAddressStore } from "@/lib/address-store";
+import { isServiceablePin } from "@/lib/serviceability";
 import { useDeliveryStore } from "@/lib/delivery-store";
 import { useCouponStore } from "@/lib/coupon-store";
 import { useServerCoupons } from "@/lib/modit-api";
@@ -19,10 +20,12 @@ import { PaymentSection } from "@/components/payment-checkout";
 import { ProductThumb } from "@/components/product-thumb";
 import { AddressForm } from "@/components/address-form";
 import { useAuthReady } from "@/lib/use-auth";
+import { useShowDemoTools } from "@/lib/use-demo-tools";
 import { BorderBeam } from "@/components/border-beam";
 
 export default function CheckoutPage() {
   const loggedIn = useAuthReady();
+  const showDemoTools = useShowDemoTools();
   const items = useCartStore((s) => s.items);
   const getCartTotal = useCartStore((s) => s.getCartTotal);
   const getCartGST = useCartStore((s) => s.getCartGST);
@@ -54,6 +57,11 @@ export default function CheckoutPage() {
   // all visible at once — no wizard steps. Pay stays disabled until an
   // address is selected.
   const [gstin, setGstin] = useState("");
+  const gstinClean = gstin.trim().toUpperCase();
+  const gstinValid = gstinClean.length === 15 && /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstinClean);
+  const gstinError = gstinClean.length > 0 && !gstinValid
+    ? "Enter a valid 15-character GSTIN or leave business GSTIN blank."
+    : undefined;
   // One idempotency key per checkout attempt: retries/replays after a
   // network blip return the same server order instead of duplicating it.
   // If the cart changes after an abandoned attempt (dismissed Razorpay
@@ -61,7 +69,7 @@ export default function CheckoutPage() {
   // order for the new cart instead of replaying the stored old one.
   const attemptKeyRef = useRef<string | null>(null);
   const attemptCartSigRef = useRef<string>("");
-  const cartSig = items.map((i) => `${i.product.id}:${i.quantity}`).join("|");
+  const cartSig = items.map((i) => `${i.product.id}:${i.variantId || "default"}:${i.shade || ""}:${i.quantity}`).join("|");
   if (attemptKeyRef.current === null || attemptCartSigRef.current !== cartSig) {
     attemptKeyRef.current =
       typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -83,6 +91,7 @@ export default function CheckoutPage() {
   const total = Math.max(0, subtotal + gst + effectiveShipping + deliveryFee - couponDiscount);
   const bestCoupon = getBestCoupon(subtotal);
   const selectedAddr = getSelected();
+  const addrServiceable = !selectedAddr || isServiceablePin(selectedAddr.pincode);
 
   const handleApplyCoupon = () => {
     if (couponInput.trim()) {
@@ -271,6 +280,7 @@ export default function CheckoutPage() {
                     <span className="h-6 w-6 rounded-full bg-[#2D1B69] text-white text-tiny font-black flex items-center justify-center shadow-xs">1</span>
                     <MapPin className="h-4 w-4 text-[#2D1B69]" /> Delivery Address
                   </h3>
+                  {showDemoTools && (
                   <button
                     type="button"
                     onClick={() => {
@@ -292,6 +302,7 @@ export default function CheckoutPage() {
                   >
                     ⚡ Quick Test Address
                   </button>
+                  )}
                 </div>
                 <div className="space-y-2.5">
                   {addresses.map((addr) => (
@@ -515,7 +526,7 @@ export default function CheckoutPage() {
                       const mrp = variant?.mrp ?? item.product.mrp;
                       const discount = mrp > unitPrice ? Math.round(((mrp - unitPrice) / mrp) * 100) : 0;
                       return (
-                        <div key={`${item.product.id}:${item.variantId || "default"}`} className="flex gap-3 p-3 rounded-xl bg-[#F8F6FC] border border-[#DDD6EE]/60">
+                        <div key={`${item.product.id}:${item.variantId || "default"}:${item.shade || ""}`} className="flex gap-3 p-3 rounded-xl bg-[#F8F6FC] border border-[#DDD6EE]/60">
                           <ProductThumb src={item.product.images[0]} alt={item.product.name} className="h-14 w-14 rounded-lg object-contain bg-[#F0ECF9] flex-shrink-0" />
                           <div className="flex-1 min-w-0">
                             <p className="text-micro font-semibold text-[#2D1B69]">{item.product.brand}</p>
@@ -543,14 +554,24 @@ export default function CheckoutPage() {
               {/* Delivery Info */}
               <div className="card-2028 rounded-2xl border border-[#DDD6EE] bg-white p-5 shadow-xs">
                 <div className="flex items-center gap-2 text-caption text-[#150726]">
-                  <Clock className="h-4 w-4 text-[#7CB518]" />
-                  <span>Delivery: <span className="font-extrabold text-[#7CB518]">{slot?.label ?? "60 min Express"}</span></span>
+                  <Clock className={`h-4 w-4 ${addrServiceable ? "text-[#7CB518]" : "text-[#AD1457]"}`} />
+                  <span>
+                    Delivery:{" "}
+                    <span className={`font-extrabold ${addrServiceable ? "text-[#7CB518]" : "text-[#AD1457]"}`}>
+                      {addrServiceable ? (slot?.label ?? "60 min Express") : "Outside 60-min Express Zone"}
+                    </span>
+                  </span>
                 </div>
                 {selectedAddr && (
                   <div className="flex items-start gap-2 mt-2 text-micro text-[#9B8CB5]">
                     <MapPin className="h-3.5 w-3.5 mt-0.5 flex-shrink-0 text-[#2D1B69]" />
                     <span>{selectedAddr.line1}, {selectedAddr.city} - {selectedAddr.pincode}</span>
                   </div>
+                )}
+                {selectedAddr && !addrServiceable && (
+                  <p className="mt-2 rounded-lg bg-[#FFF3E0] border border-[#FF9800]/40 px-2.5 py-2 text-micro font-medium text-[#150726]">
+                    Pincode {selectedAddr.pincode} is outside our 60-min express zones. Dispatch requires scheduled freight or support confirmation.
+                  </p>
                 )}
               </div>
 
@@ -595,7 +616,8 @@ export default function CheckoutPage() {
               <PaymentSection
                 total={total}
                 onPaymentComplete={handlePlaceOrder}
-                gstin={gstin || undefined}
+                gstin={gstinValid ? gstinClean : undefined}
+                gstinError={gstinError}
                 shippingAddress={(selectedAddr ?? null) as Record<string, unknown> | null}
                 couponCode={appliedCoupon?.code}
                 clientReference={attemptKeyRef.current ?? undefined}

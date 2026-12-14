@@ -5,8 +5,10 @@ import { useProjects, useCreateProject } from "@/lib/modit-api";
 import { useRequireLogin } from "@/lib/use-auth";
 import { FolderOpen, Plus, X, Calendar, IndianRupee } from "lucide-react";
 import { Button, Input, Textarea, Card, EmptyState, LoadingSpinner, FormRow, StatusPill } from "@/lib/modit-ui";
+import { useToast } from "@foundation/ui";
 
 export default function ProjectsPage() {
+  const toast = useToast();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newProject, setNewProject] = useState({ name: "", notes: "", budget_amount: "" });
   const { data: projects } = useProjects();
@@ -25,20 +27,21 @@ export default function ProjectsPage() {
     try {
       await createProject.mutateAsync({ name: newProject.name, notes: newProject.notes, budget_amount: parseFloat(newProject.budget_amount) || null } as never);
       setShowCreateModal(false);
+      toast.success("Project created", `"${newProject.name}" added to your workspace.`);
       setNewProject({ name: "", notes: "", budget_amount: "" });
     } catch {
-      alert("Project saved locally. Will sync when backend is available.");
+      toast.error("Could not save project", "Server unreachable — please try again.");
     }
   };
 
   return (
     <div className="fx-page">
-      <div className="mb-8 flex items-center justify-between">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-h1 text-[var(--text-primary)]">Projects</h1>
           <p className="text-[var(--text-secondary)]">Manage site projects and orders</p>
         </div>
-        <Button onClick={() => setShowCreateModal(true)}><Plus className="h-4 w-4" /> New Project</Button>
+        <Button className="whitespace-nowrap shrink-0" onClick={() => setShowCreateModal(true)}><Plus className="h-4 w-4 shrink-0" /> New Project</Button>
       </div>
 
       {projectList.length === 0 ? (
@@ -73,7 +76,7 @@ export default function ProjectsPage() {
       )}
 
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm animate-[fadeIn_0.4s_ease-out]" onClick={() => setShowCreateModal(false)}>
+        <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-[fadeIn_0.4s_ease-out]" onClick={() => setShowCreateModal(false)}>
           <div className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] p-6 shadow-xl border border-[var(--border)] animate-[scaleIn_0.2s_ease-out]" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-h4 text-[var(--text-primary)]">New Project</h2>

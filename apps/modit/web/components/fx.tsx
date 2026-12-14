@@ -106,34 +106,59 @@ export function CountUp({
   className?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const started = useRef(false);
+  const inView = useRef(false);
+  const currentRef = useRef(0);
   const [display, setDisplay] = useState(0);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      currentRef.current = value;
       setDisplay(value);
       return;
     }
+
+    let rafId = 0;
+    const animateToTarget = () => {
+      const startVal = currentRef.current;
+      if (startVal === value) return;
+      const t0 = performance.now();
+      const tick = (t: number) => {
+        const p = Math.min(1, (t - t0) / duration);
+        const eased = startVal + (value - startVal) * (1 - Math.pow(1 - p, 3));
+        currentRef.current = eased;
+        setDisplay(eased);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          currentRef.current = value;
+          setDisplay(value);
+        }
+      };
+      rafId = requestAnimationFrame(tick);
+    };
+
+    if (inView.current) {
+      animateToTarget();
+      return () => cancelAnimationFrame(rafId);
+    }
+
     const obs = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && !started.current) {
-          started.current = true;
-          const t0 = performance.now();
-          const tick = (t: number) => {
-            const p = Math.min(1, (t - t0) / duration);
-            setDisplay(value * (1 - Math.pow(1 - p, 3)));
-            if (p < 1) requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
+        if (entry.isIntersecting) {
+          inView.current = true;
+          animateToTarget();
           obs.disconnect();
         }
       },
-      { threshold: 0.4 }
+      { threshold: 0.1 }
     );
     obs.observe(el);
-    return () => obs.disconnect();
+    return () => {
+      obs.disconnect();
+      cancelAnimationFrame(rafId);
+    };
   }, [value, duration]);
 
   return (

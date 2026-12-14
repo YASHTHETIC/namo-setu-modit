@@ -157,9 +157,7 @@ export function mapApiProductToFrontend(p: any, lookups?: CatalogLookups): Produ
           Number(a?.sort_order ?? 0) - Number(b?.sort_order ?? 0)
       );
       images = sorted
-        .map((img: any) =>
-          typeof img?.url === "string" && img.url ? img.url : `/api/v1/media/${img.media_id}`
-        )
+        .map((img: any) => (typeof img?.url === "string" && img.url ? img.url : ""))
         .filter(Boolean);
     }
   }

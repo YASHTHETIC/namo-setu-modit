@@ -11,7 +11,7 @@ import { getAccessToken } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { getProductById, getProductBySku } from "@/lib/product-data";
 import { resolveReorderProduct, reorderQuantity } from "@/lib/order-reorder";
-import { downloadInvoiceHtml, type InvoiceItem } from "@/lib/invoice";
+import { downloadInvoiceHtml, printInvoicePdf, type InvoiceItem } from "@/lib/invoice";
 import { ReturnModal } from "@/components/return-modal";
 import { useReturnStore, RETURN_STATUS_LABEL, refundAmount } from "@/lib/return-store";
 import { useToast } from "@foundation/ui";
@@ -34,6 +34,8 @@ interface OrderItem {
   unitCode: string;
   gstRate: number;
   brand: string | null;
+  variantLabel?: string;
+  shade?: string;
   total: number;
 }
 
@@ -47,9 +49,11 @@ interface OrderDetail {
   payment: { method: string; status: string; transactionId?: string };
   items: OrderItem[];
   subtotal: number;
+  discount?: number;
   gst: number;
   shipping: number;
   total: number;
+  gstin?: string;
   invoiceNumber: string;
   specialInstructions?: string;
   // Needed by the return flow: server return records are keyed by the
@@ -137,7 +141,12 @@ function toOrderDetail(api: any): OrderDetail | null {
       pincode: String(addr.pincode || ""),
     },
     payment: {
-      method: paid ? "Online payment" : "Pay on delivery",
+      method:
+        String(api.payment_method || "").toLowerCase() === "credit"
+          ? "Business Credit Terms (Net 30)"
+          : api.paid_via === "razorpay" || String(api.payment_method || "").toLowerCase() === "razorpay" || paid
+          ? "Online payment"
+          : "Pay on delivery",
       status: paid ? "paid" : "pending",
       transactionId: api.payment_reference ? String(api.payment_reference) : undefined,
     },
@@ -159,13 +168,17 @@ function toOrderDetail(api: any): OrderDetail | null {
         unitCode: String(p?.unitCode || ""),
         gstRate: Number(p?.gstRate ?? 0),
         brand: p?.brand ?? null,
+        variantLabel: it?.variant_label ? String(it.variant_label) : undefined,
+        shade: it?.shade ? String(it.shade) : undefined,
         total: Number(it?.line_total ?? unitPrice * qty),
       };
     }),
     subtotal: Number(api.subtotal ?? 0),
+    discount: Number(api.discount_total ?? 0),
     gst: Number(api.gst_total ?? api.gst ?? 0),
     shipping: Number(api.shipping_total ?? api.shipping ?? 0),
     total: Number(api.grand_total ?? api.total ?? 0),
+    gstin: api.gstin ? String(api.gstin) : undefined,
     invoiceNumber: `${String(api.order_number || api.id)}-INV`,
     specialInstructions: typeof api.notes === "string" && api.notes ? api.notes : undefined,
     purchaseOrderId: api.purchase_order_id ? String(api.purchase_order_id) : undefined,
@@ -254,15 +267,16 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     return timelineSteps.findIndex((s) => s.key === order.status);
   }, [order]);
 
-  const handleDownloadInvoice = () => {
-    if (!order) return;
-    downloadInvoiceHtml({
+  const buildInvoicePayload = () => {
+    if (!order) return null;
+    return {
       invoiceNumber: order.invoiceNumber || `${order.id}-INV`,
       orderId: order.id,
       date: formatDate(order.placedAt),
-      gstin: (order as any).gstin || "",
+      gstin: order.gstin || "",
       buyerName: order.address.name,
       buyerAddress: `${order.address.line1}, ${order.address.city}, ${order.address.state}`,
+      buyerState: order.address.state,
       buyerPincode: order.address.pincode,
       items: order.items.map((i) => ({
         name: i.name,
@@ -271,12 +285,27 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         unit: i.unitCode,
         price: i.unitPrice,
         gstRate: i.gstRate,
+        variantLabel: i.variantLabel,
+        shade: i.shade,
       })) as InvoiceItem[],
       subtotal: order.subtotal,
+      discount: order.discount ?? 0,
       gst: order.gst,
       shipping: order.shipping,
       total: order.total,
-    });
+      paymentMethod: order.payment.method,
+      paymentStatus: order.payment.status,
+    };
+  };
+
+  const handleDownloadInvoice = () => {
+    const payload = buildInvoicePayload();
+    if (payload) downloadInvoiceHtml(payload);
+  };
+
+  const handlePrintInvoice = () => {
+    const payload = buildInvoicePayload();
+    if (payload) printInvoicePdf(payload);
   };
 
   const formatDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -559,6 +588,20 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 <div className="flex-1 min-w-0">
                   {item.brand && <p className="text-tiny font-bold text-[#7CB518] uppercase tracking-wide">{item.brand}</p>}
                   <p className="text-body-sm font-semibold text-[#150726] truncate">{item.name}</p>
+                  {(item.variantLabel || item.shade) && (
+                    <div className="flex flex-wrap gap-1 mt-0.5">
+                      {item.variantLabel && (
+                        <span className="px-1.5 py-0.5 rounded bg-[#F0ECF9] text-tiny font-bold text-[#2D1B69]">
+                          {item.variantLabel}
+                        </span>
+                      )}
+                      {item.shade && (
+                        <span className="px-1.5 py-0.5 rounded bg-[#F0ECF9] text-tiny font-bold text-[#2D1B69]">
+                          {item.shade}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <p className="text-micro text-[#9B8CB5] mt-0.5">{item.quantity} {item.unitCode} × ₹{item.unitPrice.toLocaleString("en-IN")}</p>
                 </div>
                 <div className="text-right flex-shrink-0">
@@ -580,6 +623,9 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           </div>
           <div className="p-5 space-y-2.5">
             <div className="flex justify-between text-caption"><span className="text-[#9B8CB5]">Subtotal</span><span className="text-[#150726] font-medium">₹{order.subtotal.toLocaleString("en-IN")}</span></div>
+            {(order.discount ?? 0) > 0 && (
+              <div className="flex justify-between text-caption"><span className="text-[#7CB518]">Coupon Discount</span><span className="text-[#7CB518] font-bold">-₹{(order.discount ?? 0).toLocaleString("en-IN")}</span></div>
+            )}
             <div className="flex justify-between text-caption"><span className="text-[#9B8CB5]">GST</span><span className="text-[#150726] font-medium">₹{order.gst.toLocaleString("en-IN")}</span></div>
             <div className="flex justify-between text-caption">
               <span className="text-[#9B8CB5]">Delivery</span>
@@ -635,6 +681,11 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 <p className="text-[#6B5B83]">{order.address.phone}</p>
                 <p className="text-[#9B8CB5] mt-0.5">{order.address.line1}</p>
                 <p className="text-[#9B8CB5]">{order.address.city}, {order.address.state} - {order.address.pincode}</p>
+                {order.gstin && (
+                  <p className="mt-1 inline-flex items-center rounded bg-[#F0F9E8] px-2 py-0.5 text-tiny font-bold text-[#5A8010]">
+                    GSTIN: {order.gstin}
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -707,9 +758,12 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         <button onClick={handleReorderAll} className="w-full h-12 rounded-xl bg-[#7CB518] text-white text-body-sm font-bold hover:bg-[#6A9C14] transition-all shadow-lg shadow-green-500/25 flex items-center justify-center gap-2">
           <RotateCcw className="h-4 w-4" /> Reorder all items
         </button>
-        <div className="flex gap-3 pb-4">
-          <button onClick={handleDownloadInvoice} className="flex-1 h-12 rounded-xl border-2 border-[#DDD6EE] bg-white text-body-sm font-bold text-[#150726] hover:border-[#7CB518] hover:bg-[#F0F9E8] transition-all flex items-center justify-center gap-2">
+        <div className="flex flex-wrap gap-3 pb-4">
+          <button onClick={handleDownloadInvoice} className="flex-1 min-w-[140px] h-12 rounded-xl border-2 border-[#DDD6EE] bg-white text-body-sm font-bold text-[#150726] hover:border-[#7CB518] hover:bg-[#F0F9E8] transition-all flex items-center justify-center gap-2">
             <Download className="h-4 w-4 text-[#2D1B69]" /> GST Invoice
+          </button>
+          <button onClick={handlePrintInvoice} className="flex-1 min-w-[130px] h-12 rounded-xl border-2 border-[#DDD6EE] bg-white text-body-sm font-bold text-[#150726] hover:border-[#2D1B69] hover:bg-[#F0ECF9] transition-all flex items-center justify-center gap-2">
+            <FileText className="h-4 w-4 text-[#2D1B69]" /> Print / PDF
           </button>
           {order.status === "delivered" && !existingReturn && (
             <button onClick={() => setReturnOpen(true)} className="flex-1 h-12 rounded-xl border-2 border-[#DDD6EE] bg-white text-body-sm font-bold text-[#150726] hover:border-[#E91E63] hover:bg-[#FCE4EC] transition-all flex items-center justify-center gap-2">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRFQs, useCreateRFQ, useRFQ, useAddRFQItems, useAwardRFQ } from "@/lib/modit-api";
 import { useCurrentUser } from "@/lib/use-current-user";
@@ -18,11 +18,27 @@ export default function RFQPage() {
   const [newRFQ, setNewRFQ] = useState({ notes: "", due_date: "" });
   const [itemDrafts, setItemDrafts] = useState<Array<{ product_id: string; requested_quantity: number; name?: string }>>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [armedQuoteId, setArmedQuoteId] = useState<string | null>(null);
   const { data: rfqs, isLoading, isError, refetch } = useRFQs();
   const createRFQ = useCreateRFQ();
   const { data: detail, refetch: refetchDetail } = useRFQ(selectedId ?? "");
   const addItems = useAddRFQItems();
   const award = useAwardRFQ();
+
+  useEffect(() => {
+    if (!armedQuoteId) return;
+    const t = setTimeout(() => setArmedQuoteId(null), 3500);
+    return () => clearTimeout(t);
+  }, [armedQuoteId]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const prefillNotes = new URLSearchParams(window.location.search).get("notes");
+    if (prefillNotes && prefillNotes.trim()) {
+      setNewRFQ((prev) => ({ ...prev, notes: prev.notes || prefillNotes.trim() }));
+      setShowCreateModal(true);
+    }
+  }, []);
 
   const handleCreateRFQ = async () => {
     try {
@@ -44,7 +60,11 @@ export default function RFQPage() {
 
   const handleAward = async (quotationId: string) => {
     if (!selectedId) return;
-    if (!confirm("Award this quote? A purchase order will be created.")) return;
+    if (armedQuoteId !== quotationId) {
+      setArmedQuoteId(quotationId);
+      return;
+    }
+    setArmedQuoteId(null);
     try {
       const res: any = await award.mutateAsync({ rfqId: selectedId, quotationId });
       toast.success("Awarded", `Purchase order ${res.order_number} created.`);
@@ -60,12 +80,12 @@ export default function RFQPage() {
 
   return (
     <div className="fx-page">
-      <div className="mb-8 flex items-center justify-between">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-h1 text-[var(--text-primary)]">Requests for Quotation</h1>
           <p className="text-[var(--text-secondary)]">Create RFQs, compare supplier quotes, award in one click</p>
         </div>
-        <Button onClick={() => setShowCreateModal(true)}><Plus className="h-4 w-4" /> Create RFQ</Button>
+        <Button onClick={() => setShowCreateModal(true)} className="whitespace-nowrap shrink-0"><Plus className="h-4 w-4" /> Create RFQ</Button>
       </div>
 
       {/* 2028 3D Fleet & Logistics Truckload Simulator */}
@@ -79,7 +99,7 @@ export default function RFQPage() {
           <p className="text-body-md font-bold text-[var(--text-primary)]">Sign in to view &amp; submit bulk RFQs</p>
           <p className="mt-1 text-caption text-[var(--text-muted)]">Request custom trade pricing, manage contractor tenders, and compare supplier quotes in one place.</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2.5">
-            <Link href="/login">
+            <Link href="/auth">
               <Button>Sign In to Continue</Button>
             </Link>
             <Button variant="secondary" onClick={() => setShowCreateModal(true)}>Preview RFQ Form</Button>
@@ -150,15 +170,30 @@ export default function RFQPage() {
                         ₹{Number(q.grand_total).toLocaleString("en-IN")}
                         {i === 0 && <span className="ml-2 rounded-full bg-[#7CB518] px-2 py-0.5 text-tiny font-bold text-white">BEST</span>}
                       </p>
-                      <p className="text-tiny text-[var(--text-muted)]">{q.quotation_number} · {q.status}</p>
+                      <p className="text-tiny text-[var(--text-muted)]">
+                        {q.quotation_number} · {q.status}
+                        {typeof q.subtotal === "number" && q.subtotal > 0 ? ` · Subtotal ₹${Number(q.subtotal).toLocaleString("en-IN")} + GST ₹${Number(q.gst_total ?? 0).toLocaleString("en-IN")}` : ""}
+                        {q.valid_until ? ` · Valid till ${String(q.valid_until).slice(0, 10)}` : ""}
+                      </p>
+                      {q.terms_and_conditions && (
+                        <p className="text-micro text-[#5C4A7A] mt-0.5 line-clamp-2">
+                          Terms: {q.terms_and_conditions}
+                        </p>
+                      )}
                     </div>
                     {isOwner && detail.status !== "awarded" && q.status === "sent" && (
                       <button
+                        type="button"
                         onClick={() => handleAward(q.id)}
                         disabled={award.isPending}
-                        className="flex items-center gap-1 rounded-lg bg-[#2D1B69] px-3 py-1.5 text-micro font-bold text-white hover:bg-[#1E1245] disabled:opacity-50"
+                        className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-micro font-bold text-white transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 ${
+                          armedQuoteId === q.id
+                            ? "bg-[#7CB518] hover:brightness-95"
+                            : "bg-[#2D1B69] hover:bg-[#1E1245]"
+                        }`}
                       >
-                        <Trophy className="h-3 w-3" /> Award
+                        <Trophy className="h-3 w-3 shrink-0" />
+                        {armedQuoteId === q.id ? "Confirm award?" : "Award"}
                       </button>
                     )}
                   </div>
@@ -175,7 +210,7 @@ export default function RFQPage() {
       )}
 
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm animate-[fadeIn_0.4s_ease-out]" onClick={() => setShowCreateModal(false)}>
+        <div className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-[fadeIn_0.4s_ease-out]" onClick={() => setShowCreateModal(false)}>
           <div className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] p-6 shadow-xl border border-[var(--border)] animate-[scaleIn_0.2s_ease-out] max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-h4 text-[var(--text-primary)]">Create RFQ</h2>

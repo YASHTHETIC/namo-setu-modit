@@ -5,7 +5,8 @@ import { TrendingUp, Users, FileText, Package, FolderOpen, AlertTriangle } from 
 import { MetricTile, Card, CardHeader, CardContent } from "@/lib/modit-ui";
 
 export default function AnalyticsPage() {
-  const { data: analytics } = useModitAnalyticsSummary();
+  const { data: analytics, isError } = useModitAnalyticsSummary();
+  const isLive = Boolean(analytics) && !isError;
 
   const fallbackAnalytics = {
     total_organizations: 42,
@@ -50,8 +51,8 @@ export default function AnalyticsPage() {
           <p className="text-[var(--text-secondary)]">Procurement insights and reports</p>
         </div>
         <span className="hidden items-center gap-2 rounded-full bg-[var(--bg-subtle)] px-4 py-2 text-xs font-medium text-[var(--text-secondary)] sm:inline-flex">
-          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          Live data
+          <span className={`h-2 w-2 rounded-full ${isLive ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
+          {isLive ? "Live API data" : "Preview mode (sign in as staff for live metrics)"}
         </span>
       </div>
 
@@ -67,7 +68,7 @@ export default function AnalyticsPage() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <h2 className="text-h4 text-[var(--text-primary)]">Revenue Trend</h2>
-              <span className="text-xs text-[var(--text-muted)]">Last 12 months</span>
+              <span className="text-xs text-[var(--text-muted)]">Sample seasonal curve</span>
             </div>
           </CardHeader>
           <CardContent>

@@ -412,7 +412,7 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setShowMobileSearch(true)}
-              className="touch-target rounded-full text-white/70 hover:bg-white/10 hover:text-white transition-colors"
+              className="touch-target md:hidden rounded-full text-white/70 hover:bg-white/10 hover:text-white transition-colors"
               aria-label="Search"
             >
               <Search className="h-5 w-5" />

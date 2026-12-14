@@ -10,7 +10,7 @@ export const COMMISSION_PCT: Record<string, number> = {
   plywood: 10,
 };
 export const DEFAULT_COMMISSION_PCT = 10;
-export const FULFILLMENT_FEE = 99;
+export const FULFILLMENT_FEE = 250;
 export const FREE_FULFILLMENT_ABOVE = 5000;
 export const TCS_PCT = 0.5;
 

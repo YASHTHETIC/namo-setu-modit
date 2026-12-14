@@ -33,13 +33,19 @@ export default function SupplierOrdersPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-body-sm font-extrabold text-[#150726]">{o.order_number ?? o.id}</p>
             <span className="px-2 py-0.5 rounded-full text-tiny font-bold bg-[#F0ECF9] text-[#2D1B69] uppercase">{o.status}</span>
+            {o.placed_at && (
+              <span className="text-tiny text-[#9B8CB5]">
+                {new Date(o.placed_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+              </span>
+            )}
             <p className="ml-auto text-body-md font-extrabold text-[#2D1B69] tabular-nums">{formatINR2(o.my_total)}</p>
           </div>
           <div className="mt-2 space-y-1.5">
             {o.lines.map((line, i) => (
               <div key={i} className="flex items-center gap-2 text-caption bg-[#F8F6FC] rounded-lg px-3 py-2">
                 <span className="flex-1 min-w-0 font-semibold text-[#150726] truncate">
-                  {line.product_name ?? line.sku ?? "Item"} <span className="text-[#9B8CB5]">× {line.quantity}</span>
+                  {line.product_name ?? line.sku ?? "Item"}{" "}
+                  <span className="text-[#9B8CB5]">· {formatINR2(line.unit_price)} × {line.quantity}</span>
                 </span>
                 <span className="font-bold text-[#150726] tabular-nums">{formatINR2(line.line_total)}</span>
               </div>

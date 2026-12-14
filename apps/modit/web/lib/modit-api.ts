@@ -462,10 +462,11 @@ export function useCreatePurchaseOrder() {
   });
 }
 
-export function useInvoices(organizationId?: string) {
+export function useInvoices(organizationId?: string, enabled = true) {
   return useQuery({
     queryKey: moditKeys.invoices(organizationId),
     queryFn: () => getModitApi().listInvoices(organizationId),
+    enabled,
     ...fastQueryOpts,
   });
 }
@@ -881,5 +882,129 @@ export function useHomeLayout(pincode?: string) {
 }
 
 export type { LayoutResponse };
+
+export interface CreditAccountItem {
+  id: string;
+  organization_id: string;
+  organization_name: string | null;
+  organization_type?: string | null;
+  billing_email?: string | null;
+  registration_number?: string | null;
+  gst_number: string | null;
+  pan_number?: string | null;
+  credit_limit: number;
+  available_credit: number;
+  due_days: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface CreditStatusResponse {
+  has_account: boolean;
+  is_active: boolean;
+  organization_id: string | null;
+  organization_name: string | null;
+  gst_number: string | null;
+  credit_limit: number;
+  available_credit: number;
+  due_days: number;
+  accounts?: CreditAccountItem[];
+}
+
+export interface BusinessAccountProfile {
+  id: string;
+  name: string;
+  legal_name: string | null;
+  organization_type: string;
+  billing_email: string | null;
+  registration_number: string | null;
+  gst_number: string | null;
+  pan_number: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface BusinessRegisterInput {
+  name: string;
+  legal_name?: string | null;
+  organization_type: "builder" | "contractor" | "enterprise" | "dealer";
+  billing_email?: string | null;
+  gst_number: string;
+  pan_number: string;
+  registration_number?: string | null;
+}
+
+export interface CreditAccountUpsertInput {
+  organization_id: string;
+  credit_limit: number;
+  available_credit?: number | null;
+  due_days?: number;
+  is_active?: boolean;
+}
+
+function getAuthApiClient(timeout = 6000) {
+  return createApiClient({
+    baseUrl: env.NEXT_PUBLIC_API_BASE_URL,
+    accessToken: getAccessToken(),
+    timeout,
+    maxRetries: 1,
+    retryDelay: 300,
+  });
+}
+
+export function useMyCreditStatus(enabled = true) {
+  return useQuery({
+    queryKey: [...moditKeys.all, "credit", "me"] as const,
+    queryFn: () => getAuthApiClient().request<CreditStatusResponse>("/modit/credit/me"),
+    enabled,
+    ...fastQueryOpts,
+  });
+}
+
+export function useMyBusinessProfile(enabled = true) {
+  return useQuery({
+    queryKey: [...moditKeys.all, "business", "me"] as const,
+    queryFn: () => getAuthApiClient().request<BusinessAccountProfile | null>("/modit/business/me"),
+    enabled,
+    ...fastQueryOpts,
+  });
+}
+
+export function useRegisterBusinessProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: BusinessRegisterInput) =>
+      getAuthApiClient().request<BusinessAccountProfile>("/modit/business/register", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: moditKeys.all });
+    },
+  });
+}
+
+export function useAdminCreditAccounts(enabled = true) {
+  return useQuery({
+    queryKey: [...moditKeys.all, "admin", "credit-accounts"] as const,
+    queryFn: () => getAuthApiClient(8000).request<CreditAccountItem[]>("/modit/admin/credit-accounts"),
+    enabled,
+    ...fastQueryOpts,
+  });
+}
+
+export function useUpsertAdminCreditAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreditAccountUpsertInput) =>
+      getAuthApiClient(8000).request<CreditAccountItem>("/modit/admin/credit-accounts", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: moditKeys.all });
+    },
+  });
+}
 
 export { getModitApi };

@@ -31,6 +31,7 @@ export function ProductZoom3DViewer({
   shared,
   handleShare,
   onOpenLightbox,
+  isPaintProduct = false,
   selectedShadeColor = null,
   selectedShadeName = null,
 }: ProductZoom3DViewerProps) {
@@ -124,7 +125,7 @@ export function ProductZoom3DViewer({
           <span>{revolve ? "Revolving 3D" : "3D Revolve"}</span>
         </button>
 
-        {selectedShadeName && (
+        {isPaintProduct && selectedShadeName && (
           <div className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-tiny font-bold text-[#150726] shadow-xs border border-[#EDE7F6]">
             <span
               className="h-2.5 w-2.5 rounded-full ring-2 ring-black/10"

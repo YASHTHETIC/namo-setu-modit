@@ -20,11 +20,14 @@ export function saleAppliesTo(sale: Sale, product: Product): boolean {
   return false;
 }
 
-/** True for any paint, enamel, emulsion, distemper, primer or coating. */
+const PAINT_SUNDRY_RE = /\b(roller|brush|blades?|board|plaster|masking|tape|mixer|sanding\s*paper|sandpaper|thinner|turpentine|cloth|saree|dhoti|screws?|putty|white\s*cement|crack|filler|preservative)\b|^birla\s+white$/i;
+
+/** True for any liquid paint, emulsion, enamel, distemper, primer or wood coating (excludes tools/putty/sundries). */
 export function isPaintProduct(p: { name?: string; categorySlug?: string; category?: string }): boolean {
   const slug = (p.categorySlug ?? "").toLowerCase();
   const cat = (p.category ?? "").toLowerCase();
   const name = (p.name ?? "").toLowerCase();
+  if (PAINT_SUNDRY_RE.test(name)) return false;
   if (slug === "painting" || cat.includes("paint")) return true;
   return /\b(paint|emulsion|enamel|distemper|color|colour|varnish|royale|tractor|apex|ace|apcolite|nerolac|berger|asian\s*paints|dulux|primer|stainer)\b/i.test(name);
 }
