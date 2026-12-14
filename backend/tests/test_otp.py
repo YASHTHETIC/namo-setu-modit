@@ -88,3 +88,12 @@ def test_verify_ok_wrong_lockout():
         assert asyncio.run(otp.verify_login_otp(redis, "9876543210", "000000")) is False
     # locked: even the right code fails now
     assert asyncio.run(otp.verify_login_otp(redis, "9876543210", code)) is False
+
+
+def test_demo_otp_disabled_when_allow_demo_false():
+    redis = FakeRedis()
+    # Production disables hardcoded demo numbers/codes.
+    assert asyncio.run(otp.verify_login_otp(redis, "9999900001", "123456", allow_demo=False)) is False
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(otp.request_login_otp(redis, "9999900001", None, None, "MODIT", False, allow_demo=False))
+    assert exc.value.status_code == 503

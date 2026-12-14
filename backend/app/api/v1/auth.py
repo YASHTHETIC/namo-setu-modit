@@ -239,6 +239,7 @@ async def otp_request(
         settings.sms_api_key,
         settings.sms_sender,
         settings.otp_debug_to_logs,
+        allow_demo=settings.environment != "production",
     )
     return OtpRequestResponse(sent=True)
 
@@ -251,7 +252,12 @@ async def otp_verify(
 ) -> TokenResponse:
     """Verify a login code; logs in or creates the phone account (mobile-only signup)."""
     phone = normalize_phone(payload.phone)
-    if not await verify_login_otp(redis, phone, payload.code):
+    if not await verify_login_otp(
+        redis,
+        phone,
+        payload.code,
+        allow_demo=settings.environment != "production",
+    ):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired code")
 
     profile = (

@@ -61,6 +61,7 @@ class Settings(BaseSettings):
     stripe_webhook_secret: str = ""
     razorpay_key_id: str = ""
     razorpay_key_secret: str = ""
+    razorpay_webhook_secret: str = ""
     google_maps_api_key: str = ""
     cloudinary_cloud_name: str = ""
     cloudinary_api_key: str = ""
@@ -86,8 +87,11 @@ class Settings(BaseSettings):
                     val = val.strip()
                     data[key] = val
             redis_url = data.get("redis_url", "")
-            if isinstance(redis_url, str) and "localhost" not in redis_url:
-                if redis_url.startswith("redis://"):
+            if isinstance(redis_url, str) and redis_url.startswith("redis://"):
+                from urllib.parse import urlparse
+                host = (urlparse(redis_url).hostname or "").lower()
+                is_local = host in ("localhost", "127.0.0.1", "::1", "redis") or "." not in host
+                if host and not is_local and any(s in host for s in ("upstash.io", "redislabs.com", "redis-cloud.com")):
                     data["redis_url"] = "rediss://" + redis_url[len("redis://"):]
             if isinstance(data.get("backend_cors_origins"), str):
                 import json

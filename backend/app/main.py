@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 import sys
 
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from starlette.middleware.gzip import GZipMiddleware
@@ -124,7 +125,16 @@ def create_app() -> FastAPI:
 
     @app.get("/readyz")
     async def readyz():
-        return {"status": "ready"}
+        import asyncio
+        from backend.app.core.database import AsyncSessionLocal
+        try:
+            async def _ping_db():
+                async with AsyncSessionLocal() as session:
+                    await session.execute(text("SELECT 1"))
+            await asyncio.wait_for(_ping_db(), timeout=1.0)
+            return {"status": "ready", "database": True}
+        except Exception:
+            return JSONResponse({"status": "not_ready", "database": False}, status_code=503)
 
     # A broken import must crash startup (PM2 restarts) instead of silently
     # serving an app with zero API routes.

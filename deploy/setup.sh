@@ -450,7 +450,7 @@ echo "  shared_buffers=1GB effective_cache_size=4GB work_mem=8MB"
 stage "Backups + self-heal"
 mkdir -p /var/backups/modit
 cat > /etc/cron.d/modit-backup <<'CRON'
-0 2 * * * root sudo -u postgres pg_dump modit | gzip > /var/backups/modit/modit-$(date +\%F).sql.gz && ls -t /var/backups/modit/modit-*.sql.gz | tail -n +8 | xargs -r rm -f
+0 2 * * * root bash -c 'set -o pipefail; sudo -u postgres pg_dump modit | gzip > /var/backups/modit/modit-$(date +\%F).sql.gz' && ls -t /var/backups/modit/modit-*.sql.gz | tail -n +8 | xargs -r rm -f
 CRON
 chmod 644 /etc/cron.d/modit-backup
 PM2_BIN="$(command -v pm2)"

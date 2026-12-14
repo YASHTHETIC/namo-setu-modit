@@ -48,12 +48,21 @@ def _key(phone: str) -> str:
     return f"otp:login:{phone}"
 
 
-async def request_login_otp(redis, phone: str, gateway_url: str | None, api_key: str | None, sender: str, debug_to_logs: bool) -> int:
+async def request_login_otp(
+    redis,
+    phone: str,
+    gateway_url: str | None,
+    api_key: str | None,
+    sender: str,
+    debug_to_logs: bool,
+    *,
+    allow_demo: bool = True,
+) -> int:
     """Create + store a code, deliver via SMS gateway. Returns retry_after=0.
 
     Raises 429 while in cooldown, 503 when no delivery channel exists.
     """
-    is_demo = phone in DEMO_PHONE_NUMBERS
+    is_demo = allow_demo and phone in DEMO_PHONE_NUMBERS
     now_ttl = await redis.ttl(_key(phone))
     if not is_demo and now_ttl is not None and now_ttl > OTP_TTL_SECONDS - OTP_RESEND_COOLDOWN_SECONDS:
         raise HTTPException(
@@ -102,9 +111,9 @@ async def request_login_otp(redis, phone: str, gateway_url: str | None, api_key:
     )
 
 
-async def verify_login_otp(redis, phone: str, code: str) -> bool:
+async def verify_login_otp(redis, phone: str, code: str, *, allow_demo: bool = True) -> bool:
     """True + consumes the code on match. False on missing/expired/wrong/locked."""
-    if phone in DEMO_PHONE_NUMBERS and code.strip() == DEMO_OTP_CODE:
+    if allow_demo and phone in DEMO_PHONE_NUMBERS and code.strip() == DEMO_OTP_CODE:
         if redis:
             try:
                 await redis.delete(_key(phone))
