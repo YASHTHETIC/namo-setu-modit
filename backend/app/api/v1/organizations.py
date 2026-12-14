@@ -77,6 +77,9 @@ async def create_organization(payload: OrganizationCreate, db: AsyncSession = De
         legal_name=payload.legal_name,
         organization_type=payload.organization_type,
         billing_email=payload.billing_email,
+        registration_number=payload.registration_number.strip() if payload.registration_number else None,
+        gst_number=payload.gst_number.strip().upper() if payload.gst_number else None,
+        pan_number=payload.pan_number.strip().upper() if payload.pan_number else None,
         settings_json=payload.settings_json,
         is_active=True,
     )
@@ -125,6 +128,12 @@ async def update_organization(organization_id: str, payload: OrganizationUpdate,
         organization.legal_name = payload.legal_name
     if payload.billing_email is not None:
         organization.billing_email = payload.billing_email
+    if payload.registration_number is not None:
+        organization.registration_number = payload.registration_number.strip() or None
+    if payload.gst_number is not None:
+        organization.gst_number = payload.gst_number.strip().upper() or None
+    if payload.pan_number is not None:
+        organization.pan_number = payload.pan_number.strip().upper() or None
     if payload.settings_json is not None:
         organization.settings_json = payload.settings_json
     if payload.is_active is not None:

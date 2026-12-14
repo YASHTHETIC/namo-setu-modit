@@ -196,6 +196,9 @@ class OrganizationCreate(BaseModel):
     legal_name: str | None = None
     organization_type: str
     billing_email: EmailStr | None = None
+    registration_number: str | None = Field(default=None, max_length=120)
+    gst_number: str | None = Field(default=None, max_length=20)
+    pan_number: str | None = Field(default=None, max_length=20)
     settings_json: str | None = None
 
 
@@ -203,6 +206,9 @@ class OrganizationUpdate(BaseModel):
     name: str | None = None
     legal_name: str | None = None
     billing_email: EmailStr | None = None
+    registration_number: str | None = Field(default=None, max_length=120)
+    gst_number: str | None = Field(default=None, max_length=20)
+    pan_number: str | None = Field(default=None, max_length=20)
     settings_json: str | None = None
     is_active: bool | None = None
 

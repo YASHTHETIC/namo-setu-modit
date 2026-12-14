@@ -6,20 +6,21 @@ from datetime import date, datetime, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api.deps import get_current_user, get_optional_user, is_staff, require_permission
 from backend.app.core.database import get_db
 from backend.app.core.orm_utils import safe_collection_append
 from backend.app.core.rbac import PermissionName
-from backend.app.models.enums import ProductCode, QuotationStatus, RFQStatus
+from backend.app.models.enums import InventoryStatus, ProductCode, QuotationStatus, RFQStatus
 from backend.app.models.modit import (
     BOQ,
     BOQItem,
     Brand,
     Category,
     ConstructionSite,
+    CreditAccount,
     Delivery,
     Driver,
     GST,
@@ -31,6 +32,8 @@ from backend.app.models.modit import (
     ModitPayment,
     Order,
     OrderItem,
+    Organization,
+    OrganizationUser,
     Organization,
     Product,
     ProductImage,
@@ -59,6 +62,8 @@ from backend.app.schemas.modit import (
     BOQItemRead,
     BOQRead,
     BrandRead,
+    BusinessAccountRead,
+    BusinessRegistrationRequest,
     CartCreate,
     CartItemRead,
     CartItemUpsert,
@@ -72,6 +77,9 @@ from backend.app.schemas.modit import (
     ConstructionSiteCreate,
     ConstructionSiteRead,
     CouponOfferRead,
+    CreditAccountRead,
+    CreditAccountUpsert,
+    CreditStatusResponse,
     DeliveryCreate,
     DeliveryPingCreate,
     DeliveryPingRead,
@@ -610,16 +618,97 @@ async def award_rfq(
             else QuotationStatus.REJECTED.value
         )
     rfq.status = RFQStatus.AWARDED.value
+    now = datetime.now(timezone.utc)
     po = PurchaseOrder(
         id=str(uuid4()),
         organization_id=rfq.organization_id,
+        project_id=rfq.project_id,
         rfq_id=rfq.id,
         order_number=make_modit_reference("PO"),
         status="placed",
-        order_date=date.today(),
+        order_date=now.date(),
         total_amount=float(quotation.grand_total or 0.0),
     )
     db.add(po)
+    await db.flush()
+
+    q_items = (
+        (await db.execute(select(QuotationItem).where(QuotationItem.quotation_id == quotation.id)))
+        .scalars()
+        .all()
+    )
+    order = Order(
+        id=str(uuid4()),
+        organization_id=rfq.organization_id,
+        purchase_order_id=po.id,
+        order_number=make_modit_reference("ORD"),
+        status="placed",
+        placed_at=now,
+        notes=f"Awarded from {rfq.rfq_number} ({quotation.quotation_number})",
+        totals_json=json.dumps(
+            {
+                "subtotal": float(quotation.subtotal or 0.0),
+                "discount_total": 0.0,
+                "shipping_total": 0.0,
+                "gst_total": float(quotation.gst_total or 0.0),
+                "grand_total": float(quotation.grand_total or 0.0),
+                "payment_method": "credit",
+            }
+        ),
+    )
+    db.add(order)
+    await db.flush()
+
+    for qi in q_items:
+        db.add(
+            OrderItem(
+                id=str(uuid4()),
+                order_id=order.id,
+                purchase_order_id=po.id,
+                product_id=qi.product_id,
+                quantity=qi.quantity,
+                unit_price=qi.unit_price,
+                gst_amount=qi.gst_amount,
+                line_total=qi.line_total,
+            )
+        )
+
+    invoice = Invoice(
+        id=str(uuid4()),
+        organization_id=rfq.organization_id,
+        order_id=order.id,
+        invoice_number=make_modit_reference("INV"),
+        status="issued",
+        invoice_date=now.date(),
+        due_date=quotation.valid_until,
+        subtotal=float(quotation.subtotal or 0.0),
+        gst_total=float(quotation.gst_total or 0.0),
+        grand_total=float(quotation.grand_total or 0.0),
+    )
+    db.add(invoice)
+    db.add(
+        ModitPayment(
+            id=str(uuid4()),
+            organization_id=rfq.organization_id,
+            purchase_order_id=po.id,
+            invoice_id=invoice.id,
+            order_id=order.id,
+            payment_reference=make_modit_reference("PAY"),
+            payment_status="pending",
+            amount=float(quotation.grand_total or 0.0),
+            currency="INR",
+            transaction_type="debit",
+        )
+    )
+    await create_audit_log(
+        db,
+        product_code=ProductCode.MODIT,
+        actor_user_id=user.id,
+        action="modit.rfq.award",
+        entity_type="rfq",
+        entity_id=rfq.rfq_number or str(rfq.id),
+        after={"quotation_id": str(quotation.id), "po": po.order_number, "order": order.order_number},
+    )
     await db.commit()
     return RFQAwardResponse(
         rfq_id=str(rfq.id),
@@ -747,6 +836,17 @@ def _parse_order_totals(totals_json: str | None) -> dict[str, float]:
         except (TypeError, ValueError):
             out[key] = 0.0
     return out
+
+
+def _parse_order_meta(totals_json: str | None) -> dict:
+    """Optional checkout metadata (payment_method, per-line variant/shade)."""
+    if not totals_json:
+        return {}
+    try:
+        data = json.loads(totals_json)
+    except (TypeError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def _parse_order_address(address_json: str | None) -> dict | None:
@@ -912,6 +1012,8 @@ async def get_order(order_id: str, db: AsyncSession = Depends(get_db)) -> OrderD
     except HTTPException:
         delivery_id = None
     totals = _parse_order_totals(order.totals_json)
+    meta = _parse_order_meta(order.totals_json)
+    line_meta = meta.get("line_meta") if isinstance(meta.get("line_meta"), dict) else {}
     # Human labels for each line in one batched lookup (no N+1).
     labels: dict[str, tuple[str | None, str | None]] = {}
     product_ids = list({it.product_id for it in order.items if it.product_id})
@@ -921,14 +1023,18 @@ async def get_order(order_id: str, db: AsyncSession = Depends(get_db)) -> OrderD
         ).all():
             labels[pid] = (sku, name)
     item_reads = []
-    for it in order.items:
+    for idx, it in enumerate(order.items):
         row = OrderItemRead.model_validate(it)
         sku, name = labels.get(it.product_id, (None, None))
         row.sku = sku
         row.name = name
+        it_meta = line_meta.get(str(idx)) if isinstance(line_meta.get(str(idx)), dict) else None
+        if it_meta:
+            row.variant_label = it_meta.get("variant_label")
+            row.shade = it_meta.get("shade")
         item_reads.append(row)
     pay_status = "pending"
-    pay_via = None
+    pay_via = "razorpay" if meta.get("payment_method") == "razorpay" else None
     pay_row = (
         (
             await db.execute(
@@ -964,6 +1070,7 @@ async def get_order(order_id: str, db: AsyncSession = Depends(get_db)) -> OrderD
         grand_total=totals.get("grand_total", 0.0),
         payment_status=pay_status,
         paid_via=pay_via,
+        payment_method=(str(meta.get("payment_method")) if meta.get("payment_method") else None),
         address=_parse_order_address(order.shipping_address_json),
     )
 
@@ -989,6 +1096,44 @@ def buyer_may_cancel(old_status: str | None, staff: bool) -> bool:
     if staff:
         return True
     return (old_status or "") in BUYER_CANCELLABLE
+
+
+async def _refund_credit_and_void_invoices(session: AsyncSession, order: Order) -> None:
+    """Restore Net-30 credit balance (capped at credit_limit) and void active invoices on cancel."""
+    try:
+        totals = json.loads(order.totals_json or "{}")
+    except (TypeError, ValueError):
+        totals = {}
+    if isinstance(totals, dict) and str(totals.get("payment_method") or "").lower() == "credit":
+        credit_org_id = str(totals.get("credit_org_id") or order.organization_id or "")
+        refund_amount = float(totals.get("grand_total") or 0.0)
+        if credit_org_id and refund_amount > 0:
+            acct = (
+                (
+                    await session.execute(
+                        select(CreditAccount)
+                        .where(CreditAccount.organization_id == credit_org_id)
+                        .with_for_update()
+                        .limit(1)
+                    )
+                )
+                .scalars()
+                .first()
+            )
+            if acct is not None:
+                acct.available_credit = min(
+                    float(acct.credit_limit),
+                    float(acct.available_credit) + refund_amount,
+                )
+
+    invoices = (
+        (await session.execute(select(Invoice).where(Invoice.order_id == order.id)))
+        .scalars()
+        .all()
+    )
+    for inv in invoices:
+        if getattr(inv, "status", None) != "cancelled":
+            inv.status = "cancelled"
 
 
 async def _restore_inventory_for_order(session: AsyncSession, order_id: str) -> None:
@@ -1086,6 +1231,17 @@ async def update_order_status(
             )
     if payload.status == "cancelled" and order.status != "cancelled":
         await _restore_inventory_for_order(db, order.id)
+        await _refund_credit_and_void_invoices(db, order)
+    if order.purchase_order_id and payload.status in ("dispatched", "in_transit", "delivered"):
+        deliveries = (
+            (await db.execute(select(Delivery).where(Delivery.purchase_order_id == order.purchase_order_id)))
+            .scalars()
+            .all()
+        )
+        for d in deliveries:
+            d.status = payload.status
+            if payload.status == "delivered" and getattr(d, "delivered_at", None) is None:
+                d.delivered_at = datetime.now(timezone.utc)
     before_status = order.status
     order.status = payload.status
     await create_audit_log(db, product_code=ProductCode.MODIT, actor_user_id=user.id, action="modit.order.status", entity_type="order", entity_id=order.order_number or order.id, before={"status": before_status}, after={"status": payload.status})
@@ -1177,6 +1333,295 @@ async def create_invoice(payload: InvoiceCreate, db: AsyncSession = Depends(get_
     await db.commit()
     await db.refresh(invoice)
     return InvoiceRead.model_validate(invoice)
+
+
+def _credit_account_read(acct: CreditAccount, org: Organization | None) -> CreditAccountRead:
+    return CreditAccountRead(
+        id=str(acct.id),
+        organization_id=str(acct.organization_id),
+        organization_name=getattr(org, "name", None) if org else None,
+        organization_type=getattr(org, "organization_type", None) if org else None,
+        billing_email=getattr(org, "billing_email", None) if org else None,
+        registration_number=getattr(org, "registration_number", None) if org else None,
+        gst_number=getattr(org, "gst_number", None) if org else None,
+        pan_number=getattr(org, "pan_number", None) if org else None,
+        credit_limit=float(getattr(acct, "credit_limit", 0.0) or 0.0),
+        available_credit=float(getattr(acct, "available_credit", 0.0) or 0.0),
+        due_days=int(getattr(acct, "due_days", 30) or 30),
+        is_active=bool(getattr(acct, "is_active", False)),
+        created_at=acct.created_at,
+    )
+
+
+async def _find_buyer_business_org(session: AsyncSession, user: User) -> Organization | None:
+    stmt = (
+        select(Organization)
+        .where(
+            Organization.organization_type != "customer",
+            or_(
+                Organization.owner_user_id == user.id,
+                Organization.id.in_(
+                    select(OrganizationUser.organization_id).where(OrganizationUser.user_id == user.id)
+                ),
+            ),
+        )
+        .order_by(Organization.created_at.desc())
+        .limit(1)
+    )
+    return (await session.execute(stmt)).scalars().first()
+
+
+@router.get("/business/me", response_model=BusinessAccountRead | None)
+async def get_my_business_profile(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+) -> BusinessAccountRead | None:
+    """Return the buyer's registered B2B business organization (if any)."""
+    org = await _find_buyer_business_org(db, user)
+    if org is None:
+        return None
+    return BusinessAccountRead.model_validate(org)
+
+
+@router.post("/business/register", response_model=BusinessAccountRead)
+async def register_my_business_profile(
+    payload: BusinessRegistrationRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> BusinessAccountRead:
+    """Register or update the buyer's B2B company KYC (GSTIN/PAN) and queue Net-30 review."""
+    org = await _find_buyer_business_org(db, user)
+    if payload.registration_number:
+        conflict = (
+            (
+                await db.execute(
+                    select(Organization)
+                    .where(Organization.registration_number == payload.registration_number)
+                    .limit(1)
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if conflict is not None and (org is None or str(conflict.id) != str(org.id)):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This registration number is already linked to another organization.",
+            )
+
+    if org is None:
+        org = Organization(
+            id=str(uuid4()),
+            owner_user_id=user.id,
+            name=payload.name.strip(),
+            legal_name=(payload.legal_name.strip() if payload.legal_name else None),
+            organization_type=payload.organization_type,
+            billing_email=(payload.billing_email.strip() if payload.billing_email else getattr(user, "email", None)),
+            registration_number=payload.registration_number,
+            gst_number=payload.gst_number,
+            pan_number=payload.pan_number,
+            is_active=True,
+        )
+        db.add(org)
+        await db.flush()
+        db.add(
+            OrganizationUser(
+                id=str(uuid4()),
+                organization_id=org.id,
+                user_id=user.id,
+                role_name="business_admin",
+                is_primary=False,
+            )
+        )
+    else:
+        org.name = payload.name.strip()
+        org.legal_name = payload.legal_name.strip() if payload.legal_name else org.legal_name
+        org.organization_type = payload.organization_type
+        org.billing_email = payload.billing_email.strip() if payload.billing_email else org.billing_email
+        if payload.registration_number is not None:
+            org.registration_number = payload.registration_number
+        org.gst_number = payload.gst_number
+        org.pan_number = payload.pan_number
+
+    existing_credit = (
+        (
+            await db.execute(
+                select(CreditAccount).where(CreditAccount.organization_id == org.id).limit(1)
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if existing_credit is None:
+        db.add(
+            CreditAccount(
+                id=str(uuid4()),
+                organization_id=org.id,
+                credit_limit=0.0,
+                available_credit=0.0,
+                due_days=30,
+                is_active=False,
+            )
+        )
+
+    await db.flush()
+    await create_audit_log(
+        db,
+        product_code=ProductCode.MODIT,
+        actor_user_id=user.id,
+        action="modit.business.register",
+        entity_type="organization",
+        entity_id=str(org.id),
+        after={
+            "name": org.name,
+            "organization_type": org.organization_type,
+            "gst_number": org.gst_number,
+            "pan_number": org.pan_number,
+        },
+    )
+    await db.commit()
+    await db.refresh(org)
+    return BusinessAccountRead.model_validate(org)
+
+
+async def _load_orgs_map(session: AsyncSession, org_ids: list[str]) -> dict[str, Organization]:
+    if not org_ids:
+        return {}
+    rows = (await session.execute(select(Organization).where(Organization.id.in_(org_ids)))).scalars().all()
+    return {str(o.id): o for o in rows}
+
+
+@router.get("/credit/me", response_model=CreditStatusResponse)
+async def get_my_credit_status(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+) -> CreditStatusResponse:
+    """Return Net-30 business credit status and active balances for organizations the buyer owns or belongs to."""
+    stmt = (
+        select(CreditAccount)
+        .where(
+            or_(
+                CreditAccount.organization_id.in_(
+                    select(Organization.id).where(Organization.owner_user_id == user.id)
+                ),
+                CreditAccount.organization_id.in_(
+                    select(OrganizationUser.organization_id).where(OrganizationUser.user_id == user.id)
+                ),
+            )
+        )
+        .order_by(CreditAccount.is_active.desc(), CreditAccount.available_credit.desc())
+    )
+    accounts = (await db.execute(stmt)).scalars().all()
+    if not accounts:
+        return CreditStatusResponse(has_account=False)
+    org_map = await _load_orgs_map(db, [str(a.organization_id) for a in accounts])
+    reads = [_credit_account_read(a, org_map.get(str(a.organization_id))) for a in accounts]
+    primary = next((r for r in reads if r.is_active), reads[0])
+    return CreditStatusResponse(
+        has_account=True,
+        is_active=primary.is_active,
+        organization_id=primary.organization_id,
+        organization_name=primary.organization_name,
+        gst_number=primary.gst_number,
+        credit_limit=primary.credit_limit,
+        available_credit=primary.available_credit,
+        due_days=primary.due_days,
+        accounts=reads,
+    )
+
+
+@router.get(
+    "/admin/credit-accounts",
+    response_model=list[CreditAccountRead],
+    dependencies=[Depends(require_permission(PermissionName.ORGANIZATION_MANAGE))],
+)
+async def list_admin_credit_accounts(
+    organization_id: str | None = None,
+    limit: int = Query(100, ge=1, le=500),
+    db: AsyncSession = Depends(get_db),
+) -> list[CreditAccountRead]:
+    stmt = select(CreditAccount).order_by(CreditAccount.updated_at.desc()).limit(limit)
+    if organization_id:
+        stmt = stmt.where(CreditAccount.organization_id == organization_id)
+    accounts = (await db.execute(stmt)).scalars().all()
+    org_map = await _load_orgs_map(db, [str(a.organization_id) for a in accounts])
+    return [_credit_account_read(a, org_map.get(str(a.organization_id))) for a in accounts]
+
+
+@router.post(
+    "/admin/credit-accounts",
+    response_model=CreditAccountRead,
+    dependencies=[Depends(require_permission(PermissionName.ORGANIZATION_MANAGE))],
+)
+async def upsert_admin_credit_account(
+    payload: CreditAccountUpsert,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> CreditAccountRead:
+    """Approve or adjust a business organization's Net-30 credit facility (admin only, audited)."""
+    org = await db.get(Organization, payload.organization_id)
+    if org is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found")
+    acct = (
+        (
+            await db.execute(
+                select(CreditAccount).where(CreditAccount.organization_id == org.id).limit(1)
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if acct is None:
+        initial_avail = (
+            min(float(payload.available_credit), float(payload.credit_limit))
+            if payload.available_credit is not None
+            else float(payload.credit_limit)
+        )
+        acct = CreditAccount(
+            id=str(uuid4()),
+            organization_id=org.id,
+            credit_limit=float(payload.credit_limit),
+            available_credit=initial_avail,
+            due_days=payload.due_days,
+            is_active=payload.is_active,
+        )
+        db.add(acct)
+        before = None
+    else:
+        before = {
+            "credit_limit": float(getattr(acct, "credit_limit", 0.0) or 0.0),
+            "available_credit": float(getattr(acct, "available_credit", 0.0) or 0.0),
+            "due_days": int(getattr(acct, "due_days", 30) or 30),
+            "is_active": bool(getattr(acct, "is_active", False)),
+        }
+        if payload.available_credit is not None:
+            new_avail = min(float(payload.available_credit), float(payload.credit_limit))
+        else:
+            delta = float(payload.credit_limit) - before["credit_limit"]
+            new_avail = max(0.0, min(float(payload.credit_limit), before["available_credit"] + delta))
+        acct.credit_limit = float(payload.credit_limit)
+        acct.available_credit = new_avail
+        acct.due_days = payload.due_days
+        acct.is_active = payload.is_active
+
+    await db.flush()
+    await create_audit_log(
+        db,
+        product_code=ProductCode.MODIT,
+        actor_user_id=user.id,
+        action="modit.credit_account.upsert",
+        entity_type="credit_account",
+        entity_id=str(acct.id),
+        before=before,
+        after={
+            "organization_id": org.id,
+            "credit_limit": float(acct.credit_limit),
+            "available_credit": float(acct.available_credit),
+            "due_days": int(acct.due_days),
+            "is_active": bool(acct.is_active),
+        },
+    )
+    await db.commit()
+    await db.refresh(acct)
+    return _credit_account_read(acct, org)
 
 
 @router.post("/returns", response_model=ReturnRead, status_code=status.HTTP_201_CREATED)

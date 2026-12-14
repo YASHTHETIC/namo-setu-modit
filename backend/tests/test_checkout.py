@@ -447,3 +447,195 @@ def test_order_detail_paid_via():
         paid_via="razorpay",
     )
     assert rzp.paid_via == "razorpay"
+
+
+@pytest.mark.asyncio()
+async def test_restore_inventory_for_order_marks_in_stock():
+    from backend.app.api.v1.modit import _restore_inventory_for_order
+    from backend.app.models.enums import InventoryStatus
+    from conftest import FakeORMObject, FakeResult
+
+    inv = FakeORMObject(product_id="p1", quantity_on_hand=0, status=InventoryStatus.OUT_OF_STOCK.value)
+    item = FakeORMObject(order_id="o1", product_id="p1", quantity=3)
+    calls = 0
+
+    class FakeSession:
+        async def execute(self, _stmt):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return FakeResult(data=[item])
+            return FakeResult(data=[inv])
+
+    await _restore_inventory_for_order(FakeSession(), "o1")
+    assert inv.quantity_on_hand == 3
+    assert inv.status == InventoryStatus.IN_STOCK.value
+
+
+def test_checkout_request_validates_gstin_and_variant_fields():
+    from pydantic import ValidationError
+    from backend.app.schemas.modit import CheckoutRequest
+
+    ok = CheckoutRequest(
+        items=[{"sku": "CEM-ACC-50", "quantity": 2, "variant_label": "50 kg Bag", "shade": "Grey"}],
+        payment_method="cod",
+        gstin=" 27aabcu9603r1zm ",
+    )
+    assert ok.gstin == "27AABCU9603R1ZM"
+    assert ok.items[0].variant_label == "50 kg Bag"
+    assert ok.items[0].shade == "Grey"
+
+    blank = CheckoutRequest(items=[{"sku": "CEM-ACC-50", "quantity": 1}], payment_method="cod", gstin="   ")
+    assert blank.gstin is None
+
+    with pytest.raises(ValidationError):
+        CheckoutRequest(items=[{"sku": "CEM-ACC-50", "quantity": 1}], payment_method="cod", gstin="INVALIDGSTIN")
+
+
+def test_resolve_credit_org_id_prefers_active_org_and_safe_fallback():
+    import asyncio
+    from types import SimpleNamespace
+
+    from backend.app.services.checkout import _resolve_credit_org_id
+    from conftest import FakeResult
+
+    assert asyncio.run(_resolve_credit_org_id(object(), object(), "personal-1")) == "personal-1"
+
+    class FoundSession:
+        async def execute(self, _stmt):
+            return FakeResult(data=["biz-org-42"])
+
+    class EmptySession:
+        async def execute(self, _stmt):
+            return FakeResult(data=[])
+
+    user = SimpleNamespace(id="user-1")
+    assert asyncio.run(_resolve_credit_org_id(FoundSession(), user, "personal-1")) == "biz-org-42"
+    assert asyncio.run(_resolve_credit_org_id(EmptySession(), user, "personal-1")) == "personal-1"
+
+
+@pytest.mark.asyncio()
+async def test_refund_credit_and_void_invoices_caps_at_limit():
+    import json
+
+    from backend.app.api.v1.modit import _refund_credit_and_void_invoices
+    from conftest import FakeORMObject, FakeResult
+
+    acct = FakeORMObject(organization_id="biz-1", credit_limit=2000.0, available_credit=1100.0)
+    inv = FakeORMObject(id="inv-1", order_id="ord-1", status="issued")
+    order = FakeORMObject(
+        id="ord-1",
+        organization_id="personal-1",
+        totals_json=json.dumps(
+            {"payment_method": "credit", "credit_org_id": "biz-1", "grand_total": 1200.0}
+        ),
+    )
+
+    calls = 0
+
+    class CancelSession:
+        async def execute(self, _stmt):
+            nonlocal calls
+            calls += 1
+            return FakeResult(data=[acct] if calls == 1 else [inv])
+
+    await _refund_credit_and_void_invoices(CancelSession(), order)
+    assert acct.available_credit == 2000.0
+    assert inv.status == "cancelled"
+
+
+def test_credit_endpoints_auth_and_admin_permissions(client):
+    from backend.app.api.deps import get_current_user
+    from backend.app.main import app
+    from conftest import FakeORMObject
+
+    assert client.get("/api/v1/modit/credit/me").status_code == 401
+    assert client.get("/api/v1/modit/admin/credit-accounts").status_code == 401
+    assert (
+        client.post(
+            "/api/v1/modit/admin/credit-accounts",
+            json={"organization_id": "1", "credit_limit": 50000},
+        ).status_code
+        == 401
+    )
+
+    # Admin token can read both buyer summary and admin credit accounts
+    me_res = client.get("/api/v1/modit/credit/me", headers=_auth_headers())
+    assert me_res.status_code == 200
+    assert me_res.json()["has_account"] is True
+
+    async def admin_user():
+        return FakeORMObject(id="admin-1", is_active=True, roles=[FakeORMObject(name="admin")])
+
+    async def buyer_user():
+        return FakeORMObject(id="buyer-99", is_active=True, roles=[FakeORMObject(name="user")])
+
+    app.dependency_overrides[get_current_user] = admin_user
+    try:
+        admin_list = client.get("/api/v1/modit/admin/credit-accounts")
+        assert admin_list.status_code == 200
+        assert isinstance(admin_list.json(), list)
+
+        admin_upsert = client.post(
+            "/api/v1/modit/admin/credit-accounts",
+            json={"organization_id": "1", "credit_limit": 150000, "due_days": 30, "is_active": True},
+        )
+        assert admin_upsert.status_code == 200
+        assert admin_upsert.json()["organization_id"] == "1"
+
+        # Regular buyer (non-admin) receives 403 on admin credit endpoints
+        app.dependency_overrides[get_current_user] = buyer_user
+        assert client.get("/api/v1/modit/admin/credit-accounts").status_code == 403
+        assert (
+            client.post(
+                "/api/v1/modit/admin/credit-accounts",
+                json={"organization_id": "1", "credit_limit": 50000},
+            ).status_code
+            == 403
+        )
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_business_onboarding_validation_and_auth(client):
+    assert client.get("/api/v1/modit/business/me").status_code == 401
+    assert (
+        client.post(
+            "/api/v1/modit/business/register",
+            json={"name": "BuildCo", "gst_number": "27AABCU9603R1ZM", "pan_number": "AABCU9603R"},
+        ).status_code
+        == 401
+    )
+
+    bad_pan = client.post(
+        "/api/v1/modit/business/register",
+        json={"name": "BuildCo", "gst_number": "27AABCU9603R1ZM", "pan_number": "BADPAN"},
+        headers=_auth_headers(),
+    )
+    assert bad_pan.status_code == 422
+
+    bad_reg = client.post(
+        "/api/v1/modit/business/register",
+        json={
+            "name": "BuildCo",
+            "gst_number": "27AABCU9603R1ZM",
+            "pan_number": "AABCU9603R",
+            "registration_number": "PERSONAL-user1",
+        },
+        headers=_auth_headers(),
+    )
+    assert bad_reg.status_code == 422
+
+    ok = client.post(
+        "/api/v1/modit/business/register",
+        json={
+            "name": "BuildCo Builders",
+            "organization_type": "builder",
+            "gst_number": " 27aabcu9603r1zm ",
+            "pan_number": " aabcu9603r ",
+        },
+        headers=_auth_headers(),
+    )
+    assert ok.status_code == 200
+    assert ok.json()["gst_number"] == "27AABCU9603R1ZM"
+    assert ok.json()["pan_number"] == "AABCU9603R"

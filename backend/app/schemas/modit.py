@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from typing import Any
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+_GSTIN_RE = re.compile(r"^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
+_PAN_RE = re.compile(r"^[A-Z]{5}\d{4}[A-Z]$")
 
 from backend.app.schemas.common import ORMModel
 
@@ -589,6 +593,7 @@ class OrderRead(ORMModel):
     status: str
     placed_at: datetime
     notes: str | None
+    gstin: str | None = None
     created_at: datetime
     # List-view money/counts. The buyer Orders page reads these straight off
     # the list payload (server totals_json is the source of truth — the
@@ -649,6 +654,8 @@ class OrderItemRead(ORMModel):
     # Human labels for the order detail/receipt views (joined from products).
     sku: str | None = None
     name: str | None = None
+    variant_label: str | None = None
+    shade: str | None = None
 
 
 class OrderDetailRead(OrderRead):
@@ -665,6 +672,7 @@ class OrderDetailRead(OrderRead):
     # Online rails this order was set up on ("razorpay") — lets the buyer
     # retry a failed card/UPI payment straight from the order page.
     paid_via: str | None = None
+    payment_method: str | None = None
     # Buyer address snapshot saved at placement (name/phone/line1/city/
     # state/pincode keys) — powers the detail header + invoice.
     address: dict | None = None
@@ -679,6 +687,9 @@ class OrderStatusUpdate(BaseModel):
 class CheckoutItem(BaseModel):
     sku: str = Field(min_length=1, max_length=100)
     quantity: float = Field(gt=0, le=100000)
+    variant_key: str | None = Field(default=None, max_length=100)
+    variant_label: str | None = Field(default=None, max_length=100)
+    shade: str | None = Field(default=None, max_length=100)
 
 
 class CheckoutRequest(BaseModel):
@@ -689,6 +700,18 @@ class CheckoutRequest(BaseModel):
     coupon_code: str | None = Field(default=None, max_length=50)
     notes: str | None = Field(default=None, max_length=1000)
     client_reference: str | None = Field(default=None, max_length=64)
+
+    @field_validator("gstin")
+    @classmethod
+    def validate_gstin(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = re.sub(r"\s+", "", v).upper()
+        if not cleaned:
+            return None
+        if not _GSTIN_RE.match(cleaned):
+            raise ValueError("Invalid 15-character GSTIN format")
+        return cleaned
 
 
 class CheckoutItemRead(BaseModel):
@@ -1372,3 +1395,89 @@ class ModitNotificationRead(ORMModel):
     status: str
     scheduled_at: datetime | None = None
     created_at: datetime
+
+
+# Business Credit (Net-30)
+class BusinessRegistrationRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=150)
+    legal_name: str | None = Field(default=None, max_length=200)
+    organization_type: str = Field(default="builder", pattern="^(builder|contractor|enterprise|dealer)$")
+    billing_email: str | None = Field(default=None, max_length=150)
+    gst_number: str
+    pan_number: str
+    registration_number: str | None = Field(default=None, max_length=120)
+
+    @field_validator("gst_number")
+    @classmethod
+    def _clean_gst(cls, v: str) -> str:
+        s = v.strip().upper()
+        if not _GSTIN_RE.match(s):
+            raise ValueError("Invalid 15-character GSTIN format")
+        return s
+
+    @field_validator("pan_number")
+    @classmethod
+    def _clean_pan(cls, v: str) -> str:
+        s = v.strip().upper()
+        if not _PAN_RE.match(s):
+            raise ValueError("Invalid 10-character PAN format (e.g. AABCU9603R)")
+        return s
+
+    @field_validator("registration_number")
+    @classmethod
+    def _clean_reg(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        s = v.strip()
+        if s.upper().startswith("PERSONAL-"):
+            raise ValueError("Invalid registration number")
+        return s or None
+
+
+class BusinessAccountRead(ORMModel):
+    id: str
+    name: str
+    legal_name: str | None = None
+    organization_type: str
+    billing_email: str | None = None
+    registration_number: str | None = None
+    gst_number: str | None = None
+    pan_number: str | None = None
+    is_active: bool
+    created_at: datetime
+
+
+class CreditAccountRead(ORMModel):
+    id: str
+    organization_id: str
+    organization_name: str | None = None
+    organization_type: str | None = None
+    billing_email: str | None = None
+    registration_number: str | None = None
+    gst_number: str | None = None
+    pan_number: str | None = None
+    credit_limit: float
+    available_credit: float
+    due_days: int
+    is_active: bool
+    created_at: datetime
+
+
+class CreditAccountUpsert(BaseModel):
+    organization_id: str
+    credit_limit: float = Field(ge=0, le=100_000_000)
+    available_credit: float | None = Field(default=None, ge=0, le=100_000_000)
+    due_days: int = Field(default=30, ge=1, le=365)
+    is_active: bool = True
+
+
+class CreditStatusResponse(BaseModel):
+    has_account: bool
+    is_active: bool = False
+    organization_id: str | None = None
+    organization_name: str | None = None
+    gst_number: str | None = None
+    credit_limit: float = 0.0
+    available_credit: float = 0.0
+    due_days: int = 30
+    accounts: list[CreditAccountRead] = []
