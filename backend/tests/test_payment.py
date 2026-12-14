@@ -84,3 +84,22 @@ def test_webhook_signature_helper_accepts_fresh_valid_signature():
     sig = hmac.new(secret.encode(), f"{ts}.{payload.decode()}".encode(), hashlib.sha256).hexdigest()
     event = _verify_webhook_signature(payload, f"t={ts},v1={sig}", secret)
     assert event["id"] == "evt_test"
+
+
+def test_razorpay_webhook_signature_helper():
+    import hashlib
+    import hmac
+
+    from backend.app.services.razorpay import verify_razorpay_webhook_signature
+
+    secret = "rzp_whsec_test"
+    body = b'{"event":"payment.captured"}'
+    sig = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
+    assert verify_razorpay_webhook_signature(body, sig, secret) is True
+    assert verify_razorpay_webhook_signature(body, "bad_sig", secret) is False
+    assert verify_razorpay_webhook_signature(body, sig, "") is False
+
+
+def test_razorpay_webhook_endpoint_requires_secret_or_sig(client):
+    resp = client.post("/api/v1/payments/razorpay/webhook", content=b"{}")
+    assert resp.status_code in (400, 503)

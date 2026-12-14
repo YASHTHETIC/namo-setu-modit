@@ -15,12 +15,12 @@ import hmac
 import html
 import json
 import logging
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from uuid import uuid4
 
 from fastapi import HTTPException, status
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -174,6 +174,7 @@ def _utcnow() -> datetime:
 
 async def get_or_create_personal_org(session: AsyncSession, user: User) -> Organization:
     """Every buyer gets one personal org so orders/payments stay isolated."""
+    personal_reg = f"PERSONAL-{user.id}"
     membership = (
         (
             await session.execute(
@@ -190,6 +191,17 @@ async def get_or_create_personal_org(session: AsyncSession, user: User) -> Organ
         org = await session.get(Organization, membership.organization_id)
         if org is not None:
             return org
+    existing_personal = (
+        (
+            await session.execute(
+                select(Organization).where(Organization.registration_number == personal_reg).limit(1)
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if existing_personal is not None:
+        return existing_personal
     display = (getattr(user, "full_name", None) or getattr(user, "email", "customer")).strip() or "customer"
     if "@" in display and not getattr(user, "full_name", None):
         display = display.split("@")[0]
@@ -198,21 +210,37 @@ async def get_or_create_personal_org(session: AsyncSession, user: User) -> Organ
         owner_user_id=user.id,
         name=f"{display} (Individual)",
         organization_type="customer",
+        registration_number=personal_reg,
         is_active=True,
     )
-    session.add(org)
-    await session.flush()
-    session.add(
-        OrganizationUser(
-            id=str(uuid4()),
-            organization_id=org.id,
-            user_id=user.id,
-            role_name="owner",
-            is_primary=True,
+    try:
+        session.add(org)
+        await session.flush()
+        session.add(
+            OrganizationUser(
+                id=str(uuid4()),
+                organization_id=org.id,
+                user_id=user.id,
+                role_name="owner",
+                is_primary=True,
+            )
         )
-    )
-    await session.flush()
-    return org
+        await session.flush()
+        return org
+    except IntegrityError:
+        await session.rollback()
+        existing_personal = (
+            (
+                await session.execute(
+                    select(Organization).where(Organization.registration_number == personal_reg).limit(1)
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if existing_personal is not None:
+            return existing_personal
+        raise
 
 
 _CACHED_CATALOG_BY_SKU: dict[str, dict] | None = None
@@ -452,6 +480,8 @@ async def compute_checkout_totals(
                 "product": product,
                 "sku": getattr(product, "sku", None) or item.sku,
                 "name": getattr(product, "name", None) or item.sku,
+                "variant_label": (getattr(item, "variant_label", None) or "").strip() or None,
+                "shade": (getattr(item, "shade", None) or "").strip() or None,
                 "quantity": float(item.quantity),
                 "unit_price": unit_price,
                 "gst_amount": gst_amount,
@@ -509,6 +539,34 @@ async def _decrement_inventory(session: AsyncSession, product_id: str, quantity:
             elif getattr(row, "reorder_level", 0) and row.quantity_on_hand <= row.reorder_level:
                 row.status = "low_stock"
         remaining -= take
+
+
+async def _resolve_credit_org_id(
+    session: AsyncSession, user: object, fallback_org_id: str
+) -> str:
+    """Resolve the buyer's business organization holding an active CreditAccount, if any."""
+    user_id = getattr(user, "id", None)
+    if not user_id or not hasattr(session, "execute"):
+        return fallback_org_id
+    stmt = (
+        select(CreditAccount.organization_id)
+        .where(
+            CreditAccount.is_active.is_(True),
+            or_(
+                CreditAccount.organization_id == fallback_org_id,
+                CreditAccount.organization_id.in_(
+                    select(OrganizationUser.organization_id).where(OrganizationUser.user_id == user_id)
+                ),
+                CreditAccount.organization_id.in_(
+                    select(Organization.id).where(Organization.owner_user_id == user_id)
+                ),
+            ),
+        )
+        .order_by(CreditAccount.available_credit.desc())
+        .limit(1)
+    )
+    resolved = (await session.execute(stmt)).scalars().first()
+    return str(resolved) if resolved else fallback_org_id
 
 
 async def _require_credit_approval(
@@ -588,8 +646,8 @@ async def place_checkout_order(
     session: AsyncSession, user: User, payload: CheckoutRequest
 ) -> CheckoutResponse:
     """Create PO + Order + items + payment atomically. Returns server totals."""
-    computed = await compute_checkout_totals(session, payload)
     org = await get_or_create_personal_org(session, user)
+    computed = await compute_checkout_totals(session, payload)
     # Plain string copy: after a rollback (race replay below) every ORM
     # object is expired, and sync attribute access on it raises
     # MissingGreenlet. The id never changes, so snapshot it up front.
@@ -602,8 +660,10 @@ async def place_checkout_order(
         if existing is not None:
             return await _stored_checkout_response(session, existing)
 
+    credit_org_id: str | None = None
     if str(getattr(payload, "payment_method", "cod") or "cod").lower() == "credit":
-        await _require_credit_approval(session, org_id, computed["grand_total"], deduct=True)
+        credit_org_id = await _resolve_credit_org_id(session, user, org_id)
+        await _require_credit_approval(session, credit_org_id, computed["grand_total"], deduct=True)
 
     now = _utcnow()
 
@@ -625,6 +685,34 @@ async def place_checkout_order(
         except (TypeError, ValueError):
             address_json = None
 
+    from backend.app.models.modit import Invoice
+
+    line_meta = {
+        str(idx): {
+            k: v
+            for k, v in (
+                ("variant_label", line.get("variant_label")),
+                ("shade", line.get("shade")),
+            )
+            if v
+        }
+        for idx, line in enumerate(computed["lines"])
+        if line.get("variant_label") or line.get("shade")
+    }
+    pay_method = str(getattr(payload, "payment_method", "cod") or "cod").lower()
+    totals_doc: dict[str, object] = {
+        "subtotal": computed["subtotal"],
+        "discount_total": computed["discount_total"],
+        "shipping_total": computed["shipping_total"],
+        "gst_total": computed["gst_total"],
+        "grand_total": computed["grand_total"],
+        "payment_method": pay_method,
+    }
+    if credit_org_id:
+        totals_doc["credit_org_id"] = credit_org_id
+    if line_meta:
+        totals_doc["line_meta"] = line_meta
+
     order = Order(
         id=str(uuid4()),
         organization_id=org.id,
@@ -636,15 +724,7 @@ async def place_checkout_order(
         shipping_address_json=address_json,
         gstin=(payload.gstin or None),
         client_reference=ref,
-        totals_json=json.dumps(
-            {
-                "subtotal": computed["subtotal"],
-                "discount_total": computed["discount_total"],
-                "shipping_total": computed["shipping_total"],
-                "gst_total": computed["gst_total"],
-                "grand_total": computed["grand_total"],
-            }
-        ),
+        totals_json=json.dumps(totals_doc),
     )
     session.add(order)
     try:
@@ -693,10 +773,25 @@ async def place_checkout_order(
             }
         )
 
+    invoice = Invoice(
+        id=str(uuid4()),
+        organization_id=credit_org_id or org_id,
+        order_id=order.id,
+        invoice_number=make_modit_reference("INV"),
+        status="issued",
+        invoice_date=now.date(),
+        due_date=(now.date() + timedelta(days=30)) if pay_method == "credit" else None,
+        subtotal=computed["subtotal"],
+        gst_total=computed["gst_total"],
+        grand_total=computed["grand_total"],
+    )
+    session.add(invoice)
+
     payment = ModitPayment(
         id=str(uuid4()),
         organization_id=org.id,
         purchase_order_id=po.id,
+        invoice_id=invoice.id,
         order_id=order.id,
         payment_reference=make_modit_reference("PAY"),
         payment_status="pending",

@@ -10,6 +10,9 @@ so a tampered checkout total can never become a real charge.
 from __future__ import annotations
 
 import base64
+import hashlib
+import hmac
+import json
 from datetime import datetime, timezone
 
 import httpx
@@ -19,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.core.config import get_settings
 from backend.app.models.enums import PaymentStatus
-from backend.app.models.modit import ModitPayment, Order, Transaction
+from backend.app.models.modit import Invoice, ModitPayment, Order, Transaction
 from backend.app.services.checkout import verify_razorpay_signature
 
 settings = get_settings()
@@ -201,6 +204,10 @@ async def verify_razorpay_payment(
 
     payment.payment_status = PaymentStatus.CAPTURED.value
     payment.paid_at = datetime.now(timezone.utc)
+    if getattr(payment, "invoice_id", None):
+        inv = await session.get(Invoice, payment.invoice_id)
+        if inv is not None:
+            inv.status = "paid"
     session.add(
         Transaction(
             id=_new_id(),
@@ -215,3 +222,94 @@ async def verify_razorpay_payment(
     )
     await session.commit()
     return {"verified": True, "payment_status": payment.payment_status, "order_id": order.id}
+
+
+def verify_razorpay_webhook_signature(raw_body: bytes, signature: str, secret: str) -> bool:
+    """Verify Razorpay X-Razorpay-Signature (HMAC-SHA256 hex digest of raw body)."""
+    if not secret or not signature:
+        return False
+    expected = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature.strip())
+
+
+async def handle_razorpay_webhook(session: AsyncSession, raw_body: bytes, signature: str) -> dict:
+    """Process server-to-server Razorpay webhooks (idempotent capture)."""
+    secret = settings.razorpay_webhook_secret
+    if not secret:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Razorpay webhook secret not configured",
+        )
+    if not verify_razorpay_webhook_signature(raw_body, signature, secret):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid webhook signature")
+    try:
+        event = json.loads(raw_body.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Malformed webhook JSON") from exc
+
+    event_name = str(event.get("event") or "")
+    pay_entity = (((event.get("payload") or {}).get("payment") or {}).get("entity") or {})
+    if event_name != "payment.captured" or not isinstance(pay_entity, dict):
+        return {"received": True, "handled": False, "event": event_name}
+
+    rzp_order_id = str(pay_entity.get("order_id") or "").strip()
+    rzp_payment_id = str(pay_entity.get("id") or "").strip()
+    if not rzp_order_id or not rzp_payment_id:
+        return {"received": True, "handled": False, "event": event_name}
+
+    bound = (
+        (
+            await session.execute(
+                select(Transaction).where(
+                    Transaction.provider_name == "razorpay",
+                    Transaction.external_id == rzp_order_id,
+                )
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if bound is None:
+        return {"received": True, "handled": False, "reason": "unknown_order"}
+
+    payment = await session.get(ModitPayment, bound.payment_id)
+    if payment is None:
+        return {"received": True, "handled": False, "reason": "missing_payment"}
+    if payment.payment_status == PaymentStatus.CAPTURED.value:
+        return {"received": True, "handled": True, "idempotent": True}
+
+    expected_paise = int(round(float(payment.amount) * 100))
+    if pay_entity.get("amount") != expected_paise:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Webhook amount mismatch")
+
+    payment.payment_status = PaymentStatus.CAPTURED.value
+    payment.paid_at = datetime.now(timezone.utc)
+    if getattr(payment, "invoice_id", None):
+        inv = await session.get(Invoice, payment.invoice_id)
+        if inv is not None:
+            inv.status = "paid"
+
+    existing_txn = (
+        (
+            await session.execute(
+                select(Transaction).where(Transaction.transaction_reference == f"RZP-PAY-{rzp_payment_id}")
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if existing_txn is None:
+        session.add(
+            Transaction(
+                id=_new_id(),
+                payment_id=payment.id,
+                transaction_reference=f"RZP-PAY-{rzp_payment_id}",
+                transaction_type="debit",
+                amount=float(payment.amount),
+                provider_name="razorpay",
+                external_id=rzp_payment_id,
+                occurred_at=datetime.now(timezone.utc),
+            )
+        )
+    await session.commit()
+    return {"received": True, "handled": True, "order_id": payment.order_id}

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Header, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -57,6 +57,19 @@ async def verify_razorpay_payment(
             payload.razorpay_signature,
         )
     )
+
+
+@router.post("/razorpay/webhook")
+async def razorpay_webhook(
+    request: Request,
+    x_razorpay_signature: str = Header(default=""),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Server-to-server Razorpay payment capture webhook (HMAC-SHA256 verified)."""
+    from backend.app.services.razorpay import handle_razorpay_webhook
+
+    raw_body = await request.body()
+    return await handle_razorpay_webhook(db, raw_body, x_razorpay_signature)
 
 
 @router.get("/history")
