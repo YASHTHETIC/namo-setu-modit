@@ -396,7 +396,7 @@ export default function HomeClient() {
           <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 flex-shrink-0 pr-0.5">
             <Tilt3D max={18} className="flex-shrink-0">
               <div className="relative group/p1">
-                <div className="h-[72px] w-14 min-[390px]:h-20 min-[390px]:w-16 sm:h-28 sm:w-24 md:h-32 md:w-28 lg:h-36 lg:w-32 xl:h-40 xl:w-36 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/95 to-white/85 p-1.5 sm:p-2.5 rotate-[-4deg] group-hover/p1:rotate-0 transition-all duration-500 shadow-[0_20px_40px_rgba(0,0,0,0.4)] ring-2 sm:ring-4 ring-white/60 group-hover/p1:ring-[#7CB518] backdrop-blur-md specular-sheen">
+                <div className="h-[72px] w-14 min-[390px]:h-20 min-[390px]:w-16 sm:h-24 sm:w-20 md:h-28 md:w-24 lg:h-32 lg:w-28 xl:h-36 xl:w-32 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/95 to-white/85 p-1.5 sm:p-2.5 rotate-[-4deg] group-hover/p1:rotate-0 transition-all duration-500 shadow-[0_20px_40px_rgba(0,0,0,0.4)] ring-2 sm:ring-4 ring-white/60 group-hover/p1:ring-[#7CB518] backdrop-blur-md specular-sheen">
                   <Image src="/products/cement/Ambuja Cement.png" alt="Ambuja Cement" width={128} height={144} priority quality={85} draggable={false} className="h-full w-full object-contain filter drop-shadow-md" />
                 </div>
                 <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 sm:px-2 py-0.5 rounded-full bg-[#150726]/90 border border-[#7CB518]/50 text-micro sm:text-tiny font-black text-[#7CB518] shadow-md uppercase tracking-wider">
@@ -407,7 +407,7 @@ export default function HomeClient() {
             <div className="hidden sm:block flex-shrink-0">
               <Tilt3D max={18}>
                 <div className="relative group/p2 -ml-3 sm:-ml-4 lg:-ml-6 mt-4 sm:mt-6">
-                  <div className="h-28 w-24 md:h-32 md:w-28 lg:h-36 lg:w-32 xl:h-40 xl:w-36 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/95 to-white/85 p-2 sm:p-3 rotate-[5deg] group-hover/p2:rotate-0 transition-all duration-500 shadow-[0_20px_40px_rgba(0,0,0,0.4)] ring-2 sm:ring-4 ring-white/60 group-hover/p2:ring-[#00BCD4] backdrop-blur-md specular-sheen">
+                  <div className="h-24 w-20 md:h-28 md:w-24 lg:h-32 lg:w-28 xl:h-36 xl:w-32 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/95 to-white/85 p-2 sm:p-3 rotate-[5deg] group-hover/p2:rotate-0 transition-all duration-500 shadow-[0_20px_40px_rgba(0,0,0,0.4)] ring-2 sm:ring-4 ring-white/60 group-hover/p2:ring-[#00BCD4] backdrop-blur-md specular-sheen">
                     <Image src="/products/painting/Asian Paint.png" alt="Asian Paint" width={128} height={144} priority quality={85} draggable={false} className="h-full w-full object-contain filter drop-shadow-md" />
                   </div>
                   <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 sm:px-2 py-0.5 rounded-full bg-[#150726]/90 border border-[#00BCD4]/50 text-micro sm:text-tiny font-black text-[#00BCD4] shadow-md uppercase tracking-wider">
@@ -525,7 +525,7 @@ export default function HomeClient() {
             key={p.title}
             href={p.href}
             data-promo-card
-            className="snap-start shrink-0 w-[222px] sm:w-[320px] rounded-2xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 transition-transform hover:scale-[1.02] active:scale-[0.99]"
+            className="snap-start shrink-0 min-w-0 w-[222px] sm:w-[320px] rounded-2xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 transition-transform hover:scale-[1.02] active:scale-[0.99]"
             style={{ background: p.bg }}
           >
             <div className="flex-1 min-w-0">
@@ -537,7 +537,7 @@ export default function HomeClient() {
             </div>
             <Tilt3D max={9} className="flex-shrink-0">
               <div className="relative">
-                <div className="product-thumb-blend h-16 w-16 sm:h-32 sm:w-32 rounded-2xl sm:rounded-[28px] bg-[#F8F6FC] p-1 sm:p-2 shadow-xl ring-2 sm:ring-4 ring-white/40 overflow-hidden flex items-center justify-center">
+                <div className="product-thumb-blend h-16 w-16 sm:h-24 sm:w-24 rounded-2xl sm:rounded-[28px] bg-[#F8F6FC] p-1 sm:p-2 shadow-xl ring-2 sm:ring-4 ring-white/40 overflow-hidden flex items-center justify-center">
                   <Image src={p.img} alt={p.alt} width={128} height={128} loading="lazy" draggable={false} className="h-full w-full object-contain" />
                 </div>
                 <span className={`absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 sm:px-2 py-0.5 rounded-full text-micro sm:text-tiny font-black tracking-wide shadow-md ${p.dark ? "bg-[#150726] text-[#F8CB46]" : "bg-[#150726] text-white"}`}>

@@ -239,7 +239,7 @@ export function AiProjectKitsSection() {
                     {resolved.resolvedItems.map((item) => (
                       <div
                         key={item.product.id}
-                        className="product-thumb-blend relative h-9 w-9 rounded-full bg-[#F8F6FC] border border-[#DDD6EE] p-1 shadow-2xs shrink-0 overflow-hidden"
+                        className="product-thumb-blend relative h-11 w-11 rounded-full bg-[#F8F6FC] border border-[#DDD6EE] p-1 shadow-2xs shrink-0 overflow-hidden"
                         title={`${item.product.name} (${item.quantity}×)`}
                       >
                         {item.product.images?.[0] ? (

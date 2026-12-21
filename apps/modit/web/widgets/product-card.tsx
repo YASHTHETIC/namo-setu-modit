@@ -137,7 +137,7 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
                 sizes="(max-width: 640px) 46vw, (max-width: 1024px) 220px, 240px"
                 quality={85}
                 draggable={false}
-                className="object-contain p-2 animate-fade-in card3d-img"
+                className="object-contain p-1.5 animate-fade-in card3d-img"
               />
             ) : (
               <div className="product-image-placeholder h-full w-full rounded-xl">
