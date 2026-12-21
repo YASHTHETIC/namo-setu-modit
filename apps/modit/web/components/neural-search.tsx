@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import Image from "next/image";
-import { Search, X, ChevronRight, Sparkles, Truck, Package } from "lucide-react";
+import { Search, X, ChevronRight, Sparkles, Truck, Package, Clock, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { getSearchSuggestions, type SearchSuggestion } from "@/lib/search-suggestions";
 import { products } from "@/lib/product-data";
@@ -30,17 +30,48 @@ export function NeuralSearch({ className = "", placeholder = "Search materials, 
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLUListElement>(null);
 
+  // Recent searches (shared key with the classic search box) + trending.
+  const [recents, setRecents] = useState<string[]>([]);
+  useEffect(() => {
+    if (!focused) return;
+    try {
+      const raw = localStorage.getItem("modit-recent-searches");
+      setRecents(raw ? (JSON.parse(raw) as string[]).slice(0, 6) : []);
+    } catch {
+      setRecents([]);
+    }
+  }, [focused]);
+
+  const saveRecent = useCallback((term: string) => {
+    const t = term.trim();
+    if (!t) return;
+    try {
+      const prev: string[] = JSON.parse(localStorage.getItem("modit-recent-searches") || "[]");
+      const next = [t, ...prev.filter((s) => s.toLowerCase() !== t.toLowerCase())].slice(0, 6);
+      localStorage.setItem("modit-recent-searches", JSON.stringify(next));
+      setRecents(next);
+    } catch {
+      /* storage unavailable — search still works */
+    }
+  }, []);
+
+  const clearRecents = useCallback(() => {
+    try { localStorage.removeItem("modit-recent-searches"); } catch { /* noop */ }
+    setRecents([]);
+  }, []);
+
   const suggestions = useMemo(() => getSearchSuggestions(query, products, 8), [query]);
 
   const open = focused && suggestions.length > 0;
 
   const selectSuggestion = useCallback((s: SearchSuggestion) => {
+    saveRecent(s.query);
     setQuery("");
     setFocused(false);
     setHighlighted(-1);
     haptic("success");
     window.location.href = `/products?search=${encodeURIComponent(s.query)}`;
-  }, []);
+  }, [saveRecent]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -58,6 +89,7 @@ export function NeuralSearch({ className = "", placeholder = "Search materials, 
         if (highlighted >= 0) {
           selectSuggestion(suggestions[highlighted]);
         } else if (query.trim()) {
+          saveRecent(query.trim());
           window.location.href = `/products?search=${encodeURIComponent(query.trim())}`;
         }
       } else if (e.key === "Escape") {
@@ -65,7 +97,7 @@ export function NeuralSearch({ className = "", placeholder = "Search materials, 
         setHighlighted(-1);
       }
     },
-    [open, query, highlighted, suggestions, selectSuggestion],
+    [open, query, highlighted, suggestions, selectSuggestion, saveRecent],
   );
 
   const scrollToHighlighted = useCallback(() => {
@@ -90,6 +122,15 @@ export function NeuralSearch({ className = "", placeholder = "Search materials, 
     { label: "Lighting", slug: "lighting", icon: Package },
     { label: "Tiles", slug: "tiling", icon: Truck },
     { label: "Electrical", slug: "electrical", icon: Package },
+  ];
+
+  const TRENDING_SEARCHES = [
+    "Cement 50kg",
+    "Asian Paints Royale",
+    "LED downlight",
+    "Tile adhesive",
+    "Dr Fixit waterproofing",
+    "Wall putty",
   ];
 
   return (
@@ -190,25 +231,66 @@ export function NeuralSearch({ className = "", placeholder = "Search materials, 
         </ul>
       )}
 
-      {/* Category quick-chips (shown when empty/focused) */}
+      {/* Recents + trending + category quick-jump (shown when empty/focused) */}
       {!open && focused && query.trim() === "" && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          <span className="text-tiny font-black text-[#9B8CB5] uppercase tracking-wider">Neural quick-jump</span>
-          {CATEGORY_CHIPS.map(({ label, slug, icon: Icon }) => (
-            <button
-              key={slug}
-              type="button"
-              onClick={() => {
-                setQuery("");
-                setFocused(false);
-                haptic("tick");
-                window.location.href = `/products?category=${slug}`;
-              }}
-              className="px-3 py-1.5 rounded-full text-tiny font-bold border border-white/20 bg-white/80 text-[#2D1B69] hover:bg-[#7CB518] hover:text-white transition-all shadow-sm"
-            >
-              <Icon className="h-3 w-3 mr-1" /> {label}
-            </button>
-          ))}
+        <div className="mt-2 space-y-2">
+          {recents.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 text-tiny font-black text-[#9B8CB5] uppercase tracking-wider">
+                <Clock className="h-3 w-3" /> Recent
+              </span>
+              {recents.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => { saveRecent(r); haptic("tick"); window.location.href = `/products?search=${encodeURIComponent(r)}`; }}
+                  className="px-2.5 py-1 rounded-full text-tiny font-bold border border-[#2D1B69]/25 bg-white/90 text-[#2D1B69] hover:bg-[#2D1B69] hover:text-white transition-all shadow-sm"
+                >
+                  {r}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={clearRecents}
+                className="px-2 py-1 text-tiny font-bold text-[#9B8CB5] hover:text-[#E91E63] transition-colors"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 text-tiny font-black text-[#9B8CB5] uppercase tracking-wider">
+              <TrendingUp className="h-3 w-3 text-[#7CB518]" /> Trending
+            </span>
+            {TRENDING_SEARCHES.map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => { saveRecent(t); haptic("tick"); window.location.href = `/products?search=${encodeURIComponent(t)}`; }}
+                className="px-2.5 py-1 rounded-full text-tiny font-bold border border-[#7CB518]/40 bg-[#F0F9E8] text-[#2D1B69] hover:bg-[#7CB518] hover:text-white transition-all shadow-sm"
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-tiny font-black text-[#9B8CB5] uppercase tracking-wider">Neural quick-jump</span>
+            {CATEGORY_CHIPS.map(({ label, slug, icon: Icon }) => (
+              <button
+                key={slug}
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setFocused(false);
+                  haptic("tick");
+                  window.location.href = `/products?category=${slug}`;
+                }}
+                className="px-3 py-1.5 rounded-full text-tiny font-bold border border-white/20 bg-white/80 text-[#2D1B69] hover:bg-[#7CB518] hover:text-white transition-all shadow-sm"
+              >
+                <Icon className="h-3 w-3 mr-1" /> {label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>

@@ -4760,3 +4760,29 @@ html[data-app-installed="true"] .install-app-cta {
   .group\/card:hover .product-image-enhanced img { transform: none; }
   .product-image-ring { transition: none; }
 }
+
+/* AI scan sweep — holographic light pass over the room-visualizer stage
+   whenever shade/finish/coats/room changes (remount via React key). */
+.ai-scan-sweep {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 15;
+}
+.ai-scan-sweep::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, rgba(0, 188, 212, 0.30), rgba(124, 181, 24, 0.20), transparent);
+  transform: translateX(-130%) skewX(-12deg);
+  animation: aiScanSweep 1.15s var(--ease-out-expo) forwards;
+}
+@keyframes aiScanSweep {
+  to { transform: translateX(340%) skewX(-12deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-scan-sweep::after { animation: none; }
+}

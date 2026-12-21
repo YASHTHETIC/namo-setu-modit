@@ -57,6 +57,7 @@ export function AiProjectKitsSection() {
   const [selectedKit, setSelectedKit] = useState<ProjectKit | null>(null);
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
   const [kitQuantities, setKitQuantities] = useState<Record<string, number>>({});
+  const [kitScale, setKitScale] = useState(1);
   const [addedSuccess, setAddedSuccess] = useState(false);
 
   // Resolved list of kits according to search
@@ -83,8 +84,20 @@ export function AiProjectKitsSection() {
 
     setCheckedItems(initialChecked);
     setKitQuantities(initialQty);
+    setKitScale(1);
     setAddedSuccess(false);
     setSelectedKit(kit);
+  };
+
+  // Scale the whole recipe up/down for bigger/smaller sites (from kit defaults).
+  const applyKitScale = (factor: number) => {
+    if (!activeResolved) return;
+    const scaled: Record<string, number> = {};
+    activeResolved.resolvedItems.forEach((item) => {
+      scaled[item.product.id] = Math.max(1, Math.round(item.quantity * factor));
+    });
+    setKitQuantities(scaled);
+    setKitScale(factor);
   };
 
   // Compute live subtotal inside the customization modal
@@ -325,6 +338,31 @@ export function AiProjectKitsSection() {
               >
                 <X className="h-5 w-5" />
               </button>
+            </div>
+
+            {/* Project-size scaler — scales the whole recipe from kit defaults */}
+            <div className="mt-3 flex items-center gap-1.5 flex-wrap">
+              <span className="text-micro font-black text-[#6B5B83] uppercase tracking-wider mr-1">
+                Project size
+              </span>
+              {[0.5, 1, 2, 3].map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => applyKitScale(f)}
+                  aria-pressed={kitScale === f}
+                  className={`px-3 py-1.5 rounded-lg text-tiny font-black transition-all cursor-pointer ${
+                    kitScale === f
+                      ? "bg-[#2D1B69] text-white shadow-md scale-105"
+                      : "bg-[#F0ECF9] text-[#2D1B69] hover:bg-[#DDD6EE]"
+                  }`}
+                >
+                  ×{f}
+                </button>
+              ))}
+              <span className="text-tiny font-semibold text-[#9B8CB5]">
+                {kitScale === 1 ? "Standard kit coverage" : `Quantities scaled ×${kitScale} from kit defaults`}
+              </span>
             </div>
 
             {/* Checklist of Items */}

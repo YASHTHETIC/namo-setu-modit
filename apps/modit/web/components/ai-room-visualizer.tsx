@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Sun,
   Layers,
+  Calculator,
   ChevronRight,
   Maximize2,
   Share2,
@@ -99,6 +100,7 @@ export function AiRoomVisualizer({
   const [showOriginal, setShowOriginal] = useState(false);
   const [customImage, setCustomImage] = useState<string | null>(null);
   const [shadeQuery, setShadeQuery] = useState("");
+  const [wallAreaSqft, setWallAreaSqft] = useState(1000);
   const [isProcessing, setIsProcessing] = useState(false);
   const [addedSuccess, setAddedSuccess] = useState(false);
   const toast = useToast();
@@ -151,6 +153,37 @@ export function AiRoomVisualizer({
 
   // Compute realistic wall opacity and specular shine
   const wallOpacity = coats === 2 ? 0.88 : 0.65;
+
+  // Coverage estimator: ~140 sq.ft/L per coat (catalog spec). Greedy pack
+  // plan from this product's own variants so the estimate prices real packs.
+  const coverage = (() => {
+    const litresNeeded = Math.max(1, Math.ceil((Math.max(0, wallAreaSqft) * coats) / 140));
+    const packs = (product.variants ?? [])
+      .map((v: any) => {
+        const m = `${v.label ?? ""} ${v.unit ?? ""}`.match(/(\d+(?:\.\d+)?)\s*l\b/i);
+        return m ? { label: v.label, litres: parseFloat(m[1]), price: Number(v.price) || 0 } : null;
+      })
+      .filter((p: any): p is { label: string; litres: number; price: number } => !!p && p.litres > 0)
+      .sort((a, b) => b.litres - a.litres);
+    if (packs.length === 0) return { litresNeeded, plan: [] as string[], estPrice: 0 };
+    let remaining = litresNeeded;
+    const plan: string[] = [];
+    let estPrice = 0;
+    for (const pack of packs) {
+      const count = Math.floor(remaining / pack.litres);
+      if (count > 0) {
+        plan.push(`${count} × ${pack.label}`);
+        estPrice += count * pack.price;
+        remaining -= count * pack.litres;
+      }
+    }
+    if (remaining > 0) {
+      const smallest = packs[packs.length - 1];
+      plan.push(`1 × ${smallest.label}`);
+      estPrice += smallest.price;
+    }
+    return { litresNeeded, plan, estPrice };
+  })();
   const filteredShades = (product.shades ?? []).filter((sh) => {
     const q = shadeQuery.trim().toLowerCase();
     if (!q) return true;
@@ -210,6 +243,12 @@ export function AiRoomVisualizer({
           <div className="lg:col-span-8 p-4 sm:p-6 flex flex-col justify-between bg-radial from-[#1E0D36] to-[#0A0210] relative min-h-[340px] sm:min-h-[460px]">
             {/* Room Canvas Container */}
             <div className="relative w-full flex-1 rounded-2xl overflow-hidden border border-white/10 bg-black/40 shadow-2xl flex items-center justify-center select-none">
+              {/* AI scan sweep — replays whenever the look changes */}
+              <div
+                key={`${selectedShadeName}-${finish}-${coats}-${activeRoom.id}-${customImage ? "custom" : "scene"}`}
+                className="ai-scan-sweep"
+                aria-hidden="true"
+              />
               {/* Futuristic AI Stage HUD */}
               <div className="absolute top-3 left-3 z-20 flex items-center gap-2 pointer-events-none">
                 <span className="flex items-center gap-2 rounded-full bg-black/60 backdrop-blur-md px-3 py-1 text-tiny font-mono text-white/90 border border-white/15 shadow-sm">
@@ -481,6 +520,52 @@ export function AiRoomVisualizer({
                     </button>
                   </div>
                 </div>
+              </div>
+
+              {/* Coverage Estimator — litres + real pack plan for the wall area */}
+              <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-tiny font-black uppercase text-white/60 tracking-wider">
+                    <Calculator className="h-3.5 w-3.5 text-[#00BCD4]" /> Coverage Estimator
+                  </span>
+                  <span className="text-tiny font-black text-[#7CB518] tabular-nums">
+                    ≈ {coverage.litresNeeded} L · {coats} coat{coats > 1 ? "s" : ""}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    value={wallAreaSqft || ""}
+                    onChange={(e) => setWallAreaSqft(Math.max(0, Number(e.target.value) || 0))}
+                    placeholder="Wall area sq.ft"
+                    aria-label="Wall area in square feet"
+                    className="w-full h-9 rounded-xl bg-black/40 border border-white/15 px-3 text-caption font-semibold text-white placeholder:text-white/40 focus:outline-none focus:border-[#7CB518] focus:ring-2 focus:ring-[#7CB518]/20 transition-all"
+                  />
+                  {[500, 1000, 2000, 5000].map((a) => (
+                    <button
+                      key={a}
+                      type="button"
+                      onClick={() => setWallAreaSqft(a)}
+                      className={`px-2 py-1 rounded-lg text-tiny font-bold flex-shrink-0 transition-all cursor-pointer ${
+                        wallAreaSqft === a ? "bg-[#00BCD4] text-black" : "bg-white/10 text-white/60 hover:bg-white/20 hover:text-white"
+                      }`}
+                    >
+                      {a >= 1000 ? `${a / 1000}k` : a}
+                    </button>
+                  ))}
+                </div>
+                {coverage.plan.length > 0 ? (
+                  <p className="text-tiny font-semibold text-white/70 leading-relaxed">
+                    Suggested: <span className="text-white font-bold">{coverage.plan.join(" + ")}</span>
+                    {coverage.estPrice > 0 && (
+                      <> · est. <span className="text-[#F8CB46] font-black">₹{Math.round(coverage.estPrice).toLocaleString("en-IN")}</span></>
+                    )}
+                  </p>
+                ) : (
+                  <p className="text-tiny text-white/50">At ~140 sq.ft per litre per coat.</p>
+                )}
               </div>
 
               {/* Shade Fan-Deck Grid */}
