@@ -55,7 +55,7 @@ export function BottomNav() {
               }`}
             >
               {isActive && (
-                <span className="absolute -top-[9px] left-1/2 -translate-x-1/2 w-8 h-[2.5px] bg-gradient-to-r from-[#7CB518] to-[#00BCD4] rounded-full shadow-[0_0_12px_#7CB518] animate-pulse" />
+                <span className="absolute -top-[9px] left-1/2 -translate-x-1/2 w-8 h-[2.5px] bg-gradient-to-r from-[#7CB518] to-[#00BCD4] rounded-full shadow-[0_0_12px_#7CB518]" />
               )}
               <div className={`relative transition-transform duration-200 ${isActive ? "scale-110 drop-shadow-[0_0_10px_rgba(124,181,24,0.7)] text-[#7CB518]" : "group-hover:scale-105"}`}>
                 <item.icon className="h-5 w-5" fill={highlighted ? "currentColor" : "none"} strokeWidth={highlighted ? 0 : 2.2} />

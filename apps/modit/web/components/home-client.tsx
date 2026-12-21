@@ -325,26 +325,6 @@ export default function HomeClient() {
         </div>
       </div>
 
-      {/* ═══ FREE DELIVERY PROMO STRIP — 2028 Cyber Gradient ═══ */}
-      <div className="relative overflow-hidden" style={{ background: "linear-gradient(95deg, #AD1457 0%, #E91E63 45%, #8A1250 100%)" }}>
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.25),transparent_70%)]" />
-        <div className="max-w-[1600px] lg:w-[84vw] mx-auto relative z-10 flex items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-2.5 sm:py-3">
-          <span className="h-8 w-8 sm:h-9 sm:w-9 flex-shrink-0 rounded-full bg-white flex items-center justify-center shadow-lg shadow-black/20">
-            <Truck className="h-4 w-4 sm:h-5 sm:w-5 text-[#E91E63]" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-white font-black leading-none whitespace-nowrap tracking-tight text-body-lg sm:text-title-md flex items-center gap-2">
-              FREE SITE DELIVERY
-            </p>
-            <p className="text-tiny sm:text-body-sm font-semibold text-white/90 mt-1 leading-tight">On all orders ₹5,000+ across all categories</p>
-          </div>
-          <span className="hidden sm:block h-7 w-px bg-white/25 flex-shrink-0" />
-          <p className="hidden sm:block text-tiny text-white/80 leading-tight flex-shrink-0 font-medium">Fast · Tracked · Doorstep</p>
-          <span className="flex-shrink-0 rounded-full bg-white px-3 py-1 text-tiny font-black text-[#E91E63] shadow-md shadow-black/15">AUTO-APPLIED</span>
-        </div>
-      </div>
-
-
       {/* ═══ TRUST & HERO ═══ */}
       <div className="page-gutter mx-auto w-full max-w-[1600px] lg:w-[84vw] px-4 sm:px-6">
       <ActiveOrderBanner />

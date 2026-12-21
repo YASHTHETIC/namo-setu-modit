@@ -89,7 +89,7 @@ export function SupportChat() {
             <div className="flex-1 min-w-0">
               <p className="text-body-sm font-extrabold flex items-center gap-1.5">
                 <span>MODIT AI Concierge</span>
-                <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518] animate-pulse"></span>
+                <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518] shadow-[0_0_6px_#7CB518]"></span>
               </p>
               <p className="text-micro text-white/70 truncate">Instant resolution · 24/7 Agent handoff</p>
             </div>
