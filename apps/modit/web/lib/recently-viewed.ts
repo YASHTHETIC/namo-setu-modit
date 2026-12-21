@@ -17,7 +17,10 @@ export const useRecentlyViewed = create<RecentlyViewedState>()(
 
       addProduct: (product) => {
         set((state) => {
-          const filtered = state.items.filter((i) => i.product.id !== product.id);
+          // Same product can arrive via static slug id AND API UUID — dedupe
+          // by SKU (stable across sources), falling back to id.
+          const keyOf = (p: Product) => p.sku || p.id;
+          const filtered = state.items.filter((i) => keyOf(i.product) !== keyOf(product));
           return {
             items: [{ product, viewedAt: Date.now() }, ...filtered].slice(0, 20),
           };

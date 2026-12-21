@@ -14,7 +14,16 @@ export function RecentlyViewed() {
 
   if (!mounted) return null;
 
-  const items = allItems.slice(0, 6);
+  // Dedupe by SKU (same product may be stored twice via static + API ids).
+  const seen = new Set<string>();
+  const items = allItems
+    .filter(({ product }) => {
+      const k = product.sku || product.id;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .slice(0, 6);
   if (items.length === 0) return null;
 
   return (

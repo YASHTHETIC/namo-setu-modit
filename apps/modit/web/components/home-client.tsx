@@ -15,6 +15,7 @@ import { useCartStore } from "@/lib/cart-store";
 import { useAuthReady } from "@/lib/use-auth";
 import { ModitLogo } from "@/components/modit-logo";
 import { RecentlyViewed } from "@/components/recently-viewed";
+import { useRecentlyViewed } from "@/lib/recently-viewed";
 import { FlashDeals } from "@/components/flash-deals";
 import { usePincode } from "@/lib/pincode-context";
 import { formatINR, onlyDigits, productLink } from "@/lib/utils";
@@ -192,29 +193,58 @@ export default function HomeClient() {
     setHighlightIdx(-1);
   };
 
-  const cementProducts = useMemo(() => products.filter((p) => p.categorySlug === "cement"), [products]);
-  const paintingProducts = useMemo(() => products.filter((p) => p.categorySlug === "painting"), [products]);
-  const lightingProducts = useMemo(() => products.filter((p) => p.categorySlug === "lighting"), [products]);
-  const tilingProducts = useMemo(() => products.filter((p) => p.categorySlug === "tiling"), [products]);
-  const discountedProducts = useMemo(
-    () => products.filter((p) => p.mrp > p.price).sort((a, b) => b.discount - a.discount).slice(0, 10),
-    [products]
-  );
-  const popularProducts = useMemo(
-    () => products.filter((p) => p.inStock).sort((a, b) => (b.rating * b.reviewCount) - (a.rating * a.reviewCount)).slice(0, 10),
-    [products]
-  );
-  // Blinkit Home pattern: a rail per category. Curated rails above cover
-  // cement/lighting/tiling/painting — auto-fill the next three biggest.
-  const autoRails = useMemo(() => {
-    const covered = new Set(["cement", "lighting", "tiling", "painting"]);
-    return allCategories
-      .filter((c) => !covered.has(c.slug))
-      .map((c) => ({ cat: c, items: products.filter((p) => p.categorySlug === c.slug) }))
-      .filter((r) => r.items.length >= 4)
-      .sort((a, b) => b.items.length - a.items.length)
-      .slice(0, 3);
-  }, [products]);
+  // Home rails with cross-rail dedupe: no product appears twice on the page.
+  // Render order ownership: Recently Viewed → Flash Deals (top-10 discount>=20)
+  // → Deals of the Day → Popular → category rails → auto rails. Deduped by SKU
+  // (ids differ between static/API sources for the same product).
+  const { cementProducts, paintingProducts, lightingProducts, tilingProducts, discountedProducts, popularProducts, autoRails } =
+    useMemo(() => {
+      const seen = new Set<string>();
+      const keyOf = (p: Product) => p.sku || p.id;
+      useRecentlyViewed.getState().items.forEach((i) => seen.add(keyOf(i.product as Product)));
+      products
+        .filter((p) => p.discount >= 20 && p.inStock)
+        .sort((a, b) => b.discount - a.discount)
+        .slice(0, 10)
+        .forEach((p) => seen.add(keyOf(p)));
+
+      const take = (list: Product[], n?: number): Product[] => {
+        const picked: Product[] = [];
+        for (const p of list) {
+          const k = keyOf(p);
+          if (seen.has(k)) continue;
+          seen.add(k);
+          picked.push(p);
+          if (n && picked.length >= n) break;
+        }
+        return picked;
+      };
+
+      const discountedProducts = take(
+        products.filter((p) => p.mrp > p.price).sort((a, b) => b.discount - a.discount),
+        10
+      );
+      const popularProducts = take(
+        products.filter((p) => p.inStock).sort((a, b) => b.rating * b.reviewCount - a.rating * a.reviewCount),
+        10
+      );
+      const cementProducts = take(products.filter((p) => p.categorySlug === "cement"));
+      const lightingProducts = take(products.filter((p) => p.categorySlug === "lighting"));
+      const tilingProducts = take(products.filter((p) => p.categorySlug === "tiling"));
+      const paintingProducts = take(products.filter((p) => p.categorySlug === "painting"));
+
+      // Blinkit Home pattern: a rail per category. Curated rails above cover
+      // cement/lighting/tiling/painting — auto-fill the next three biggest.
+      const covered = new Set(["cement", "lighting", "tiling", "painting"]);
+      const autoRails = allCategories
+        .filter((c) => !covered.has(c.slug))
+        .map((c) => ({ cat: c, items: take(products.filter((p) => p.categorySlug === c.slug)) }))
+        .filter((r) => r.items.length >= 4)
+        .sort((a, b) => b.items.length - a.items.length)
+        .slice(0, 3);
+
+      return { cementProducts, paintingProducts, lightingProducts, tilingProducts, discountedProducts, popularProducts, autoRails };
+    }, [products]);
 
   // Only show categories that actually have products in the live catalog.
   // While the catalog is still loading, fall back to the full static list.
