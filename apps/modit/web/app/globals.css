@@ -1908,6 +1908,10 @@ button { touch-action: manipulation; }
 body {
   background-color: var(--ambient-bg, #0E0A16);
   transition: background-color 900ms var(--ease-out-expo);
+  /* Device safety: decorative absolute/3D layers must never widen the page
+     (horizontal glitch-scroll) on any phone/tablet/desktop width. `clip`
+     (not hidden) keeps position: sticky working. */
+  overflow-x: clip;
 }
 @media (prefers-reduced-motion: reduce) {
   body { transition: none; }
@@ -4779,4 +4783,10 @@ html[data-app-installed="true"] .install-app-cta {
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-scan-sweep::after { animation: none; }
+}
+
+/* Premium display typography: Space Grotesk for headings, Inter for UI/body.
+   Logo is an image and stays untouched. */
+h1, h2, h3 {
+  font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
 }

@@ -7,9 +7,10 @@ import { usePwaInstall, useIsStandalone, useIsAppInstalled, markAppInstalled } f
 import { openAppSheet } from "@/components/app-install-sheet";
 
 /**
- * Desktop App Download Showcase Banner.
- * Visible on desktop site browsers when not running in-app.
- * Hidden automatically when running inside the installed app or after app is installed.
+ * App download showcase for phone/tablet browsers.
+ * Desktop (>=lg) never sees it — desktop users get the compact install
+ * flow only inside the mobile experience. Hidden automatically when
+ * running inside the installed app or after app is installed.
  */
 export function AppDownloadSection() {
   const isApp = useIsStandalone();
@@ -42,7 +43,7 @@ export function AppDownloadSection() {
   };
 
   return (
-    <section aria-label="Download MODIT App" className="w-full hidden sm:block hide-in-app install-app-cta" data-hide-in-app="true">
+    <section aria-label="Download MODIT App" className="w-full lg:hidden hide-in-app install-app-cta" data-hide-in-app="true">
       <div className="page-gutter mx-auto w-full max-w-[1600px] lg:w-[84vw] px-4 sm:px-6 py-6 sm:py-8">
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#150726] via-[#1e1245] to-[#0b0318] p-5 sm:p-10 border border-white/15 shadow-2xl shadow-purple-950/40">
           {/* Subtle background glow */}

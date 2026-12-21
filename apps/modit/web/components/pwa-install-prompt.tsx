@@ -63,7 +63,7 @@ export function PwaInstallPrompt() {
   if (currentPath.startsWith("/admin") || currentPath.startsWith("/supplier")) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-sheet max-w-[360px] hidden sm:block hide-in-app install-app-cta" data-hide-in-app="true">
+    <div className="fixed left-4 right-4 bottom-[calc(var(--chrome-bar)+12px)] sm:left-auto sm:right-6 sm:bottom-[calc(var(--chrome-bar)+12px)] z-sheet sm:w-[360px] max-w-[calc(100vw-2rem)] lg:hidden hide-in-app install-app-cta" data-hide-in-app="true">
       <div className="bg-[#150726] rounded-2xl border border-white/15 p-4 shadow-2xl shadow-purple-950/60 relative animate-slide-in-up">
         <button
           onClick={handleDismiss}
