@@ -4,7 +4,6 @@ import Script from "next/script";
 
 import { Providers } from "@/components/providers";
 import { ModitShell } from "@/components/modit-shell";
-import { SupportChat } from "@/components/support-chat";
 import { AppInstallSheetHost } from "@/components/app-install-sheet";
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt";
 import { PhoneVerificationModal } from "@/components/phone-verification-modal";
@@ -276,7 +275,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Providers>
           <PincodeProvider>
             <ModitShell>{children}</ModitShell>
-            <SupportChat />
             <AppInstallSheetHost />
             <PwaInstallPrompt />
             <PhoneVerificationModal />

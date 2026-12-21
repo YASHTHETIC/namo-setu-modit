@@ -4790,3 +4790,9 @@ html[data-app-installed="true"] .install-app-cta {
 h1, h2, h3 {
   font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
 }
+
+/* Global stability: reserve the scrollbar gutter so routes that gain/lose
+   a scrollbar never shift the layout horizontally (visible jump glitch). */
+html {
+  scrollbar-gutter: stable;
+}
