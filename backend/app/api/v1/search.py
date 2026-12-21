@@ -75,7 +75,7 @@ async def autocomplete(
     )
 
 
-@router.post("/reindex", dependencies=[Depends(require_permission(PermissionName.CONFIG_READ))])
+@router.post("/reindex", dependencies=[Depends(require_permission(PermissionName.CONFIG_WRITE))])
 async def reindex(
     product_code: str | None = Query(None, description="Reindex only a specific product"),
     db: AsyncSession = Depends(get_db),

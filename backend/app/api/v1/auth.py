@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,6 +38,7 @@ from backend.app.schemas.auth import (
     TokenResponse,
 )
 from backend.app.services.otp_service import normalize_phone, request_login_otp, verify_login_otp
+from backend.app.api.v1.auth_extended import verify_user_mfa_code
 from backend.app.schemas.user import UserRead
 from backend.app.services.audit_service import create_audit_log
 from backend.app.models.enums import ProductCode
@@ -96,6 +97,11 @@ async def _claim_first_staff(session: AsyncSession, user: User) -> bool:
     Self-disabling: after the first claim every later call fails closed."""
     if await _any_staff_exists(session):
         return False
+    bind = getattr(session, "bind", None)
+    if getattr(getattr(bind, "dialect", None), "name", None) == "postgresql":
+        await session.execute(text("SELECT pg_advisory_xact_lock(948271625)"))
+        if await _any_staff_exists(session):
+            return False
     role = await _ensure_default_role(session, RoleName.SUPER_ADMIN.value)
     if all(getattr(r, "name", None) != role.name for r in (user.roles or [])):
         user.roles.append(role)
@@ -200,7 +206,11 @@ async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)) -> To
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is deactivated")
-
+    if getattr(user, "mfa_enabled", False):
+        if not payload.mfa_code:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="2FA code required", headers={"X-MFA-Required": "true"})
+        if not verify_user_mfa_code(user, payload.mfa_code):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid 2FA code")
     await _ensure_bootstrap_admin(db, user)
     session_id = uuid4().hex
     claims = {"roles": [role.name for role in user.roles], "sid": session_id}
@@ -287,6 +297,11 @@ async def otp_verify(
     else:
         if not user.is_active:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is deactivated")
+        if getattr(user, "mfa_enabled", False):
+            if not payload.mfa_code:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="2FA code required", headers={"X-MFA-Required": "true"})
+            if not verify_user_mfa_code(user, payload.mfa_code):
+                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid 2FA code")
         await _ensure_bootstrap_admin(db, user)
         await db.commit()
 

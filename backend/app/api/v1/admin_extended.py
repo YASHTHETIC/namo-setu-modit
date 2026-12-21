@@ -302,13 +302,14 @@ async def update_user_status_endpoint(
 # Server-managed coupons (validation truth for checkout)
 # =====================================================
 
-COUPON_ADMIN = Depends(require_permission(PermissionName.CONFIG_READ))
+COUPON_READ = Depends(require_permission(PermissionName.CONFIG_READ))
+COUPON_ADMIN = Depends(require_permission(PermissionName.CONFIG_WRITE))
 
 
 @router.get(
     "/admin/coupons",
     response_model=list[PlatformCouponRead],
-    dependencies=[COUPON_ADMIN],
+    dependencies=[COUPON_READ],
 )
 async def list_coupons_endpoint(db: AsyncSession = Depends(get_db)) -> list[PlatformCoupon]:
     result = await db.execute(

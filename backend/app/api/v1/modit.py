@@ -5,7 +5,7 @@ import pathlib
 from datetime import date, datetime, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -61,6 +61,7 @@ from backend.app.schemas.modit import (
     BOQItemCreate,
     BOQItemRead,
     BOQRead,
+    BrandCreate,
     BrandRead,
     BusinessAccountRead,
     BusinessRegistrationRequest,
@@ -70,6 +71,7 @@ from backend.app.schemas.modit import (
     CartMergeRequest,
     CartQuantityUpdate,
     CartRead,
+    CategoryCreate,
     CategoryRead,
     CategoryUpdate,
     CheckoutRequest,
@@ -149,6 +151,7 @@ from backend.app.schemas.modit import (
     SupportMessageRead,
     SupplierCreate,
     SupplierRead,
+    UnitCreate,
     UnitRead,
     VendorCreate,
     VendorRead,
@@ -189,7 +192,8 @@ from backend.app.services.checkout import (
 )
 
 router = APIRouter(prefix="/modit", tags=["modit"])
-admin_dependency = Depends(require_permission(PermissionName.CONFIG_READ))
+admin_read_dependency = Depends(require_permission(PermissionName.CONFIG_READ))
+admin_dependency = Depends(require_permission(PermissionName.CONFIG_WRITE))
 
 
 def _pages(total: int, page_size: int) -> int:
@@ -308,7 +312,7 @@ async def delete_product(product_id: str, db: AsyncSession = Depends(get_db), us
 async def add_product_image(product_id: str, payload: ProductImageCreate, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> ProductImageRead:
     """Add product image."""
     await get_product_or_404(db, product_id)
-    image = ProductImage(product_id=product_id, **payload.model_dump())
+    image = ProductImage(product_id=product_id, **payload.model_dump(exclude={"product_id"}))
     db.add(image)
     await db.commit()
     await db.refresh(image)
@@ -338,9 +342,9 @@ async def list_categories(db: AsyncSession = Depends(get_db)) -> list[dict]:
 
 
 @router.post("/categories", response_model=CategoryRead, status_code=status.HTTP_201_CREATED, dependencies=[admin_dependency])
-async def create_category(payload: dict, db: AsyncSession = Depends(get_db)) -> Category:
+async def create_category(payload: CategoryCreate, db: AsyncSession = Depends(get_db)) -> Category:
     """Create a category."""
-    category = Category(**payload)
+    category = Category(**payload.model_dump())
     db.add(category)
     await db.commit()
     await db.refresh(category)
@@ -406,9 +410,9 @@ async def list_brands(db: AsyncSession = Depends(get_db)) -> list[Brand]:
 
 
 @router.post("/brands", response_model=BrandRead, status_code=status.HTTP_201_CREATED, dependencies=[admin_dependency])
-async def create_brand(payload: dict, db: AsyncSession = Depends(get_db)) -> Brand:
+async def create_brand(payload: BrandCreate, db: AsyncSession = Depends(get_db)) -> Brand:
     """Create a brand."""
-    brand = Brand(**payload)
+    brand = Brand(**payload.model_dump())
     db.add(brand)
     await db.commit()
     await db.refresh(brand)
@@ -424,9 +428,9 @@ async def list_units(db: AsyncSession = Depends(get_db)) -> list[Unit]:
 
 
 @router.post("/units", response_model=UnitRead, status_code=status.HTTP_201_CREATED, dependencies=[admin_dependency])
-async def create_unit(payload: dict, db: AsyncSession = Depends(get_db)) -> Unit:
+async def create_unit(payload: UnitCreate, db: AsyncSession = Depends(get_db)) -> Unit:
     """Create a unit."""
-    unit = Unit(**payload)
+    unit = Unit(**payload.model_dump())
     db.add(unit)
     await db.commit()
     await db.refresh(unit)
@@ -444,7 +448,7 @@ async def list_suppliers(db: AsyncSession = Depends(get_db), user: User = Depend
     return result.scalars().all()
 
 
-@router.post("/suppliers", response_model=SupplierRead, status_code=status.HTTP_201_CREATED)
+@router.post("/suppliers", response_model=SupplierRead, status_code=status.HTTP_201_CREATED, dependencies=[admin_dependency])
 async def create_supplier(payload: SupplierCreate, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> Supplier:
     """Create a supplier."""
     supplier = Supplier(**payload.model_dump())
@@ -466,7 +470,7 @@ async def list_supplier_vendors(supplier_id: str, db: AsyncSession = Depends(get
 @router.post("/suppliers/{supplier_id}/vendors", response_model=VendorRead, status_code=status.HTTP_201_CREATED, dependencies=[admin_dependency])
 async def create_vendor(supplier_id: str, payload: VendorCreate, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> Vendor:
     """Create a vendor."""
-    vendor = Vendor(supplier_id=supplier_id, **payload.model_dump())
+    vendor = Vendor(supplier_id=supplier_id, **payload.model_dump(exclude={"supplier_id"}))
     db.add(vendor)
     await db.commit()
     await db.refresh(vendor)
@@ -527,6 +531,27 @@ async def list_rfqs(organization_id: str | None = None, db: AsyncSession = Depen
     return [RFQRead.model_validate(item) for item in result.scalars().all()]
 
 
+async def _resolve_product_id(db: AsyncSession, ident: str) -> str:
+    product = await db.get(Product, ident)
+    if product is None and hasattr(db, "execute"):
+        product = (
+            (
+                await db.execute(
+                    select(Product).where(
+                        or_(Product.slug == ident, Product.sku == ident),
+                        Product.is_active.is_(True),
+                        Product.deleted_at.is_(None),
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+    if product is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Unknown product: {ident}")
+    return str(product.id)
+
+
 @router.post("/rfq", response_model=RFQDetailRead, status_code=status.HTTP_201_CREATED)
 async def create_rfq_endpoint(
     payload: RFQCreateRequest, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
@@ -543,10 +568,9 @@ async def create_rfq_endpoint(
         org_id = (await get_or_create_personal_org(db, user)).id
     items: list[dict] = []
     for line in payload.items:
-        if await db.get(Product, line.product_id) is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Unknown product: {line.product_id}")
+        resolved_pid = await _resolve_product_id(db, line.product_id)
         items.append({
-            "product_id": line.product_id,
+            "product_id": resolved_pid,
             "requested_quantity": float(line.requested_quantity),
             "unit_price_hint": line.unit_price_hint,
             "notes": line.notes,
@@ -573,12 +597,11 @@ async def add_rfq_items(
     if not payload:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Add at least one line.")
     for line in payload:
-        if await db.get(Product, line.product_id) is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Unknown product: {line.product_id}")
+        resolved_pid = await _resolve_product_id(db, line.product_id)
         item = RFQItem(
             id=str(uuid4()),
             rfq_id=rfq.id,
-            product_id=line.product_id,
+            product_id=resolved_pid,
             requested_quantity=float(line.requested_quantity),
             unit_price_hint=line.unit_price_hint,
             notes=line.notes,
@@ -600,7 +623,15 @@ async def award_rfq(
     and a purchase order is created from the winning totals."""
     from backend.app.services.modit import make_modit_reference
 
-    rfq = await db.get(RFQ, rfq_id)
+    rfq = None
+    if hasattr(db, "execute"):
+        res = await db.execute(select(RFQ).where(RFQ.id == rfq_id).with_for_update())
+        for cand in res.scalars().all():
+            if str(getattr(cand, "id", "")) == str(rfq_id):
+                rfq = cand
+                break
+    if rfq is None:
+        rfq = await db.get(RFQ, rfq_id)
     if rfq is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="RFQ not found")
     if rfq.requested_by_user_id != user.id and not is_staff(user):
@@ -610,6 +641,14 @@ async def award_rfq(
     quotation = await db.get(Quotation, payload.quotation_id)
     if quotation is None or str(quotation.rfq_id) != str(rfq.id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Quotation not found on this RFQ.")
+    if str(getattr(quotation, "status", "") or "").lower() == QuotationStatus.REJECTED.value:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Rejected quotations cannot be awarded.")
+    now = datetime.now(timezone.utc)
+    if getattr(quotation, "valid_until", None) is not None and quotation.valid_until < now.date():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"This quotation expired on {quotation.valid_until.isoformat()} — request an updated quote.",
+        )
     quotes = (await db.execute(select(Quotation).where(Quotation.rfq_id == rfq.id))).scalars().all()
     for quote in quotes:
         quote.status = (
@@ -618,7 +657,6 @@ async def award_rfq(
             else QuotationStatus.REJECTED.value
         )
     rfq.status = RFQStatus.AWARDED.value
-    now = datetime.now(timezone.utc)
     po = PurchaseOrder(
         id=str(uuid4()),
         organization_id=rfq.organization_id,
@@ -637,6 +675,35 @@ async def award_rfq(
         .scalars()
         .all()
     )
+    grand_total = float(quotation.grand_total or 0.0)
+    credit_deducted = False
+    credit_org_id: str | None = None
+    if grand_total > 0:
+        acct = (
+            (
+                await db.execute(
+                    select(CreditAccount)
+                    .where(
+                        CreditAccount.organization_id == rfq.organization_id,
+                        CreditAccount.is_active.is_(True),
+                    )
+                    .with_for_update()
+                    .limit(1)
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if acct is not None:
+            if float(acct.available_credit) < grand_total:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Insufficient business credit to award this quotation.",
+                )
+            acct.available_credit = float(acct.available_credit) - grand_total
+            credit_deducted = True
+            credit_org_id = str(acct.organization_id)
+
     order = Order(
         id=str(uuid4()),
         organization_id=rfq.organization_id,
@@ -651,8 +718,11 @@ async def award_rfq(
                 "discount_total": 0.0,
                 "shipping_total": 0.0,
                 "gst_total": float(quotation.gst_total or 0.0),
-                "grand_total": float(quotation.grand_total or 0.0),
-                "payment_method": "credit",
+                "grand_total": grand_total,
+                "payment_method": "credit" if credit_deducted else "po_invoice",
+                "credit_deducted": credit_deducted,
+                "credit_org_id": credit_org_id,
+                "inventory_reserved": False,
             }
         ),
     )
@@ -750,6 +820,10 @@ async def create_quotation(payload: QuotationCreate, db: AsyncSession = Depends(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="RFQ not found")
     if rfq.requested_by_user_id != user.id and not is_staff(user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the RFQ owner can add quotations.")
+    if (rfq.status or "") not in (RFQStatus.OPEN.value, RFQStatus.SENT.value, RFQStatus.QUOTED.value):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"RFQ is {rfq.status} — closed for quoting.")
+    if getattr(payload, "valid_until", None) is not None and payload.valid_until < datetime.now(timezone.utc).date():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Quotation valid_until cannot be in the past.")
     from backend.app.services.modit import make_modit_reference
 
     data = payload.model_dump()
@@ -946,7 +1020,11 @@ async def available_coupons(db: AsyncSession = Depends(get_db)) -> list[dict]:
                     "min_order": float(c.min_order or 0),
                     "valid_till": c.valid_till.isoformat() if c.valid_till else None,
                     "category": c.category,
-                    "usage_left": c.usage_limit,
+                    "usage_left": (
+                        max(0, int(c.usage_limit) - int(c.used_count or 0))
+                        if c.usage_limit is not None
+                        else None
+                    ),
                 }
             )
     else:
@@ -999,10 +1077,16 @@ async def create_order(payload: OrderCreate, db: AsyncSession = Depends(get_db),
 
 
 @router.get("/orders/{order_id}", response_model=OrderDetailRead)
-async def get_order(order_id: str, db: AsyncSession = Depends(get_db)) -> OrderDetailRead:
-    """Get order details (shareable by unguessable UUID, e.g. family tracking)."""
+async def get_order(
+    order_id: str,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> OrderDetailRead:
+    """Get order details (org member or staff)."""
     order = await db.get(Order, order_id)
     if order is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+    if not is_staff(user) and order.organization_id not in await _own_org_ids(db, user):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
     await db.refresh(order, ["items"])
     delivery_id: str | None = None
@@ -1104,7 +1188,11 @@ async def _refund_credit_and_void_invoices(session: AsyncSession, order: Order) 
         totals = json.loads(order.totals_json or "{}")
     except (TypeError, ValueError):
         totals = {}
-    if isinstance(totals, dict) and str(totals.get("payment_method") or "").lower() == "credit":
+    if (
+        isinstance(totals, dict)
+        and str(totals.get("payment_method") or "").lower() == "credit"
+        and totals.get("credit_deducted", True)
+    ):
         credit_org_id = str(totals.get("credit_org_id") or order.organization_id or "")
         refund_amount = float(totals.get("grand_total") or 0.0)
         if credit_org_id and refund_amount > 0:
@@ -1207,7 +1295,15 @@ async def update_order_status(
 ) -> OrderRead:
     """Advance an order through fulfillment. Staff: any order. Customers:
     cancel their own org's orders only."""
-    order = await db.get(Order, order_id)
+    order = None
+    if hasattr(db, "execute"):
+        res = await db.execute(select(Order).where(Order.id == order_id).with_for_update())
+        for cand in res.scalars().all():
+            if str(getattr(cand, "id", "")) == str(order_id):
+                order = cand
+                break
+    if order is None:
+        order = await db.get(Order, order_id)
     if order is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
     if payload.status not in ORDER_STATUS_VALUES:
@@ -1230,8 +1326,20 @@ async def update_order_status(
                 detail="Too late to cancel online — contact support@modit.in for help with this order.",
             )
     if payload.status == "cancelled" and order.status != "cancelled":
-        await _restore_inventory_for_order(db, order.id)
         await _refund_credit_and_void_invoices(db, order)
+        cancel_meta = _parse_order_meta(order.totals_json)
+        if cancel_meta.get("inventory_reserved", True):
+            await _restore_inventory_for_order(db, order.id)
+        pay_rows = (
+            (await db.execute(select(ModitPayment).where(ModitPayment.order_id == order.id)))
+            .scalars()
+            .all()
+        )
+        for pay_row in pay_rows:
+            if pay_row.payment_status == "captured":
+                pay_row.payment_status = "refund_pending"
+            elif pay_row.payment_status == "pending":
+                pay_row.payment_status = "failed"
     if order.purchase_order_id and payload.status in ("dispatched", "in_transit", "delivered"):
         deliveries = (
             (await db.execute(select(Delivery).where(Delivery.purchase_order_id == order.purchase_order_id)))
@@ -1245,6 +1353,69 @@ async def update_order_status(
     before_status = order.status
     order.status = payload.status
     await create_audit_log(db, product_code=ProductCode.MODIT, actor_user_id=user.id, action="modit.order.status", entity_type="order", entity_id=order.order_number or order.id, before={"status": before_status}, after={"status": payload.status})
+    await db.commit()
+    await db.refresh(order)
+    return OrderRead.model_validate(order)
+
+
+@router.post("/orders/{order_id}/switch-to-cod", response_model=OrderRead)
+async def switch_order_to_cod(
+    order_id: str,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> OrderRead:
+    """Switch an unpaid online/razorpay placed order to Cash on Delivery."""
+    order = None
+    if hasattr(db, "execute"):
+        res = await db.execute(select(Order).where(Order.id == order_id).with_for_update())
+        for cand in res.scalars().all():
+            if str(getattr(cand, "id", "")) == str(order_id):
+                order = cand
+                break
+    if order is None:
+        order = await db.get(Order, order_id)
+    if order is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+    if not is_staff(user) and order.organization_id not in await _own_org_ids(db, user):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+    if order.status not in ("placed", "confirmed"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot switch order in {order.status} status to COD.",
+        )
+
+    pay_rows = (
+        (await db.execute(select(ModitPayment).where(ModitPayment.order_id == order.id)))
+        .scalars()
+        .all()
+    )
+    if any(p.payment_status == "captured" for p in pay_rows):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Payment has already been captured for this order.",
+        )
+
+    meta = _parse_order_meta(order.totals_json)
+    before_method = str(meta.get("payment_method") or "")
+    if before_method == "credit":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Net-30 credit orders cannot be switched to COD.",
+        )
+    meta["payment_method"] = "cod"
+    order.totals_json = json.dumps(meta)
+    for p in pay_rows:
+        p.payment_status = "pending"
+    await create_audit_log(
+        db,
+        product_code=ProductCode.MODIT,
+        actor_user_id=user.id,
+        action="modit.order.switch_to_cod",
+        entity_type="order",
+        entity_id=order.order_number or order.id,
+        before={"payment_method": before_method},
+        after={"payment_method": "cod"},
+    )
     await db.commit()
     await db.refresh(order)
     return OrderRead.model_validate(order)
@@ -1639,6 +1810,29 @@ async def create_return(payload: ReturnCreate, db: AsyncSession = Depends(get_db
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You can only request returns for your own orders",
             )
+    linked_order = (
+        await db.execute(select(Order.status).where(Order.purchase_order_id == po.id).limit(1))
+    ).scalar_one_or_none()
+    if str(po.status).lower() == "cancelled" or str(linked_order or "").lower() == "cancelled":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cancelled orders cannot be returned",
+        )
+    active_return = (
+        await db.execute(
+            select(Return.id)
+            .where(
+                Return.purchase_order_id == po.id,
+                Return.status.in_(("requested", "approved")),
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if active_return is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="An active return request already exists for this order",
+        )
 
     ret = Return(
         purchase_order_id=payload.purchase_order_id,
@@ -1693,6 +1887,11 @@ async def update_return_status(
     ret = await db.get(Return, return_id)
     if ret is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Return not found")
+    if ret.status in ("received", "rejected") and payload.status != ret.status:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Return is already {ret.status} — final status.",
+        )
     if payload.status not in RETURN_STATUS_VALUES:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Unknown status: {payload.status}")
     ret.status = payload.status
@@ -1960,7 +2159,7 @@ async def create_construction_site(project_id: str, payload: ConstructionSiteCre
     site = ConstructionSite(
         project_id=project_id,
         site_code=make_modit_reference("SITE"),
-        **payload.model_dump()
+        **payload.model_dump(exclude={"project_id", "site_code"})
     )
     db.add(site)
     await db.commit()
@@ -2043,7 +2242,7 @@ async def create_boq_item(boq_id: str, payload: BOQItemCreate, db: AsyncSession 
 # 9. Analytics
 # =====================================================
 
-@router.get("/analytics/summary", response_model=ModitAnalyticsSummary, dependencies=[admin_dependency])
+@router.get("/analytics/summary", response_model=ModitAnalyticsSummary, dependencies=[admin_read_dependency])
 async def read_modit_analytics_summary(db: AsyncSession = Depends(get_db)) -> ModitAnalyticsSummary:
     """Get MODIT analytics summary."""
     return await analytics_summary(db)
@@ -2052,12 +2251,19 @@ async def read_modit_analytics_summary(db: AsyncSession = Depends(get_db)) -> Mo
 @router.post("/analytics/events", response_model=StandardResponse[str])
 async def track_modit_event(
     event_name: str,
-    properties: dict | None = None,
+    properties: dict | None = Body(default=None),
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> StandardResponse[str]:
     """Track an analytics event."""
-    event = await track_analytics_event(db, user.id, event_name, properties)
+    clean_props = properties
+    if (
+        isinstance(properties, dict)
+        and set(properties.keys()) == {"properties"}
+        and isinstance(properties["properties"], dict)
+    ):
+        clean_props = properties["properties"]
+    event = await track_analytics_event(db, user.id, event_name, clean_props)
     await db.commit()
     return StandardResponse(message="Event tracked", data=event.event_name)
 
@@ -2174,7 +2380,17 @@ def _cart_variant_key(variant_key: str | None) -> str:
     return (variant_key or "").strip()[:100]
 
 
-async def _get_cart_row(session: AsyncSession, user_id: str, product_id: str, variant_key: str):
+def _cart_shade_key(shade: str | None) -> str:
+    return (shade or "").strip()[:100]
+
+
+async def _get_cart_row(
+    session: AsyncSession,
+    user_id: str,
+    product_id: str,
+    variant_key: str,
+    shade_key: str = "",
+):
     from backend.app.models.modit import CartItem
 
     stmt = (
@@ -2183,6 +2399,7 @@ async def _get_cart_row(session: AsyncSession, user_id: str, product_id: str, va
             CartItem.user_id == user_id,
             CartItem.product_id == product_id,
             CartItem.variant_key == variant_key,
+            CartItem.shade == shade_key,
         )
         .limit(1)
     )
@@ -2238,20 +2455,19 @@ async def add_cart_item(
 
     await _require_cart_product(db, payload.product_id)
     key = _cart_variant_key(payload.variant_key)
-    row = await _get_cart_row(db, user.id, payload.product_id, key)
+    shade_key = _cart_shade_key(payload.shade)
+    row = await _get_cart_row(db, user.id, payload.product_id, key, shade_key)
     if row is None:
         row = CartItem(
             user_id=user.id,
             product_id=payload.product_id,
             variant_key=key,
-            shade=(payload.shade or None),
+            shade=shade_key,
             quantity=min(float(payload.quantity), 99999.0),
         )
         db.add(row)
     else:
         row.quantity = min(float(row.quantity or 0) + float(payload.quantity), 99999.0)
-        if payload.shade:
-            row.shade = payload.shade
     await db.commit()
     await db.refresh(row)
     return CartItemRead.model_validate(row)
@@ -2310,25 +2526,30 @@ async def merge_cart(
     products are skipped; quantities add up (capped). Returns the full cart."""
     from backend.app.models.modit import CartItem
 
+    seen_rows: dict[tuple[str, str, str], CartItem] = {}
     for item in payload.items[:100]:
         try:
             await _require_cart_product(db, item.product_id)
         except HTTPException:
             continue
         key = _cart_variant_key(item.variant_key)
-        row = await _get_cart_row(db, user.id, item.product_id, key)
+        shade_key = _cart_shade_key(item.shade)
+        tuple_key = (item.product_id, key, shade_key)
+        row = seen_rows.get(tuple_key)
         if row is None:
-            db.add(
-                CartItem(
-                    user_id=user.id,
-                    product_id=item.product_id,
-                    variant_key=key,
-                    shade=(item.shade or None),
-                    quantity=min(float(item.quantity), 99999.0),
-                )
+            row = await _get_cart_row(db, user.id, item.product_id, key, shade_key)
+        if row is None:
+            row = CartItem(
+                user_id=user.id,
+                product_id=item.product_id,
+                variant_key=key,
+                shade=shade_key,
+                quantity=min(float(item.quantity), 99999.0),
             )
+            db.add(row)
         else:
             row.quantity = min(float(row.quantity or 0) + float(item.quantity), 99999.0)
+        seen_rows[tuple_key] = row
     await db.commit()
     rows = (
         (

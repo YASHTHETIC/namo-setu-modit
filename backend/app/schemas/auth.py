@@ -27,6 +27,7 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+    mfa_code: str | None = None
 
 
 class OtpRequest(BaseModel):
@@ -36,6 +37,7 @@ class OtpRequest(BaseModel):
 class OtpVerifyRequest(BaseModel):
     phone: str
     code: str
+    mfa_code: str | None = None
 
 
 class OtpRequestResponse(BaseModel):

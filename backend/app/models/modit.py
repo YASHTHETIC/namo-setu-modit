@@ -590,7 +590,7 @@ class Order(BaseModel):
 
     organization = relationship("Organization", back_populates="orders")
     purchase_order = relationship("PurchaseOrder")
-    items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
+    items = relationship("OrderItem", back_populates="order", order_by="OrderItem.id", cascade="all, delete-orphan")
 
 
 class OrderItem(BaseModel):
@@ -621,13 +621,13 @@ class CartItem(BaseModel):
     __tablename__ = "cart_items"
     __table_args__ = (
         Index("ix_cart_items_user", "user_id"),
-        UniqueConstraint("user_id", "product_id", "variant_key", name="uq_cart_items_user_product_variant"),
+        UniqueConstraint("user_id", "product_id", "variant_key", "shade", name="uq_cart_items_user_product_variant_shade"),
     )
 
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     product_id: Mapped[str] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
     variant_key: Mapped[str] = mapped_column(String(100), default="", nullable=False)
-    shade: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    shade: Mapped[str] = mapped_column(String(100), default="", nullable=False)
     quantity: Mapped[float] = mapped_column(Numeric(12, 3), nullable=False)
 
 

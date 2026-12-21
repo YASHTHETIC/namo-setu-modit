@@ -275,7 +275,7 @@ async def request_password_reset(payload: PasswordResetRequest, db: AsyncSession
 @router.post("/users/password/reset/confirm", response_model=StandardResponse[str])
 async def confirm_password_reset(payload: PasswordResetConfirmRequest, db: AsyncSession = Depends(get_db)) -> StandardResponse[str]:
     token_hash = sha256(payload.token.encode("utf-8")).hexdigest()
-    result = await db.execute(select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash, PasswordResetToken.revoked.is_(False)))
+    result = await db.execute(select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash, PasswordResetToken.revoked.is_(False), PasswordResetToken.used_at.is_(None)))
     token_row = result.scalar_one_or_none()
     from backend.app.core.datetime_utils import is_expired
 
@@ -310,13 +310,13 @@ async def request_email_verification(payload: ResendVerificationRequest, db: Asy
         )
     )
     await db.commit()
-    return StandardResponse(message="Verification link generated", data=token if settings.environment != "production" else "accepted")
+    return StandardResponse(message="Verification link generated", data="accepted")
 
 
 @router.post("/users/email-verification/confirm", response_model=StandardResponse[str])
 async def confirm_email_verification(token: str, db: AsyncSession = Depends(get_db)) -> StandardResponse[str]:
     token_hash = sha256(token.encode("utf-8")).hexdigest()
-    result = await db.execute(select(EmailVerificationToken).where(EmailVerificationToken.token_hash == token_hash, EmailVerificationToken.revoked.is_(False)))
+    result = await db.execute(select(EmailVerificationToken).where(EmailVerificationToken.token_hash == token_hash, EmailVerificationToken.revoked.is_(False), EmailVerificationToken.verified_at.is_(None)))
     token_row = result.scalar_one_or_none()
     from backend.app.core.datetime_utils import is_expired
 

@@ -16,11 +16,14 @@ from __future__ import annotations
 
 import asyncio
 import mimetypes
+import os
 import pathlib
 import re
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.app.core.config import get_settings
 
 from backend.app.core.database import AsyncSessionLocal
 from backend.app.core.security import hash_password
@@ -219,8 +222,11 @@ async def _ensure_user_role(session: AsyncSession, user: User, role: Role | None
         )
 
 
-async def seed_catalog(session: AsyncSession, items: list[dict]) -> dict:
+async def seed_catalog(session: AsyncSession, items: list[dict], *, allow_demo: bool | None = None) -> dict:
     stats = {"products_created": 0, "products_updated": 0, "products_deactivated": 0, "skipped": 0}
+    if allow_demo is None:
+        env = (get_settings().environment or "development").lower()
+        allow_demo = env != "production" or os.getenv("SEED_DEMO_ACCOUNTS", "").lower() == "true"
 
     country, _ = await _get_or_create(
         session, Country, {"iso2": "IN"},
@@ -239,32 +245,30 @@ async def seed_catalog(session: AsyncSession, items: list[dict]) -> dict:
         session, Organization, {"name": RETAIL_ORG_NAME},
         {"organization_type": OrganizationType.RETAILER.value, "is_active": True},
     )
-    # One-click testing & staff login: demo@modit.in / Demo@1234 is a PLAIN
-    # BUYER — grant only the user role. The catalog seeder runs on every
-    # boot, and an auto-granted staff role here re-promoted the demo buyer
-    # behind the admin checks (buyer PATCH order 200 breach).
-    super_admin_role, _ = await _get_or_create(
-        session, Role, {"name": "super_admin"},
-        {"description": "Full access to all operations"}
-    )
-    buyer_role, _ = await _get_or_create(
-        session, Role, {"name": "user"},
-        {"description": "Buyer account"}
-    )
-    demo_user, _ = await _get_or_create(
-        session, User, {"email": "demo@modit.in"},
-        {"full_name": "Demo Buyer", "hashed_password": hash_password("Demo@1234"),
-         "is_active": True, "is_verified": True},
-    )
-    await _ensure_user_role(session, demo_user, buyer_role)
+    # Only provision default-password demo/admin accounts outside production (or when explicitly opted in).
+    if allow_demo:
+        super_admin_role, _ = await _get_or_create(
+            session, Role, {"name": "super_admin"},
+            {"description": "Full access to all operations"}
+        )
+        buyer_role, _ = await _get_or_create(
+            session, Role, {"name": "user"},
+            {"description": "Buyer account"}
+        )
+        demo_user, _ = await _get_or_create(
+            session, User, {"email": "demo@modit.in"},
+            {"full_name": "Demo Buyer", "hashed_password": hash_password("Demo@1234"),
+             "is_active": True, "is_verified": True},
+        )
+        await _ensure_user_role(session, demo_user, buyer_role)
 
-    # Dedicated admin account: admin@modit.in / Admin@1234
-    admin_user, _ = await _get_or_create(
-        session, User, {"email": "admin@modit.in"},
-        {"full_name": "MODIT Admin", "hashed_password": hash_password("Admin@1234"),
-         "is_active": True, "is_verified": True},
-    )
-    await _ensure_user_role(session, admin_user, super_admin_role)
+        # Dedicated admin account: admin@modit.in / Admin@1234
+        admin_user, _ = await _get_or_create(
+            session, User, {"email": "admin@modit.in"},
+            {"full_name": "MODIT Admin", "hashed_password": hash_password("Admin@1234"),
+             "is_active": True, "is_verified": True},
+        )
+        await _ensure_user_role(session, admin_user, super_admin_role)
     warehouse, _ = await _get_or_create(
         session, Warehouse,
         {"organization_id": org.id, "warehouse_code": WAREHOUSE_CODE},
@@ -352,22 +356,23 @@ async def seed_catalog(session: AsyncSession, items: list[dict]) -> dict:
         if not inv_created:
             inv.quantity_on_hand = max(inv.quantity_on_hand, qty)
 
-    # product-data.ts is the source of truth: deactivate MODIT-org products
-    # whose SKU was removed from the file (deleted duplicate/junk rows).
-    keep_skus = {i["sku"] for i in items}
-    stale = await session.execute(
-        select(Product).where(
-            Product.organization_id == org.id,
-            Product.is_active.is_(True),
-            Product.sku.notin_(keep_skus),
+    # product-data.ts is the source of truth in dev/explicit sync runs; in production do not
+    # deactivate custom admin SKUs or provision demo accounts with default passwords.
+    if allow_demo:
+        keep_skus = {i["sku"] for i in items}
+        stale = await session.execute(
+            select(Product).where(
+                Product.organization_id == org.id,
+                Product.is_active.is_(True),
+                Product.sku.notin_(keep_skus),
+            )
         )
-    )
-    for product in stale.scalars():
-        product.is_active = False
-        stats["products_deactivated"] += 1
+        for product in stale.scalars():
+            product.is_active = False
+            stats["products_deactivated"] += 1
 
-    await _seed_demo_supplier(session, org)
-    await _seed_demo_personas(session)
+        await _seed_demo_supplier(session, org)
+        await _seed_demo_personas(session)
 
     return stats
 

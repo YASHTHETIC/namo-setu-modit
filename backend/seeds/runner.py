@@ -435,9 +435,12 @@ def seed_modit(session: Session):
 
 
 def run():
+    import re
+
     settings = get_settings()
     db_url = get_sync_url(settings)
-    print(f"Connecting to: {db_url}")
+    safe_url = re.sub(r":([^:@/]+)@", ":***@", db_url)
+    print(f"Connecting to: {safe_url}")
     print("=" * 60)
 
     engine = create_engine(db_url)

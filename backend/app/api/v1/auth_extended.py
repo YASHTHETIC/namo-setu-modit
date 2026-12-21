@@ -43,12 +43,14 @@ from backend.app.schemas.auth_extended import (
     ResetPasswordRequest,
     SessionListResponse,
     SessionRead,
+    TwoFactorDisableRequest,
     TwoFactorEnableResponse,
     TwoFactorVerifyRequest,
     VerifyEmailRequest,
 )
 from backend.app.schemas.user import UserRead
 from backend.app.services.email_service import email_service
+from backend.app.services.otp_service import normalize_phone
 
 router = APIRouter()
 settings = get_settings()
@@ -167,6 +169,7 @@ async def reset_password(
     user.hashed_password = hash_password(payload.new_password)
     user.password_changed_at = datetime.now(timezone.utc)
     row.used_at = datetime.now(timezone.utc)
+    row.revoked = True
 
     # Revoke all sessions and refresh tokens for this user
     session_result = await db.execute(
@@ -214,6 +217,7 @@ async def verify_email(
     user.is_verified = True
     user.email_verified_at = datetime.now(timezone.utc)
     row.verified_at = datetime.now(timezone.utc)
+    row.revoked = True
     await db.commit()
 
     return {"detail": "Email verified successfully"}
@@ -441,7 +445,31 @@ async def update_profile(
         profile = user.profile
 
     if payload.phone_number is not None:
-        profile.phone_number = payload.phone_number
+        raw_phone = payload.phone_number.strip()
+        if not raw_phone:
+            profile.phone_number = None
+        else:
+            try:
+                normalized = normalize_phone(raw_phone)
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=str(exc),
+                ) from exc
+            dup = (
+                await db.execute(
+                    select(UserProfile.id).where(
+                        UserProfile.phone_number == normalized,
+                        UserProfile.user_id != user.id,
+                    )
+                )
+            ).scalars().first()
+            if dup is not None:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Phone number is already linked to another account",
+                )
+            profile.phone_number = normalized
     if payload.preferences_json is not None:
         profile.preferences_json = payload.preferences_json
     if payload.notification_preferences_json is not None:
@@ -482,6 +510,31 @@ async def update_profile(
 # 2FA
 # ---------------------------------------------------------------------------
 
+def verify_user_mfa_code(user: User, code: str) -> bool:
+    """Verify a TOTP or single-use recovery code against *user*. Consumes recovery code in memory."""
+    cleaned = (code or "").strip()
+    if not cleaned:
+        return False
+    secret = _decrypt_mfa_secret(user.mfa_secret_encrypted or "")
+    if secret:
+        try:
+            if pyotp.TOTP(secret).verify(cleaned, valid_window=1):
+                return True
+        except Exception:
+            pass
+    if user.mfa_recovery_codes_json:
+        try:
+            codes = json.loads(user.mfa_recovery_codes_json)
+        except (TypeError, ValueError):
+            codes = []
+        for i, hashed in enumerate(codes):
+            if verify_password(cleaned, hashed):
+                codes.pop(i)
+                user.mfa_recovery_codes_json = json.dumps(codes)
+                return True
+    return False
+
+
 @router.post("/2fa/enable", response_model=TwoFactorEnableResponse)
 async def enable_2fa(
     user: User = Depends(get_current_user),
@@ -494,7 +547,8 @@ async def enable_2fa(
     user.mfa_secret_encrypted = _encrypt_mfa_secret(secret)
     recovery_codes = _generate_recovery_codes()
     user.mfa_recovery_codes_json = json.dumps([hash_password(c) for c in recovery_codes])
-    user.mfa_enabled = True
+    # Remain pending until the user proves possession of the authenticator via /2fa/verify.
+    user.mfa_enabled = False
     await db.commit()
 
     return TwoFactorEnableResponse(secret=secret, recovery_codes=recovery_codes)
@@ -502,11 +556,23 @@ async def enable_2fa(
 
 @router.post("/2fa/disable", status_code=status.HTTP_200_OK)
 async def disable_2fa(
+    payload: TwoFactorDisableRequest | None = None,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     if not user.mfa_enabled:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="2FA is not enabled")
+    verified = False
+    if payload is not None:
+        if payload.code and verify_user_mfa_code(user, payload.code):
+            verified = True
+        elif payload.password and verify_password(payload.password, user.hashed_password):
+            verified = True
+    if not verified:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password or 2FA code required to disable 2FA",
+        )
 
     user.mfa_enabled = False
     user.mfa_secret_encrypted = None
@@ -521,25 +587,13 @@ async def verify_2fa(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
-    if not user.mfa_enabled or not user.mfa_secret_encrypted:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="2FA is not enabled")
+    if not user.mfa_secret_encrypted:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="2FA setup has not been started")
 
-    secret = _decrypt_mfa_secret(user.mfa_secret_encrypted)
-    if secret:
-        try:
-            if pyotp.TOTP(secret).verify(payload.code, valid_window=1):
-                return {"detail": "2FA code verified"}
-        except Exception:
-            pass
-
-    # Check recovery codes
-    if user.mfa_recovery_codes_json:
-        codes = json.loads(user.mfa_recovery_codes_json)
-        for i, hashed in enumerate(codes):
-            if verify_password(payload.code, hashed):
-                codes.pop(i)
-                user.mfa_recovery_codes_json = json.dumps(codes)
-                await db.commit()
-                return {"detail": "Recovery code verified"}
+    if verify_user_mfa_code(user, payload.code):
+        if not user.mfa_enabled:
+            user.mfa_enabled = True
+        await db.commit()
+        return {"detail": "2FA code verified"}
 
     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid 2FA code")

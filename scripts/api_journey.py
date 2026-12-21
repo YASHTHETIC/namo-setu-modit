@@ -224,16 +224,16 @@ def main() -> int:
                           "coupon_code": "NO-SUCH-CODE"},
                name="unknown coupon rejected", expect_status=400)
 
-    # 10. Orders: list + detail. NOTE: GET /orders/{id} is intentionally
-    # shareable by unguessable UUID (family/SMS tracking, asserted in
-    # test_legacy_authz.py) — any user gets 200 for a valid UUID.
+    # 10. Orders: list + detail. GET /orders/{id} is authenticated and
+    # org-scoped: owner/staff 200, non-member 404 (no existence leak),
+    # unauthenticated 401. Public tracking lives on deliveries/{id}/track.
     orders = call("GET", "/modit/orders", token=buyer_tok, name="buyer orders list", expect_status=200)
     order_list = orders if isinstance(orders, list) else orders.get("items", [])
     check("buyer sees own orders", any(o.get("id") == order_id for o in order_list))
     od = call("GET", f"/modit/orders/{order_id}", token=buyer_tok, name="order detail", expect_status=200)
     check("order detail has items", len(od.get("items", [])) >= 1)
-    od_share = call("GET", f"/modit/orders/{order_id}", token=reg_tok, name="shareable order link (by design)", expect_status=200)
-    junk = call("GET", "/modit/orders/not-a-real-id", name="junk order id 404", expect_status=404)
+    od_share = call("GET", f"/modit/orders/{order_id}", token=reg_tok, name="non-owner order detail hidden (404)", expect_status=404)
+    junk = call("GET", "/modit/orders/not-a-real-id", name="junk order id requires auth (401)", expect_status=401)
 
     # 11. Buyer cancels own order -> allowed early
     cancelled = call("PATCH", f"/modit/orders/{order2_id}/status", token=buyer_tok,

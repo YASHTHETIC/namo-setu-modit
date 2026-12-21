@@ -17,6 +17,7 @@ from backend.app.models.modit import (
     Quotation,
     RFQ,
     Supplier,
+    Warehouse,
 )
 from backend.app.models.shared import AnalyticsEvent, City, State
 from backend.app.models.user import User
@@ -282,6 +283,15 @@ class AnalyticsService:
         session: AsyncSession, product_code: str, entity_type: str = "bookings"
     ) -> dict[str, Any]:
         if product_code == ProductCode.MODIT:
+            org_city = (
+                select(
+                    Warehouse.organization_id.label("org_id"),
+                    func.min(Warehouse.city_id).label("city_id"),
+                )
+                .where(Warehouse.is_active.is_(True), Warehouse.deleted_at.is_(None))
+                .group_by(Warehouse.organization_id)
+                .subquery()
+            )
             rows = (
                 await session.execute(
                     select(
@@ -294,8 +304,9 @@ class AnalyticsService:
                     )
                     .join(Organization, Organization.id == Order.organization_id)
                     .join(OrderItem, OrderItem.order_id == Order.id)
-                    .join(City, City.id == Organization.id)
-                    .join(State, State.id == City.id)
+                    .join(org_city, org_city.c.org_id == Organization.id)
+                    .join(City, City.id == org_city.c.city_id)
+                    .join(State, State.id == City.state_id)
                     .group_by(City.name, State.name, City.latitude, City.longitude)
                 )
             ).all()

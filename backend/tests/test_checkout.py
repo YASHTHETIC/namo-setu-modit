@@ -639,3 +639,235 @@ def test_business_onboarding_validation_and_auth(client):
     assert ok.status_code == 200
     assert ok.json()["gst_number"] == "27AABCU9603R1ZM"
     assert ok.json()["pan_number"] == "AABCU9603R"
+
+
+def test_atomic_coupon_usage_limit_rejects_zero_rowcount(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    from backend.app.schemas.modit import CheckoutRequest
+    from backend.app.services import checkout as svc
+
+    async def fake_org(_session, _user):
+        return SimpleNamespace(id="org-1")
+
+    async def fake_totals(_session, _payload):
+        return {
+            "retail_org": SimpleNamespace(id="retail-1"),
+            "lines": [
+                {
+                    "product": SimpleNamespace(id="prod-1"),
+                    "sku": "CEM-ACC-50",
+                    "name": "ACC Cement",
+                    "quantity": 1,
+                    "unit_price": 370.0,
+                    "gst_amount": 103.6,
+                    "line_total": 370.0,
+                }
+            ],
+            "subtotal": 370.0,
+            "discount_total": 50.0,
+            "shipping_total": 250.0,
+            "gst_total": 103.6,
+            "grand_total": 673.6,
+            "coupon_row_id": "coupon-limited-1",
+        }
+
+    class ZeroRowcountResult:
+        rowcount = 0
+
+        def scalars(self):
+            class S:
+                def first(self):
+                    return None
+                def all(self):
+                    return []
+            return S()
+
+    class CouponExhaustedSession:
+        def add(self, obj):
+            pass
+
+        async def flush(self):
+            pass
+
+        async def execute(self, stmt):
+            return ZeroRowcountResult()
+
+    monkeypatch.setattr(svc, "get_or_create_personal_org", fake_org)
+    monkeypatch.setattr(svc, "compute_checkout_totals", fake_totals)
+    payload = CheckoutRequest(
+        items=[{"sku": "CEM-ACC-50", "quantity": 1}],
+        payment_method="cod",
+        coupon_code="LIMITED1",
+    )
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(svc.place_checkout_order(CouponExhaustedSession(), SimpleNamespace(id="u-1", email=None), payload))
+    assert exc.value.status_code == 400
+    assert "usage limit" in exc.value.detail.lower()
+
+
+
+def test_create_return_rejects_cancelled_and_duplicate_returns():
+    import asyncio
+    from datetime import date
+    from types import SimpleNamespace
+
+    from backend.app.api.v1 import modit as modit_api
+    from backend.app.models.modit import PurchaseOrder
+    from backend.app.schemas.modit import ReturnCreate
+
+    cancelled_po = PurchaseOrder(
+        id="po-cancel-1",
+        organization_id="org-1",
+        order_number="PO-C1",
+        status="cancelled",
+        order_date=date(2026, 12, 1),
+        total_amount=500.0,
+    )
+    active_po = PurchaseOrder(
+        id="po-active-1",
+        organization_id="org-1",
+        order_number="PO-A1",
+        status="placed",
+        order_date=date(2026, 12, 1),
+        total_amount=500.0,
+    )
+
+    class ReturnGuardDB:
+        def __init__(self, po, has_active=False):
+            self._po = po
+            self._has_active = has_active
+            self._calls = 0
+
+        async def get(self, model, key):
+            if model is PurchaseOrder and key == self._po.id:
+                return self._po
+            return None
+
+        async def execute(self, _stmt):
+            self._calls += 1
+            val = "ret-existing" if (self._calls == 2 and self._has_active) else None
+
+            class Res:
+                def scalar_one_or_none(self):
+                    return val
+
+            return Res()
+
+    staff_user = SimpleNamespace(id="u-staff", email="admin@modit.in", roles=[SimpleNamespace(name="admin")])
+    with pytest.raises(HTTPException) as exc1:
+        asyncio.run(
+            modit_api.create_return(
+                ReturnCreate(purchase_order_id="po-cancel-1", reason="Damaged bags"),
+                db=ReturnGuardDB(cancelled_po),
+                user=staff_user,
+            )
+        )
+    assert exc1.value.status_code == 400
+    assert "cancelled" in exc1.value.detail.lower()
+
+    with pytest.raises(HTTPException) as exc2:
+        asyncio.run(
+            modit_api.create_return(
+                ReturnCreate(purchase_order_id="po-active-1", reason="Damaged bags"),
+                db=ReturnGuardDB(active_po, has_active=True),
+                user=staff_user,
+            )
+        )
+    assert exc2.value.status_code == 400
+    assert "already exists" in exc2.value.detail.lower()
+
+
+def test_update_return_status_blocks_terminal_transition():
+    import asyncio
+    from types import SimpleNamespace
+
+    from backend.app.api.v1 import modit as modit_api
+    from backend.app.models.modit import Return
+    from backend.app.schemas.modit import ReturnStatusUpdate
+
+    terminal_ret = Return(
+        id="ret-1",
+        purchase_order_id="po-1",
+        return_number="RET-1",
+        status="received",
+        reason="Broken tiles",
+    )
+
+    class DB:
+        async def get(self, model, key):
+            return terminal_ret if model is Return and key == "ret-1" else None
+
+    staff_user = SimpleNamespace(id="u-staff", email="admin@modit.in", roles=[SimpleNamespace(name="admin")])
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(
+            modit_api.update_return_status(
+                "ret-1",
+                ReturnStatusUpdate(status="rejected"),
+                db=DB(),
+                user=staff_user,
+            )
+        )
+    assert exc.value.status_code == 400
+    assert "final" in exc.value.detail.lower()
+
+
+def test_builtin_coupons_valid_through_2027():
+    from datetime import date
+    from backend.app.services.checkout import validate_coupon
+
+    disc, ship = validate_coupon("FIRST100", 2000.0, set(), date(2027, 1, 15))
+    assert (disc, ship) == (100.0, False)
+    disc, ship = validate_coupon("FREESHIP", 100.0, set(), date(2027, 12, 31))
+    assert (disc, ship) == (0.0, True)
+
+
+def test_award_rfq_rejects_expired_quotation():
+    import asyncio
+    from datetime import date
+    from types import SimpleNamespace
+    from fastapi import HTTPException
+
+    from backend.app.api.v1 import modit as modit_api
+    from backend.app.models.modit import Quotation, RFQ
+    from backend.app.schemas.modit import RFQAwardRequest
+
+    rfq = RFQ(
+        id="rfq-exp-1",
+        organization_id="org-1",
+        requested_by_user_id="buyer-1",
+        rfq_number="RFQ-EXP-1",
+        status="quoted",
+    )
+    expired_q = Quotation(
+        id="qt-exp-1",
+        rfq_id="rfq-exp-1",
+        quotation_number="QT-EXP-1",
+        status="sent",
+        valid_until=date(2026, 1, 1),
+        subtotal=1000.0,
+        gst_total=180.0,
+        grand_total=1180.0,
+    )
+
+    class ExpDB:
+        async def get(self, model, key):
+            if model is RFQ and key == "rfq-exp-1":
+                return rfq
+            if model is Quotation and key == "qt-exp-1":
+                return expired_q
+            return None
+
+    buyer = SimpleNamespace(id="buyer-1", email="buyer@modit.in", roles=[])
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(
+            modit_api.award_rfq(
+                "rfq-exp-1",
+                RFQAwardRequest(quotation_id="qt-exp-1"),
+                db=ExpDB(),
+                user=buyer,
+            )
+        )
+    assert exc.value.status_code == 400
+    assert "expired" in exc.value.detail.lower()

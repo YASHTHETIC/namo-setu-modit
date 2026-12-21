@@ -258,8 +258,12 @@ class ProductImageBase(BaseModel):
     is_primary: bool = False
 
 
-class ProductImageCreate(ProductImageBase):
-    pass
+class ProductImageCreate(BaseModel):
+    product_id: str | None = None
+    media_id: str
+    caption: str | None = None
+    sort_order: int = 0
+    is_primary: bool = False
 
 
 class ProductImageRead(ORMModel):
@@ -306,8 +310,12 @@ class VendorBase(BaseModel):
     contact_email: str | None = None
 
 
-class VendorCreate(VendorBase):
-    pass
+class VendorCreate(BaseModel):
+    supplier_id: str | None = None
+    vendor_code: str
+    name: str
+    contact_phone: str | None = None
+    contact_email: str | None = None
 
 
 class VendorRead(ORMModel):
@@ -626,6 +634,13 @@ class CartItemRead(ORMModel):
     quantity: float
     created_at: datetime
 
+    @field_validator("shade", mode="before")
+    @classmethod
+    def _empty_shade_to_none(cls, value: str | None) -> str | None:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
 
 class OrderItemBase(BaseModel):
     order_id: str
@@ -698,6 +713,7 @@ class CheckoutRequest(BaseModel):
     address_snapshot: dict | None = None
     gstin: str | None = Field(default=None, max_length=20)
     coupon_code: str | None = Field(default=None, max_length=50)
+    delivery_slot: str | None = Field(default=None, max_length=50)
     notes: str | None = Field(default=None, max_length=1000)
     client_reference: str | None = Field(default=None, max_length=64)
 
@@ -842,8 +858,14 @@ class ProjectBase(BaseModel):
     notes: str | None = None
 
 
-class ProjectCreate(ProjectBase):
-    pass
+class ProjectCreate(BaseModel):
+    organization_id: str | None = None
+    project_code: str | None = None
+    name: str
+    start_date: date | None = None
+    end_date: date | None = None
+    budget_amount: float | None = None
+    notes: str | None = None
 
 
 class ProjectUpdate(BaseModel):
@@ -878,8 +900,14 @@ class ConstructionSiteBase(BaseModel):
     pincode: str
 
 
-class ConstructionSiteCreate(ConstructionSiteBase):
-    pass
+class ConstructionSiteCreate(BaseModel):
+    project_id: str | None = None
+    city_id: str
+    site_code: str | None = None
+    name: str
+    address_line1: str
+    address_line2: str | None = None
+    pincode: str
 
 
 class ConstructionSiteRead(ORMModel):

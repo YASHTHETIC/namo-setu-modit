@@ -481,12 +481,14 @@ async def upload_temple_images(
             detail=f"Unsupported image type: {upload.content_type}",
         )
 
-    asset = await cloudinary_service.upload_temple_image(
+    asset = await cloudinary_service.upload_image_to_db(
         db,
         upload=upload,
-        temple_id=temple_id,
+        folder="modit/images/legacy",
         product_code=ProductCode.MODIT,
         owner_user_id=user.id,
+        tags=["legacy", temple_id],
+        context={"entity_id": temple_id},
     )
     await create_audit_log(
         db,

@@ -40,6 +40,7 @@ from backend.app.models.modit import (
 )
 from backend.app.models.user import User
 from backend.app.schemas.modit import CheckoutRequest, CheckoutResponse
+from backend.app.services.catalog_pricing import delivery_slot_fee, resolve_checkout_unit_price
 from backend.app.services.modit import make_modit_reference
 
 RETAIL_ORG_NAME = "MODIT Retail"
@@ -59,13 +60,13 @@ def money(value: float) -> float:
 # admin-managed rows (DB rows override their own code; built-ins stay
 # valid for codes no admin row covers).
 BUILT_IN_COUPONS: tuple[dict, ...] = (
-    {"code": "FIRST100", "type": "flat", "value": 100.0, "max": None, "min_order": 1000.0, "till": "2026-12-31", "category": None},
-    {"code": "BULK10", "type": "percent", "value": 10.0, "max": 500.0, "min_order": 5000.0, "till": "2026-12-31", "category": None},
-    {"code": "CEMENT50", "type": "flat", "value": 50.0, "max": None, "min_order": 2000.0, "till": "2026-12-31", "category": "cement"},
-    {"code": "PAINT15", "type": "percent", "value": 15.0, "max": 300.0, "min_order": 1000.0, "till": "2026-12-31", "category": "painting"},
-    {"code": "FREESHIP", "type": "ship", "value": 0.0, "max": None, "min_order": 0.0, "till": "2026-12-31", "category": None},
+    {"code": "FIRST100", "type": "flat", "value": 100.0, "max": None, "min_order": 1000.0, "till": "2027-12-31", "category": None},
+    {"code": "BULK10", "type": "percent", "value": 10.0, "max": 500.0, "min_order": 5000.0, "till": "2027-12-31", "category": None},
+    {"code": "CEMENT50", "type": "flat", "value": 50.0, "max": None, "min_order": 2000.0, "till": "2027-12-31", "category": "cement"},
+    {"code": "PAINT15", "type": "percent", "value": 15.0, "max": 300.0, "min_order": 1000.0, "till": "2027-12-31", "category": "painting"},
+    {"code": "FREESHIP", "type": "ship", "value": 0.0, "max": None, "min_order": 0.0, "till": "2027-12-31", "category": None},
     {"code": "DIWALI20", "type": "percent", "value": 20.0, "max": 400.0, "min_order": 1500.0, "till": "2026-11-30", "category": "tiling"},
-    {"code": "LIGHT200", "type": "flat", "value": 200.0, "max": None, "min_order": 3000.0, "till": "2026-12-31", "category": "lighting"},
+    {"code": "LIGHT200", "type": "flat", "value": 200.0, "max": None, "min_order": 3000.0, "till": "2027-12-31", "category": "lighting"},
 )
 
 
@@ -383,7 +384,7 @@ async def compute_checkout_totals(
     catalog = (
         await session.execute(
             select(Product)
-            .options(selectinload(Product.category), selectinload(Product.gst))
+            .options(selectinload(Product.category), selectinload(Product.gst), selectinload(Product.unit))
             .where(
                 Product.organization_id == org.id,
                 Product.sku.in_([item.sku for item in payload.items]),
@@ -402,7 +403,7 @@ async def compute_checkout_totals(
             (
                 await session.execute(
                     select(Product)
-                    .options(selectinload(Product.category), selectinload(Product.gst))
+                    .options(selectinload(Product.category), selectinload(Product.gst), selectinload(Product.unit))
                     .where(
                         Product.organization_id == org.id,
                         Product.sku == item.sku,
@@ -420,7 +421,7 @@ async def compute_checkout_totals(
                 (
                     await session.execute(
                         select(Product)
-                        .options(selectinload(Product.category), selectinload(Product.gst))
+                        .options(selectinload(Product.category), selectinload(Product.gst), selectinload(Product.unit))
                         .where(
                             Product.sku == item.sku,
                             Product.is_active.is_(True),
@@ -456,14 +457,22 @@ async def compute_checkout_totals(
         gst = product.gst
         if gst is not None:
             try:
-                rate = float(getattr(gst, "rate_percent", None) or DEFAULT_GST_RATE)
+                raw_rate = getattr(gst, "rate_percent", None)
+                rate = float(raw_rate) if raw_rate is not None else DEFAULT_GST_RATE
             except (TypeError, ValueError):
                 rate = DEFAULT_GST_RATE
         category_slug = str(getattr(product.category, "slug", "") or "")
         if category_slug:
             category_slugs.add(category_slug)
         try:
-            unit_price = money(float(getattr(product, "list_price", 0) or 0))
+            unit_price = money(
+                resolve_checkout_unit_price(
+                    product,
+                    float(item.quantity),
+                    getattr(item, "variant_key", None),
+                    getattr(item, "variant_label", None),
+                )
+            )
         except (TypeError, ValueError):
             unit_price = 0.0
         if unit_price <= 0:
@@ -491,7 +500,9 @@ async def compute_checkout_totals(
     subtotal = money(subtotal)
     gst_total = money(gst_total)
     discount, free_ship, coupon_row_id = await validate_coupon_db(session, payload.coupon_code, subtotal, category_slugs)
-    shipping = 0.0 if (free_ship or (subtotal - discount) >= FREE_SHIPPING_THRESHOLD) else FLAT_SHIPPING_FEE
+    slot_fee = money(delivery_slot_fee(getattr(payload, "delivery_slot", None)))
+    base_shipping = 0.0 if (free_ship or (subtotal - discount) >= FREE_SHIPPING_THRESHOLD) else FLAT_SHIPPING_FEE
+    shipping = money(base_shipping + slot_fee)
     grand = money(subtotal - discount + shipping + gst_total)
     return {
         "retail_org": org,
@@ -805,11 +816,23 @@ async def place_checkout_order(
     # have no row — nothing to count).
     coupon_row_id = computed.get("coupon_row_id")
     if coupon_row_id:
-        await session.execute(
+        coupon_res = await session.execute(
             update(PlatformCoupon)
-            .where(PlatformCoupon.id == coupon_row_id)
+            .where(
+                PlatformCoupon.id == coupon_row_id,
+                PlatformCoupon.is_active.is_(True),
+                or_(
+                    PlatformCoupon.usage_limit.is_(None),
+                    PlatformCoupon.used_count < PlatformCoupon.usage_limit,
+                ),
+            )
             .values(used_count=PlatformCoupon.used_count + 1)
         )
+        if getattr(coupon_res, "rowcount", None) == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Coupon usage limit reached",
+            )
 
     # Staff see the order in admin immediately (same transaction).
     await _notify_staff_new_order(session, computed["retail_org"].id, order, computed["grand_total"])

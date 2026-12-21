@@ -8,7 +8,7 @@ for them. Everything here is scoped by suppliers.user_id -> users.id.
 from __future__ import annotations
 
 import json as jsonlib
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -35,8 +35,9 @@ from backend.app.models.modit import (
     Supplier,
 )
 from backend.app.models.user import Role, User
-from backend.app.schemas.modit import RFQQuoteRequest, SupplierRFQRead
+from backend.app.schemas.modit import RFQDetailRead, RFQQuoteRequest, SupplierRFQRead
 from backend.app.services.checkout import DEFAULT_GST_RATE
+from backend.app.services.modit import rfq_to_detail
 
 router = APIRouter(prefix="/supplier", tags=["supplier"])
 
@@ -614,6 +615,24 @@ class SupplierQuoteResponse(BaseModel):
     lines: list[dict] = []
 
 
+@router.get("/rfq/{rfq_id}", response_model=RFQDetailRead)
+async def supplier_rfq_detail(
+    rfq_id: str,
+    supplier: Supplier = Depends(require_verified_supplier()),
+    db: AsyncSession = Depends(get_db),
+) -> RFQDetailRead:
+    """View an open/quoted RFQ's line items so a verified supplier can prepare a quote."""
+    rfq = await db.get(RFQ, rfq_id)
+    if rfq is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="RFQ not found")
+    if (rfq.status or "") not in QUOTABLE_RFQ_STATUSES:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"RFQ is {rfq.status} - no longer open for supplier viewing.",
+        )
+    return await rfq_to_detail(db, rfq)
+
+
 @router.post("/rfq/{rfq_id}/quote", response_model=SupplierQuoteResponse, status_code=status.HTTP_201_CREATED)
 async def supplier_quote_rfq(
     rfq_id: str,
@@ -632,6 +651,16 @@ async def supplier_quote_rfq(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"RFQ is {rfq.status} - closed for quoting.",
+        )
+    if payload.valid_until is not None and payload.valid_until < datetime.now(timezone.utc).date():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Quotation valid_until cannot be in the past.",
+        )
+    if any(float(line.unit_price) <= 0 for line in payload.lines):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Every quoted line must have a positive unit price.",
         )
     wanted = {
         str(item.product_id): float(item.requested_quantity)
@@ -659,7 +688,8 @@ async def supplier_quote_rfq(
             gst = await db.get(GST, product.gst_id)
             if gst is not None:
                 try:
-                    rate = float(getattr(gst, "rate_percent", None) or DEFAULT_GST_RATE)
+                    raw_rate = getattr(gst, "rate_percent", None)
+                    rate = float(raw_rate) if raw_rate is not None else DEFAULT_GST_RATE
                 except (TypeError, ValueError):
                     rate = DEFAULT_GST_RATE
         line_total = round(float(line.unit_price) * float(line.quantity), 2)

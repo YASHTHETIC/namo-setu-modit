@@ -144,12 +144,21 @@ async def verify_razorpay_payment(
     """
     _, key_secret = _require_keys()
     order = await _get_owned_order(session, user_id, order_id)
+    if getattr(order, "status", None) == "cancelled":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot capture payment for a cancelled order",
+        )
     ok = verify_razorpay_signature(razorpay_order_id, razorpay_payment_id, razorpay_signature, key_secret)
     if not ok:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Payment verification failed")
     payment = (
         (
-            await session.execute(select(ModitPayment).where(ModitPayment.order_id == order.id))
+            await session.execute(
+                select(ModitPayment)
+                .where(ModitPayment.order_id == order.id)
+                .with_for_update()
+            )
         )
         .scalars()
         .first()
@@ -202,9 +211,10 @@ async def verify_razorpay_payment(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Payment amount could not be verified"
         )
 
-    payment.payment_status = PaymentStatus.CAPTURED.value
-    payment.paid_at = datetime.now(timezone.utc)
-    if getattr(payment, "invoice_id", None):
+    is_captured = paid_status == "captured"
+    payment.payment_status = PaymentStatus.CAPTURED.value if is_captured else PaymentStatus.AUTHORIZED.value
+    payment.paid_at = datetime.now(timezone.utc) if is_captured else None
+    if is_captured and getattr(payment, "invoice_id", None):
         inv = await session.get(Invoice, payment.invoice_id)
         if inv is not None:
             inv.status = "paid"
@@ -272,9 +282,22 @@ async def handle_razorpay_webhook(session: AsyncSession, raw_body: bytes, signat
     if bound is None:
         return {"received": True, "handled": False, "reason": "unknown_order"}
 
-    payment = await session.get(ModitPayment, bound.payment_id)
+    payment = (
+        (
+            await session.execute(
+                select(ModitPayment)
+                .where(ModitPayment.id == bound.payment_id)
+                .with_for_update()
+            )
+        )
+        .scalars()
+        .first()
+    )
     if payment is None:
         return {"received": True, "handled": False, "reason": "missing_payment"}
+    order = await session.get(Order, payment.order_id) if getattr(payment, "order_id", None) else None
+    if order is not None and getattr(order, "status", None) == "cancelled":
+        return {"received": True, "handled": False, "reason": "order_cancelled"}
     if payment.payment_status == PaymentStatus.CAPTURED.value:
         return {"received": True, "handled": True, "idempotent": True}
 
@@ -282,9 +305,10 @@ async def handle_razorpay_webhook(session: AsyncSession, raw_body: bytes, signat
     if pay_entity.get("amount") != expected_paise:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Webhook amount mismatch")
 
-    payment.payment_status = PaymentStatus.CAPTURED.value
-    payment.paid_at = datetime.now(timezone.utc)
-    if getattr(payment, "invoice_id", None):
+    is_captured = paid_status == "captured"
+    payment.payment_status = PaymentStatus.CAPTURED.value if is_captured else PaymentStatus.AUTHORIZED.value
+    payment.paid_at = datetime.now(timezone.utc) if is_captured else None
+    if is_captured and getattr(payment, "invoice_id", None):
         inv = await session.get(Invoice, payment.invoice_id)
         if inv is not None:
             inv.status = "paid"

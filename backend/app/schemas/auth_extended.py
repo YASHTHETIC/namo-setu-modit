@@ -85,4 +85,9 @@ class TwoFactorEnableResponse(BaseModel):
 
 
 class TwoFactorVerifyRequest(BaseModel):
-    code: str = Field(min_length=6, max_length=6)
+    code: str = Field(min_length=6, max_length=16)
+
+
+class TwoFactorDisableRequest(BaseModel):
+    code: str | None = Field(default=None, min_length=6, max_length=16)
+    password: str | None = None

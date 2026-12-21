@@ -32,6 +32,7 @@ class PermissionName(str, Enum):
     AUDIT_READ = "audit.read"
     AUDIT_WRITE = "audit.write"
     CONFIG_READ = "config.read"
+    CONFIG_WRITE = "config.write"
 
 
 ROLE_PERMISSIONS: dict[RoleName, set[PermissionName]] = {
@@ -55,6 +56,7 @@ ROLE_PERMISSIONS: dict[RoleName, set[PermissionName]] = {
         PermissionName.AUDIT_READ,
         PermissionName.AUDIT_WRITE,
         PermissionName.CONFIG_READ,
+        PermissionName.CONFIG_WRITE,
     },
     RoleName.SUPPORT: {
         PermissionName.SYSTEM_HEALTH_READ,
