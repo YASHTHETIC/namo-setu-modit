@@ -98,6 +98,7 @@ export function AiRoomVisualizer({
   const [lightMode, setLightMode] = useState<"day" | "warm">("day");
   const [showOriginal, setShowOriginal] = useState(false);
   const [customImage, setCustomImage] = useState<string | null>(null);
+  const [shadeQuery, setShadeQuery] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [addedSuccess, setAddedSuccess] = useState(false);
   const toast = useToast();
@@ -150,6 +151,15 @@ export function AiRoomVisualizer({
 
   // Compute realistic wall opacity and specular shine
   const wallOpacity = coats === 2 ? 0.88 : 0.65;
+  const filteredShades = (product.shades ?? []).filter((sh) => {
+    const q = shadeQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      sh.name.toLowerCase().includes(q) ||
+      (sh.family ?? "").toLowerCase().includes(q) ||
+      sh.code.toLowerCase().includes(q)
+    );
+  });
   const finishSheen =
     finish === "gloss" ? "brightness-110 contrast-105" : finish === "silk" ? "brightness-105" : "brightness-95";
 
@@ -475,17 +485,25 @@ export function AiRoomVisualizer({
 
               {/* Shade Fan-Deck Grid */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-caption font-extrabold text-white">
                     Choose Colour Shade
                   </span>
-                  <span className="text-micro font-bold text-[#7CB518]">
-                    {product.shades?.length || 20} Colours Available
+                  <span className="text-micro font-bold text-[#7CB518] flex-shrink-0">
+                    {filteredShades.length} of {product.shades?.length || 20}
                   </span>
                 </div>
+                <input
+                  type="text"
+                  value={shadeQuery}
+                  onChange={(e) => setShadeQuery(e.target.value)}
+                  placeholder="Search shades — e.g. lilac, ivory, grey…"
+                  aria-label="Search colour shades"
+                  className="w-full h-9 rounded-xl bg-black/40 border border-white/15 px-3 text-caption font-semibold text-white placeholder:text-white/40 focus:outline-none focus:border-[#7CB518] focus:ring-2 focus:ring-[#7CB518]/20 transition-all"
+                />
 
                 <div className="grid grid-cols-5 gap-2 max-h-[180px] overflow-y-auto thin-scroll p-1">
-                  {(product.shades ?? []).map((sh) => {
+                  {filteredShades.map((sh) => {
                     const active = selectedShadeName === sh.name;
                     return (
                       <button
@@ -509,6 +527,11 @@ export function AiRoomVisualizer({
                     );
                   })}
                 </div>
+                {filteredShades.length === 0 && (
+                  <p className="text-tiny font-bold text-white/50 text-center py-2">
+                    No shades match “{shadeQuery}” — try a colour family like Grey or Cream.
+                  </p>
+                )}
               </div>
             </div>
 

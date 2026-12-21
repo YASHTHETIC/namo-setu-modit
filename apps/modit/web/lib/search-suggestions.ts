@@ -118,5 +118,36 @@ export function getSearchSuggestions(rawQuery: string, catalog: Product[] = prod
     if (results.length >= limit) break;
   }
 
+  // 4. Typo tolerance: near-miss tokens (edit distance 1) so "cemnt",
+  // "pnat" or "tiels" still surface the obvious product instead of nothing.
+  if (results.length < limit && q.length >= 4 && !/\s/.test(q)) {
+    for (const p of catalog) {
+      const words = `${p.name} ${p.brand || ""}`.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+      if (words.some((w) => isEditDistanceOne(w, q))) {
+        add({
+          text: p.name,
+          query: p.name.toLowerCase(),
+          image: p.images?.[0],
+          category: p.category,
+        });
+      }
+      if (results.length >= limit) break;
+    }
+  }
+
   return results.slice(0, limit);
+}
+
+/** True when replacing/inserting/deleting one char turns a into b. */
+function isEditDistanceOne(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length === b.length) { i++; j++; }
+    else if (a.length > b.length) { i++; }
+    else { j++; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
 }

@@ -36,6 +36,12 @@ describe("MODIT Blinkit-style Autocomplete Search Suggestions", () => {
     assert.deepEqual(getSearchSuggestions("   "), []);
   });
 
+  it("tolerates one-typo queries for long tokens", () => {
+    const typo = getSearchSuggestions("cemnt", products, 5);
+    assert.ok(typo.length > 0, "Should suggest cement products for 'cemnt'");
+    assert.ok(typo.some((s) => s.text.toLowerCase().includes("cement")), "Should include cement terms");
+  });
+
   it("deduplicates suggestions and respects the limit argument", () => {
     const suggestions = getSearchSuggestions("paint", products, 4);
     assert.ok(suggestions.length <= 4, "Must respect limit");

@@ -25,8 +25,9 @@ export function PaperListUploader({ onExtracted }: PaperListUploaderProps) {
       const url = reader.result as string;
       setImagePreview(url);
       setExtractedCount(null);
-      // Auto-extract using intelligent heuristic parser
-      processExtraction(rawText || "50 bori cement, 10 bundle sariya, 5 bag wall putty", url);
+      // Honest flow: the photo is attached as context for the RFQ. Material
+      // extraction runs on the slip text the user types/pastes below (or a
+      // sample) — never on invented default text.
     };
     reader.readAsDataURL(file);
   };
@@ -67,7 +68,7 @@ export function PaperListUploader({ onExtracted }: PaperListUploaderProps) {
               Upload Handwritten Paper List / Photo
             </h4>
             <p className="text-micro text-[#6B5B83]">
-              Take photo of site slip or paper list — smart parser extracts materials
+              Attach a photo of the site slip, then type or paste its text — we match each line to real catalog items
             </p>
           </div>
         </div>
@@ -104,7 +105,7 @@ export function PaperListUploader({ onExtracted }: PaperListUploaderProps) {
                   ✓ {extractedCount} items identified & added below
                 </p>
               ) : (
-                <p className="text-micro text-[#6B5B83]">Ready for extraction</p>
+                <p className="text-micro text-[#6B5B83]">Photo attached — now add the slip text below</p>
               )}
             </div>
             <button
@@ -128,6 +129,30 @@ export function PaperListUploader({ onExtracted }: PaperListUploaderProps) {
           </button>
         </div>
       )}
+
+      {/* Slip text → real catalog mapping */}
+      <div className="mt-3">
+        <label htmlFor="paper-slip-text" className="text-micro font-bold text-[#6B5B83]">
+          Slip text — type it, or paste a WhatsApp list
+        </label>
+        <textarea
+          id="paper-slip-text"
+          value={rawText}
+          onChange={(e) => setRawText(e.target.value)}
+          rows={3}
+          placeholder="e.g. 50 bori cement, 10 bundle sariya, 5 bag wall putty"
+          className="mt-1.5 w-full rounded-xl border border-[#DDD6EE] bg-white px-3 py-2 text-caption text-[#150726] placeholder:text-[#9B8CB5] focus:outline-none focus:border-[#7CB518] focus:ring-2 focus:ring-[#7CB518]/15 transition-all"
+        />
+        <button
+          type="button"
+          onClick={() => processExtraction(rawText)}
+          disabled={!rawText.trim() || isProcessing}
+          className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-[#2D1B69] px-4 py-2 text-caption font-black text-white hover:bg-[#1E1245] active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs"
+        >
+          {isProcessing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 text-[#F8CB46]" />}
+          Match items to catalog
+        </button>
+      </div>
 
       {/* Quick sample chips for instant testing */}
       <div className="mt-3 pt-2.5 border-t border-[#DDD6EE]/50">
