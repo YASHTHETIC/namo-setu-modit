@@ -99,7 +99,7 @@ export function PaymentSection({ total, onPaymentComplete, gstin, gstinError, sh
       const result = await placeOrder({ ...cartPayload(), paymentMethod: "credit" });
       if (result.success && result.orderId) {
         const due = result.total ?? total;
-        clearCart();
+        clearCart(); void import("@/lib/server-cart").then((m) => m.clearServerCartAfterOrder());
         toast.success("Order placed!", `Order ${result.orderNumber ?? result.orderId} confirmed — credit terms (net 30 days)`);
         notifyOrderEvent({
           title: "Order placed (Credit)",
@@ -175,7 +175,7 @@ export function PaymentSection({ total, onPaymentComplete, gstin, gstinError, sh
             if (!verification.verified) throw new Error("verification failed");
             setPendingOrder(null);
             setCodFallbackReady(false);
-            clearCart();
+            clearCart(); void import("@/lib/server-cart").then((m) => m.clearServerCartAfterOrder());
             toast.success("Payment successful!", `Order ${activeOrder!.orderNumber ?? activeOrder!.orderId} confirmed`);
             notifyOrderEvent({
               title: "Payment successful",
@@ -229,7 +229,7 @@ export function PaymentSection({ total, onPaymentComplete, gstin, gstinError, sh
     setPendingOrder(null);
     setCodFallbackReady(false);
     setError(null);
-    clearCart();
+    clearCart(); void import("@/lib/server-cart").then((m) => m.clearServerCartAfterOrder());
     chooseMethod("cod");
     toast.success("Order confirmed (COD)", `Order ${orderNumber ?? orderId} payable via Cash on Delivery.`);
     notifyOrderEvent({
@@ -252,7 +252,7 @@ export function PaymentSection({ total, onPaymentComplete, gstin, gstinError, sh
       const result = await placeOrder({ ...cartPayload(), paymentMethod: "cod" });
       if (result.success && result.orderId) {
         const due = result.total ?? total;
-        clearCart();
+        clearCart(); void import("@/lib/server-cart").then((m) => m.clearServerCartAfterOrder());
         toast.success("Order placed!", `Order ${result.orderNumber ?? result.orderId} confirmed — pay on delivery`);
         notifyOrderEvent({
           title: "Order placed (COD)",

@@ -53,11 +53,13 @@ const DEV_CONNECT_EXTRA =
 
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${DEV_CSP_EXTRA} https://checkout.razorpay.com https://cdn.razorpay.com`,
+  // blob: + wasm-unsafe-eval: Tesseract.js OCR worker (lazy, on-device slip reading)
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:${DEV_CSP_EXTRA} https://checkout.razorpay.com https://cdn.razorpay.com`,
+  "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline' https://cdn.razorpay.com",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https://cdn.razorpay.com",
-  `connect-src 'self' https://api.modit.in https://api.razorpay.com https://lumberjack.razorpay.com${DEV_CONNECT_EXTRA}`,
+  `connect-src 'self' https://api.modit.in https://api.razorpay.com https://lumberjack.razorpay.com https://cdn.jsdelivr.net${DEV_CONNECT_EXTRA}`,
   "frame-src https://api.razorpay.com https://checkout.razorpay.com",
   "frame-ancestors 'self'",
   "base-uri 'self'",

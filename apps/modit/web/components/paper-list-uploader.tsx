@@ -14,7 +14,39 @@ export function PaperListUploader({ onExtracted }: PaperListUploaderProps) {
   const [rawText, setRawText] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [extractedCount, setExtractedCount] = useState<number | null>(null);
+  const [ocrStatus, setOcrStatus] = useState<"idle" | "running" | "done" | "failed">("idle");
+  const [ocrProgress, setOcrProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // On-device OCR (Tesseract.js, lazy-loaded): reads the slip photo so the
+  // user only has to review/fix the text, then the catalog parser maps it.
+  const runOcr = async (imageUrl: string) => {
+    setOcrStatus("running");
+    setOcrProgress(0);
+    try {
+      const { createWorker } = await import("tesseract.js");
+      // Same-origin worker + WASM core (public/tesseract) so CSP stays tight
+      // (no CDN scripts); only the eng traineddata loads from CDN.
+      const worker = await createWorker("eng", 1 as any, {
+        workerPath: "/tesseract/worker.min.js",
+        corePath: "/tesseract/",
+        logger: (m: any) => {
+          if (m?.status === "recognizing text") setOcrProgress(Math.round((m.progress ?? 0) * 100));
+        },
+      } as any);
+      const { data } = await worker.recognize(imageUrl);
+      await worker.terminate();
+      const text = (data?.text ?? "").trim();
+      if (text) {
+        setRawText(text);
+        setOcrStatus("done");
+      } else {
+        setOcrStatus("failed");
+      }
+    } catch {
+      setOcrStatus("failed");
+    }
+  };
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -25,9 +57,9 @@ export function PaperListUploader({ onExtracted }: PaperListUploaderProps) {
       const url = reader.result as string;
       setImagePreview(url);
       setExtractedCount(null);
-      // Honest flow: the photo is attached as context for the RFQ. Material
-      // extraction runs on the slip text the user types/pastes below (or a
-      // sample) — never on invented default text.
+      // Read the slip on-device; the recognized text lands in the editable
+      // textarea below for review before catalog matching.
+      void runOcr(url);
     };
     reader.readAsDataURL(file);
   };
@@ -53,6 +85,8 @@ export function PaperListUploader({ onExtracted }: PaperListUploaderProps) {
     setImagePreview(null);
     setRawText("");
     setExtractedCount(null);
+    setOcrStatus("idle");
+    setOcrProgress(0);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -68,7 +102,7 @@ export function PaperListUploader({ onExtracted }: PaperListUploaderProps) {
               Upload Handwritten Paper List / Photo
             </h4>
             <p className="text-micro text-[#6B5B83]">
-              Attach a photo of the site slip, then type or paste its text — we match each line to real catalog items
+              Photo of the site slip — we read it on-device, you review the text, and each line matches to real catalog items
             </p>
           </div>
         </div>
@@ -103,6 +137,19 @@ export function PaperListUploader({ onExtracted }: PaperListUploaderProps) {
               ) : extractedCount !== null ? (
                 <p className="text-micro font-bold text-[#7CB518] mt-0.5">
                   ✓ {extractedCount} items identified & added below
+                </p>
+              ) : ocrStatus === "running" ? (
+                <p className="text-micro text-[#6B5B83] flex items-center gap-1 mt-0.5">
+                  <Loader2 className="h-3 w-3 animate-spin text-[#2D1B69]" />
+                  Reading your slip on-device… {ocrProgress > 0 ? `${ocrProgress}%` : ""}
+                </p>
+              ) : ocrStatus === "done" ? (
+                <p className="text-micro font-bold text-[#7CB518] mt-0.5">
+                  ✓ Text detected — review it below, then tap Match
+                </p>
+              ) : ocrStatus === "failed" ? (
+                <p className="text-micro font-semibold text-amber-600 mt-0.5">
+                  Couldn&apos;t read this photo automatically — type the slip text below
                 </p>
               ) : (
                 <p className="text-micro text-[#6B5B83]">Photo attached — now add the slip text below</p>

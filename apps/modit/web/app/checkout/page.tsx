@@ -113,6 +113,7 @@ export default function CheckoutPage() {
     const id = apiOrderId;
     removeCoupon();
     clearCart();
+    void import("@/lib/server-cart").then((m) => m.clearServerCartAfterOrder());
     setOrderId(id);
     setServerTotal(typeof due === "number" ? due : null);
     setOrderPlaced(true);

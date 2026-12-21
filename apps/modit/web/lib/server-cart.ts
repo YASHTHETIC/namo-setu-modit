@@ -128,3 +128,14 @@ export async function syncCartOnLogin(): Promise<void> {
   await pushLocalCartToServer();
   await pullServerCartIntoStore();
 }
+
+/** Deterministic post-order clear (success handlers call this directly so
+ * ordered items can't resurrect on the next login pull). */
+export async function clearServerCartAfterOrder(): Promise<void> {
+  if (!loggedIn()) return;
+  try {
+    await getModitApi().clearServerCart();
+  } catch {
+    /* local cart already cleared — server row expires harmlessly */
+  }
+}
