@@ -152,7 +152,7 @@ export default function AdminStoresPage() {
           disabled={seedCatalog.isPending}
           className="btn-shine flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#7CB518] text-white text-caption font-bold hover:bg-[#6A9C14] disabled:opacity-50"
         >
-          <Database className={`h-4 w-4 ${seedCatalog.isPending ? "animate-pulse" : ""}`} />
+          <Database className="h-4 w-4" />
           {seedCatalog.isPending ? "Seeding…" : "Seed catalog"}
         </button>
         <button

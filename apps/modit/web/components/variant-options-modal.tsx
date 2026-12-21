@@ -195,7 +195,7 @@ export function VariantOptionsModal({ open, onClose, product }: VariantOptionsMo
 
         <div className="p-4 space-y-4 overflow-y-auto flex-1 overscroll-contain">
           {shadeRequiredError && (
-            <div className="rounded-xl bg-amber-50 border border-amber-300 p-2.5 text-center text-caption font-bold text-amber-800 animate-pulse">
+            <div className="rounded-xl bg-amber-50 border border-amber-300 p-2.5 text-center text-caption font-bold text-amber-800">
               ⚠️ Please select a paint shade before adding to cart!
             </div>
           )}

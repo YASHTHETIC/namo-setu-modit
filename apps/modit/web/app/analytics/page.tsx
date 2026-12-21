@@ -51,7 +51,7 @@ export default function AnalyticsPage() {
           <p className="text-[var(--text-secondary)]">Procurement insights and reports</p>
         </div>
         <span className="hidden items-center gap-2 rounded-full bg-[var(--bg-subtle)] px-4 py-2 text-xs font-medium text-[var(--text-secondary)] sm:inline-flex">
-          <span className={`h-2 w-2 rounded-full ${isLive ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
+          <span className={`h-2 w-2 rounded-full ${isLive ? "bg-emerald-500" : "bg-amber-500"}`} />
           {isLive ? "Live API data" : "Preview mode (sign in as staff for live metrics)"}
         </span>
       </div>

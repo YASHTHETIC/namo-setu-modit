@@ -165,7 +165,7 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
       <div className="flex flex-col flex-1 gap-1 p-2 sm:p-3">
         <div className="flex items-center justify-between gap-1 text-tiny">
           <p className="flex items-center gap-1.5 font-bold text-[#5C4A7A]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518] shadow-[0_0_6px_#7CB518] animate-pulse" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518] shadow-[0_0_6px_#7CB518]" />
             <span className="tracking-wide text-tiny uppercase font-black text-[#5A8010]">60 MINS</span>
           </p>
           {live.shades && live.shades.length > 0 && (

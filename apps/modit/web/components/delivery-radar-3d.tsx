@@ -208,7 +208,7 @@ export function DeliveryRadar3D({
             style={{ left: `${p2.x}px`, top: `${p2.y}px` }}
           >
             <div className="relative">
-              <span className="absolute -inset-1 rounded-full bg-[#00BCD4]/40 animate-ping" />
+              <span className="absolute -inset-1 rounded-full bg-[#00BCD4]/40" />
               <div className="relative h-8 w-8 rounded-full bg-[#00BCD4] border-2 border-white shadow-cyber-cyan flex items-center justify-center text-[#150726]">
                 <MapPin className="h-4 w-4 fill-current" />
               </div>
@@ -229,7 +229,7 @@ export function DeliveryRadar3D({
               }}
             >
               <div className="relative">
-                <span className="absolute -inset-2 rounded-xl bg-[#7CB518]/30 animate-pulse" />
+                <span className="absolute -inset-2 rounded-xl bg-[#7CB518]/30" />
                 <div className="relative h-9 w-9 rounded-xl bg-gradient-to-tr from-[#7CB518] to-[#5A8010] border-2 border-white text-white shadow-[0_0_15px_rgba(124,181,24,0.7)] flex items-center justify-center">
                   <Truck className="h-4 w-4" />
                 </div>
@@ -261,7 +261,7 @@ export function DeliveryRadar3D({
       {/* Corridor & Satellites Status Strip */}
       <div className="mb-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between text-tiny text-white/80">
         <span className="flex items-center gap-1.5 font-bold">
-          <Radio className="h-3 w-3 text-[#7CB518] animate-pulse" />
+          <Radio className="h-3 w-3 text-[#7CB518]" />
           <span>MODIT Dispatch Radar &middot; Live Status Telemetry</span>
         </span>
         <span className="text-[#F8CB46] font-black tabular-nums">

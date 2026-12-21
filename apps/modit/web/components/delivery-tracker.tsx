@@ -93,7 +93,7 @@ export function DeliveryTracker({ track }: { track: DeliveryTrackRead }) {
                   step.done
                     ? "border-[#7CB518] bg-[#7CB518] text-white shadow-cyber-green"
                     : isCurrent
-                      ? "border-[#00BCD4] bg-white text-[#00BCD4] shadow-cyber-cyan animate-pulse"
+                      ? "border-[#00BCD4] bg-white text-[#00BCD4] shadow-cyber-cyan"
                       : "border-[#DDD6EE] bg-white text-[#9B8CB5]"
                 }`}
               >

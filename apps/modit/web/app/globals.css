@@ -772,7 +772,7 @@ img { display: block; max-width: 100%; }
 
 
 
-.product-grid > * {
+.product-grid > *:nth-child(-n+36) {
   opacity: 0;
   animation: gridRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
@@ -884,6 +884,8 @@ img { display: block; max-width: 100%; }
 .product-grid > *:nth-child(22) { animation-delay: 1050ms; }
 .product-grid > *:nth-child(23) { animation-delay: 1100ms; }
 .product-grid > *:nth-child(24) { animation-delay: 1150ms; }
+/* Cap cascade: children past the first dozen land together (no long flicker trail) */
+.product-grid > *:nth-child(n+13) { animation-delay: 300ms; }
 
 
 
@@ -1354,7 +1356,6 @@ input:focus:not(:focus-visible) {
   width: 30%;
   background: linear-gradient(90deg, transparent, rgba(248, 203, 70, 0.14), transparent);
   transform: translateX(-160%) skewX(-20deg);
-  animation: announceShine 7s ease-in-out infinite;
   pointer-events: none;
 }
 
@@ -1933,8 +1934,7 @@ body {
   inset: -50%;
   border-radius: 50%;
   background: radial-gradient(600px circle at 50% 50%, var(--ambient-accent-glow, rgba(124,181,24,0.35)), transparent 70%);
-  opacity: 0;
-  animation: ambientBreathe 5s var(--ease-out-expo) infinite alternate;
+  opacity: 0.5;
   pointer-events: none;
   z-index: 0;
 }
@@ -1959,11 +1959,11 @@ body {
 @keyframes pageIn {
   from {
     opacity: 0;
-    transform: translateY(22px) rotateX(8deg) scale(0.985);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) rotateX(0) scale(1);
+    transform: translateY(0);
   }
 }
 @keyframes pageOut {
@@ -3159,7 +3159,6 @@ body {
     linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
   background-size: 28px 28px;
-  animation: fx-grid-pan 12s linear infinite;
   mask-image: radial-gradient(ellipse at center, black 25%, transparent 78%);
   -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 78%);
 }
@@ -3300,8 +3299,9 @@ body {
 
 
 
-/* Product grids cascade in on mount / filter change */
-.product-grid > * { animation: fx-card-in 0.5s var(--motion-spring) both; }
+/* Product grids cascade in on mount / filter change (first batch only —
+   later infinite-scroll batches must not re-animate/flicker) */
+.product-grid > *:nth-child(-n+36) { animation: fx-card-in 0.5s var(--motion-spring) both; }
 
 
 
@@ -3463,7 +3463,7 @@ body {
 
 
 
-.fx-float-slow { animation: fx-float-y 5s ease-in-out infinite; }
+.fx-float-slow { animation: none; }
 
 
 
@@ -3476,7 +3476,7 @@ body {
 
 
 
-.fx-glow-dot { animation: fx-glow-pulse 2.2s ease-out infinite; }
+.fx-glow-dot { animation: none; }
 
 
 
@@ -3762,9 +3762,6 @@ body {
 /* Glowing icon orb: breathing halo + orbiting dashed ring + gentle float */
 .assured-orb {
   position: relative;
-  animation:
-    orb-breathe 3.2s ease-in-out infinite,
-    trust-badge-float 4.5s ease-in-out infinite;
 }
 
 
@@ -3832,7 +3829,6 @@ body {
 /* Animated gradient top line */
 .strip-line {
   background-size: 200% 100%;
-  animation: strip-pan 6s linear infinite;
 }
 
 
@@ -4169,15 +4165,14 @@ html[data-app-installed="true"] .install-app-cta {
   .btn-add::after { display: none; }
 }
 
-/* Support-chat dock bubble: soft attention pulse. */
+/* Support-chat dock bubble: steady soft ring (no pulsing). */
 .dock-bubble::before,
 .dock-bubble-docked::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  box-shadow: 0 0 0 0 rgba(45, 27, 105, 0.35);
-  animation: dockPulse 2.8s var(--ease-out-expo) infinite;
+  box-shadow: 0 0 0 5px rgba(45, 27, 105, 0.10);
   pointer-events: none;
 }
 @keyframes dockPulse {
@@ -4189,10 +4184,9 @@ html[data-app-installed="true"] .install-app-cta {
   .dock-bubble::before, .dock-bubble-docked::before { animation: none; }
 }
 
-/* Shimmering gradient text (hero highlight word). */
+/* Gradient text (hero highlight word) — steady, no shimmer cycling. */
 .text-shimmer {
   background-size: 200% auto;
-  animation: textShimmer 4s linear infinite;
 }
 @keyframes textShimmer {
   to { background-position: -200% center; }
@@ -4201,7 +4195,7 @@ html[data-app-installed="true"] .install-app-cta {
   .text-shimmer { animation: none; }
 }
 
-/* Periodic light sweep across the card's category accent stripe. */
+/* Light sweep across the card's category accent stripe — hover only. */
 .stripe-shine { position: relative; overflow: hidden; }
 .stripe-shine::after {
   content: "";
@@ -4209,7 +4203,9 @@ html[data-app-installed="true"] .install-app-cta {
   inset: 0;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
   transform: translateX(-100%) skewX(-20deg);
-  animation: stripeSweep 3.6s var(--ease-out-expo) infinite;
+}
+.group:hover .stripe-shine::after {
+  animation: stripeSweep 0.9s var(--ease-out-expo);
 }
 @keyframes stripeSweep {
   55%, 100% { transform: translateX(230%) skewX(-20deg); }
@@ -4362,7 +4358,6 @@ html[data-app-installed="true"] .install-app-cta {
 .aurora-mesh {
   background: linear-gradient(135deg, #0b0318 0%, #150726 40%, #2D1B69 80%, #1e0d36 100%);
   background-size: 200% 200%;
-  animation: auroraWave 12s ease infinite;
 }
 
 /* Futuristic Neon Badge */
@@ -4383,7 +4378,6 @@ html[data-app-installed="true"] .install-app-cta {
   background-size: 250% auto;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: auroraWave 8s linear infinite;
 }
 
 /* Futuristic Card Lift with Dynamic Ambient Halo */
@@ -4557,7 +4551,7 @@ html[data-app-installed="true"] .install-app-cta {
   }
 }
 .vfx-laser-pulse {
-  animation: vfxLaserPulse 4s ease-in-out infinite;
+  animation: none;
 }
 
 @keyframes vfxFloat3D {
@@ -4569,7 +4563,7 @@ html[data-app-installed="true"] .install-app-cta {
   }
 }
 .vfx-float-3d {
-  animation: vfxFloat3D 6s ease-in-out infinite;
+  animation: none;
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════

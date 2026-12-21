@@ -390,7 +390,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       <div className="fx-page min-h-screen bg-[#F8F6FC]">
         <div className="relative overflow-hidden" style={{ background: "linear-gradient(135deg, #2D1B69 0%, #150726 60%, #150726 100%)" }}>
           <div className="relative z-10 max-w-[800px] mx-auto px-4 pt-4 pb-6 sm:px-6">
-            <div className="flex items-center gap-3 animate-pulse">
+            <div className="flex items-center gap-3">
               <div className="h-5 w-5 bg-white/20 rounded" />
               <div className="h-5 w-32 bg-white/20 rounded" />
             </div>
@@ -398,7 +398,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         </div>
         <div className="mx-auto max-w-[800px] px-4 py-6 space-y-4">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="rounded-2xl border border-[#DDD6EE] bg-white p-5 animate-pulse">
+            <div key={i} className="rounded-2xl border border-[#DDD6EE] bg-white p-5">
               <div className="space-y-3"><div className="h-4 w-48 bg-[#F0ECF9] rounded" /><div className="h-3 w-32 bg-[#F0ECF9] rounded" /></div>
             </div>
           ))}
@@ -490,7 +490,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <div className="p-5 text-white">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <Navigation className="h-4 w-4 animate-pulse" />
+                  <Navigation className="h-4 w-4" />
                   <span className="text-body-sm font-bold">Live Tracking</span>
                   <span className="text-tiny text-white/60">· auto-updates every 30s</span>
                 </div>

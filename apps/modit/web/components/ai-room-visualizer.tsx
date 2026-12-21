@@ -209,7 +209,7 @@ export function AiRoomVisualizer({
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 bg-[#0C0313]/90">
           <div className="flex items-center gap-2.5">
             <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#7CB518] to-[#2D1B69] flex items-center justify-center text-white shadow-md">
-              <Sparkles className="h-4 w-4 text-[#F8CB46] animate-pulse" />
+              <Sparkles className="h-4 w-4 text-[#F8CB46]" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -254,7 +254,7 @@ export function AiRoomVisualizer({
                 <span className="flex items-center gap-2 rounded-full bg-black/60 backdrop-blur-md px-3 py-1 text-tiny font-mono text-white/90 border border-white/15 shadow-sm">
                   <span className="h-2.5 w-2.5 rounded-full border border-white/40 shadow-xs flex-shrink-0" style={{ backgroundColor: selectedShadeHex }} />
                   <span>AI TINT ENGINE · {finish.toUpperCase()} ({coats} COATS)</span>
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518] animate-pulse" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518]" />
                 </span>
               </div>
 

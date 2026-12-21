@@ -223,7 +223,7 @@ export function CartDrawer() {
                             <button
                               type="button"
                               onClick={() => setFixShadeProduct(resolveProduct(item.product))}
-                              className="inline-flex items-center gap-1 rounded-md bg-amber-50 border border-amber-300 px-2 py-0.5 text-tiny font-black text-amber-800 hover:bg-amber-100 animate-pulse"
+                              className="inline-flex items-center gap-1 rounded-md bg-amber-50 border border-amber-300 px-2 py-0.5 text-tiny font-black text-amber-800 hover:bg-amber-100"
                             >
                               ⚠️ Pick Colour Shade ▾
                             </button>

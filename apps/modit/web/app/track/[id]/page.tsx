@@ -32,7 +32,7 @@ export default function TrackDeliveryPage({
 
       {isLoading && (
         <div className="rounded-2xl border border-[#DDD6EE] bg-white p-8 text-center shadow-sm">
-          <p className="animate-pulse text-sm font-semibold text-[#9B8CB5]">
+          <p className="text-sm font-semibold text-[#9B8CB5]">
             Locating your rider…
           </p>
         </div>

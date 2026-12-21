@@ -69,7 +69,7 @@ export function CanvaSpotlightBanner() {
             {/* Left Column: Canva Showcase Copy & Shade Swatches */}
             <div className="lg:col-span-7 flex flex-col justify-center">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 backdrop-blur-md px-3 py-1 text-tiny font-mono font-bold text-white border border-white/15 w-fit mb-2 shadow-xs">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518] animate-ping" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518]" />
                 <span className="text-[#F8CB46] font-black uppercase tracking-wider">CANVA DESIGN STUDIO</span>
                 <span className="text-white/40">·</span>
                 <span className="text-white/80">3D INTERACTIVE FINISH</span>
@@ -95,7 +95,7 @@ export function CanvaSpotlightBanner() {
               <div className="mt-4 pt-4 border-t border-white/10">
                 <div className="flex items-center justify-between gap-2 mb-2.5">
                   <span className="text-tiny font-mono font-bold text-white/80 uppercase tracking-wider flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518] animate-pulse" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518]" />
                     Choose your backdrop shade:
                   </span>
                   <span className="text-tiny font-mono font-extrabold text-[#150726] bg-white px-2.5 py-0.5 rounded-full shadow-xs">
@@ -165,7 +165,7 @@ export function CanvaSpotlightBanner() {
               >
                 {/* Canva Floating Cue: MOVE TO EXPLORE ↗ */}
                 <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-1.5 text-tiny font-mono font-extrabold uppercase text-white bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/15 shadow-sm">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518] animate-ping" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518]" />
                   <span>MOVE TO EXPLORE ↗</span>
                 </div>
 

@@ -88,7 +88,7 @@ export function MacroZoom({ src, alt, className = "", zoom = 2.5, lensSize = 140
         />
       )}
       {lens && lens.active && (
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur text-xs font-black text-white border border-white/20 shadow-lg animate-pulse">
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur text-xs font-black text-white border border-white/20 shadow-lg">
           <span className="h-2 w-2 rounded-full bg-[#7CB518]" /> Macro {Math.round(zoom * 10)}×
         </div>
       )}

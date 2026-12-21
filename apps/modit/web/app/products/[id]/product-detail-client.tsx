@@ -501,7 +501,7 @@ export default function ProductDetailPage({
                 />
                 <div className="relative z-10">
                   <span className="text-micro font-mono font-black uppercase tracking-wider text-[#7CB518] flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518] animate-pulse" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518]" />
                     THE ULTIMATE EXTERIOR FINISH
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-black text-[#150726] tracking-tight mt-1">
@@ -664,7 +664,7 @@ export default function ProductDetailPage({
           {product.hasShades && product.shades && product.shades.length > 0 && (
             <div id="shade-picker-section" className={`rounded-2xl border border-[#EDE7F6] bg-[#F5F2FC] p-4 transition-all shadow-xs ${shadeWarning ? "ring-2 ring-amber-400 p-4 bg-amber-50/30" : ""}`}>
               {shadeWarning && (
-                <div className="mb-3 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-caption font-bold text-amber-800 text-center animate-bounce">
+                <div className="mb-3 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-caption font-bold text-amber-800 text-center">
                   ⚠️ Please select a paint shade or enter a color code before adding to cart
                 </div>
               )}
@@ -695,7 +695,7 @@ export default function ProductDetailPage({
                 >
                   <div className="flex items-center gap-2">
                     <div className="h-7 w-7 rounded-lg bg-white/10 flex items-center justify-center">
-                      <Sparkles className="h-4 w-4 text-[#F8CB46] animate-pulse" />
+                      <Sparkles className="h-4 w-4 text-[#F8CB46]" />
                     </div>
                     <div className="text-left">
                       <p className="text-body-sm font-black leading-tight text-white">Product Exposure · AI Room Visualizer</p>

@@ -996,7 +996,7 @@ function ProductsContent() {
                     type="button"
                     onClick={showMoreProducts}
                     disabled={isLoadingBatch}
-                    className="group relative flex items-center gap-2.5 rounded-2xl border border-[#2D1B69]/15 bg-white px-6 py-3 text-sm font-bold text-[#2D1B69] shadow-xs transition-all hover:border-[#7CB518] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 cursor-pointer"
+                    className="group relative flex min-w-[280px] items-center justify-center gap-2.5 rounded-2xl border border-[#2D1B69]/15 bg-white px-6 py-3 text-sm font-bold text-[#2D1B69] shadow-xs transition-all hover:border-[#7CB518] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 cursor-pointer"
                   >
                     {isLoadingBatch ? (
                       <>
@@ -1013,7 +1013,7 @@ function ProductsContent() {
                     )}
                   </button>
                   <p className="text-micro font-medium text-[#9B8CB5] flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518] animate-pulse" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518]" />
                     Scroll down to auto-load or click button above
                   </p>
                 </div>

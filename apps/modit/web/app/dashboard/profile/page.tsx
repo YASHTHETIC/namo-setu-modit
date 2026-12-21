@@ -604,7 +604,7 @@ function SessionsTab() {
               </div>
               {session.is_current && (
                 <span className="shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-tiny font-bold bg-[#F0F9E8] text-[#7CB518]">
-                  <div className="h-1.5 w-1.5 rounded-full bg-[#7CB518] animate-pulse" /> Current
+                  <div className="h-1.5 w-1.5 rounded-full bg-[#7CB518]" /> Current
                 </span>
               )}
             </div>

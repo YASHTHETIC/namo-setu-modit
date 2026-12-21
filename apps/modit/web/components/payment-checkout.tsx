@@ -426,7 +426,7 @@ export function PaymentSection({ total, onPaymentComplete, gstin, gstinError, sh
       {/* Server reachability — fail fast with retry instead of at tap */}
       {serverUp === false && (
         <div className="rounded-xl bg-[#FFFBF5] border border-[#FF9800]/40 px-4 py-3 flex items-center gap-3">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#FF9800] animate-pulse shrink-0" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#FF9800] shrink-0" />
           <p className="flex-1 text-caption font-semibold text-[#150726]">
             Cannot reach the server. Check your connection before placing the order.
           </p>
