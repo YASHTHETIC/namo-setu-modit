@@ -71,6 +71,9 @@ function RippleButton({ children, className = "", ...props }: React.ButtonHTMLAt
 export default function HomeClient() {
   const cartItems = useCartStore((s) => s.items);
   const cartCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
+  const [cartMounted, setCartMounted] = useState(false);
+  useEffect(() => { setCartMounted(true); }, []);
+  const shownCartCount = cartMounted ? cartCount : 0;
   const cartTotal = cartItems.reduce((sum, i) => sum + i.product.price * i.quantity, 0);
   const router = useRouter();
   const openDrawer = useCartUi((s) => s.openDrawer);
@@ -307,7 +310,7 @@ export default function HomeClient() {
             </button>
             <button onClick={() => openDrawer()} aria-label="Open cart" className="relative p-2.5 text-white/90 hover:text-white transition-all hover:scale-105 active:scale-95 rounded-xl hover:bg-white/10 border border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.3)]">
               <ShoppingCart className="h-5 w-5" />
-              {cartCount > 0 && (
+              {shownCartCount > 0 && (
                 <span className="absolute -top-1 -right-1 h-[20px] min-w-[20px] rounded-full bg-[#E91E63] text-tiny font-black text-white flex items-center justify-center px-1 shadow-[0_0_12px_rgba(233,30,99,0.7)] animate-cart-pop border border-white/30">
                   {cartCount > 99 ? "99+" : cartCount}
                 </span>

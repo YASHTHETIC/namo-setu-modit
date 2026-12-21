@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { X, GitCompareArrows } from "lucide-react";
@@ -11,8 +12,11 @@ const HIDDEN_ROUTES = ["/checkout", "/payment", "/orders", "/cart"];
 export function ComparisonBar() {
   const pathname = usePathname();
   const { items, removeFromCompare, clearCompare } = useComparisonStore();
+  // Mount-gated: persisted compare list exists only on the client.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
 
-  if (items.length === 0) return null;
+  if (!mounted || items.length === 0) return null;
   const currentPath = pathname ?? "";
   if (HIDDEN_ROUTES.some((r) => currentPath === r || currentPath.startsWith(`${r}/`))) return null;
 

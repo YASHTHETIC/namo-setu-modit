@@ -176,7 +176,7 @@ export function FlashDeals() {
                 >
                   <div className="product-image-shine" />
                   {product.images[0] ? (
-                    <div className="h-full w-full flex items-center justify-center">
+                    <div className="relative h-full w-full flex items-center justify-center">
                       <Image
                         src={product.images[0]}
                         alt={product.name}

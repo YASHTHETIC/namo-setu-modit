@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Package } from "lucide-react";
 import type { Product } from "@/lib/product-data";
 import { useCartStore } from "@/lib/cart-store";
+import { useMounted } from "@/lib/use-mounted";
 import { useWishlistToggle } from "@/lib/use-wishlist-toggle";
 import { resolveProduct } from "@/lib/pricing";
 import { VariantOptionsModal, optionsLabel } from "@/components/variant-options-modal";
@@ -28,6 +29,7 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
   const addItem = useCartStore((s) => s.addItem);
   const stepDown = useCartStore((s) => s.stepDown);
   const items = useCartStore((s) => s.items);
+  const mounted = useMounted();
   const live = resolveProduct(product);
   const defaultVar = live.defaultVariant ?? live.variants?.[0] ?? null;
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
@@ -41,7 +43,7 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
   const existing = items.find(
     (i) => i.product.id === product.id && (i.variantId ?? null) === effectiveVariantId
   );
-  const qty = existing?.quantity ?? 0;
+  const qty = mounted ? (existing?.quantity ?? 0) : 0;
   const optLabel = optionsLabel(live);
 
   const selectedVariant = effectiveVariantId

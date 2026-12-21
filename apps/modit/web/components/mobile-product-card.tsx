@@ -10,6 +10,7 @@ import { usePincode } from "@/lib/pincode-context";
 import type { DisplayProduct } from "@/lib/pricing";
 import { VariantOptionsModal, optionsLabel } from "@/components/variant-options-modal";
 import { useAddToCart } from "@/lib/use-add-to-cart";
+import { useMounted } from "@/lib/use-mounted";
 import { productLink, formatINR } from "@/lib/utils";
 
 /** Parse "50kg" / "5 kg" / "20 L" into { qty, label } for per-unit pricing. */
@@ -55,7 +56,8 @@ export function MobileProductCard({ product, eager = false }: { product: Display
   const catColor = { accent: catColorAccent };
 
   const lines = items.filter((i) => i.product.id === product.id);
-  const qty = lines.reduce((s, i) => s + i.quantity, 0);
+  const mounted = useMounted();
+  const qty = mounted ? lines.reduce((s, i) => s + i.quantity, 0) : 0;
   const stepLine = lines.find((i) => !i.variantId) ?? lines[0];
 
   const discountPct = product.mrp > product.price ? Math.round(((product.mrp - product.price) / product.mrp) * 100) : 0;

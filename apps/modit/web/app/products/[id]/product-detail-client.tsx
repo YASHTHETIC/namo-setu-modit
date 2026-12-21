@@ -43,6 +43,7 @@ import { usePincode } from "@/lib/pincode-context";
 import { useRequireLogin } from "@/lib/use-auth";
 import { useAddToCart } from "@/lib/use-add-to-cart";
 import { useCartStore } from "@/lib/cart-store";
+import { useMounted } from "@/lib/use-mounted";
 import { formatINR, productLink } from "@/lib/utils";
 import { useWishlistToggle } from "@/lib/use-wishlist-toggle";
 import { useRecentlyViewed } from "@/lib/recently-viewed";
@@ -291,9 +292,12 @@ export default function ProductDetailPage({
   }, [product, hasShadeOptions, quantity, tryAdd, activeVariantId, selectedShade, customColorCode, chosenShadeColor]);
 
   // Blinkit stepper: current selection's cart qty, adjustable in place.
+  // Mount-gated: persisted cart is empty on the server, so the stepper must
+  // not render until after hydration (mismatch flash otherwise).
   const cartLines = useCartStore((s) => s.items);
   const stepDown = useCartStore((s) => s.stepDown);
-  const inCartQty = !product
+  const mounted = useMounted();
+  const inCartQty = !mounted || !product
     ? 0
     : cartLines
         .filter(

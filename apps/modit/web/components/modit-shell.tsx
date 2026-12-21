@@ -120,6 +120,11 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
 
   const cartItems = useCartStore((state) => state.items);
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  // Persisted cart rehydrates only on the client — gate cart chrome until
+  // mounted so server (empty) and first client render agree (no hydration flash).
+  const [cartMounted, setCartMounted] = useState(false);
+  useEffect(() => { setCartMounted(true); }, []);
+  const shownCartCount = cartMounted ? cartCount : 0;
   const openDrawer = useCartUi((s) => s.openDrawer);
 
   const megaMenuItems = useMemo(
@@ -344,9 +349,9 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
 
           {/* Desktop: cart button (gray when empty, green with total when filled) + account */}
           <div className="ml-auto hidden items-center gap-2 lg:flex">
-            <button onClick={() => openDrawer()} className={`relative inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-lg transition-all ${cartCount > 0 ? "bg-[#7CB518] hover:bg-[#6A9C14] shadow-green-500/25" : "bg-white/10 hover:bg-white/15 ring-1 ring-white/15 shadow-black/30"}`} aria-label="Open cart">
+            <button onClick={() => openDrawer()} className={`relative inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-lg transition-all ${shownCartCount > 0 ? "bg-[#7CB518] hover:bg-[#6A9C14] shadow-green-500/25" : "bg-white/10 hover:bg-white/15 ring-1 ring-white/15 shadow-black/30"}`} aria-label="Open cart">
               <ShoppingCart className="h-5 w-5" />
-              {cartCount > 0 ? (
+              {shownCartCount > 0 ? (
                 <span className="tabular-nums">{cartCount} item{cartCount === 1 ? "" : "s"} · ₹{cartItems.reduce((s, i) => s + (i.unitPrice ?? i.product.price) * i.quantity, 0).toLocaleString("en-IN")}</span>
               ) : (
                 "My Cart"
@@ -419,7 +424,7 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
             </button>
             <button onClick={() => openDrawer()} className="relative touch-target rounded-full text-white/70 hover:bg-white/10 hover:text-white transition-colors" aria-label="Open cart">
               <ShoppingCart className="h-5 w-5" />
-              {cartCount > 0 && (
+              {shownCartCount > 0 && (
                 <span className="absolute right-0 top-0 flex min-h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[#E91E63] px-1 text-tiny font-bold text-white shadow-lg shadow-pink-500/30">
                   {cartCount > 99 ? "99+" : cartCount}
                 </span>
