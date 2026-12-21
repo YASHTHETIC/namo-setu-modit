@@ -232,7 +232,7 @@ function LoginForm() {
                       className="w-full border-2 border-[#E8E0F0] rounded-xl pl-11 pr-11 py-3 text-body-md text-[#150726] placeholder:text-[#B8A9CC] focus:outline-none focus:border-[#7CB518] focus:ring-2 focus:ring-[#7CB518]/10 transition-all"
                     />
                     <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9B8CB5] hover:text-[#2D1B69] transition-colors">
-                      {showPassword ? <EyeOff className="h-4.5 w-4.5" /> : <Eye className="h-4.5 w-4.5" />}
+                      {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
                     </button>
                   </div>
                 </div>
@@ -244,7 +244,7 @@ function LoginForm() {
                 >
                   {loginMutation.isPending ? (
                     <span className="flex items-center justify-center gap-2">
-                      <span className="h-4.5 w-4.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      <span className="h-[18px] w-[18px] border-2 border-white/30 border-t-white rounded-full animate-spin" />
                       Signing in...
                     </span>
                   ) : "Sign In"}

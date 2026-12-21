@@ -198,7 +198,7 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
             <div ref={searchRef} className="relative w-full">
               <div className="flex h-11 md:h-12 lg:h-13 items-center overflow-hidden rounded-2xl border border-white/20 bg-white/95 backdrop-blur-md shadow-sm transition-all focus-within:shadow-[0_0_25px_rgba(124,181,24,0.3)] focus-within:border-[#7CB518]">
                 <div className="pl-4.5 flex items-center pointer-events-none flex-shrink-0">
-                  <Search className="h-4.5 w-4.5 text-[#9B8CB5]" />
+                  <Search className="h-[18px] w-[18px] text-[#9B8CB5]" />
                 </div>
                 <input
                   type="text"

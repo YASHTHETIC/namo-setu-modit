@@ -372,14 +372,6 @@ export default function HomeClient() {
 
         <div className="relative z-10 p-3.5 min-[390px]:p-4 sm:p-6 lg:p-8 flex items-center justify-between gap-2.5 sm:gap-4 lg:gap-6">
           <div className="flex-1 min-w-0 pr-1 sm:pr-4">
-            <div className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-2xl sm:rounded-full bg-white/10 backdrop-blur-xl border border-white/25 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-micro sm:text-tiny font-black text-white mb-2 sm:mb-3.5 shadow-glass-specular max-w-full">
-              <span className="h-1.5 sm:h-2 w-1.5 sm:w-2 rounded-full bg-[#7CB518] shadow-[0_0_8px_#7CB518] flex-shrink-0" />
-              <span className="text-[#F8CB46] font-black tracking-wider uppercase">60-MIN SITE DROP</span>
-              <span className="text-white/40">·</span>
-              <span className="text-white/90">FREE OVER ₹5,000</span>
-              <span className="hidden sm:inline text-white/40">·</span>
-              <span className="hidden sm:inline text-[#00BCD4] font-black uppercase">LIVE GPS</span>
-            </div>
             <h1 className="text-white text-title-md sm:text-title-lg lg:text-display font-black leading-tight tracking-tight">
               Site Material, <span className="text-holo drop-shadow-[0_0_25px_rgba(124,181,24,0.5)]">On Door</span>
             </h1>

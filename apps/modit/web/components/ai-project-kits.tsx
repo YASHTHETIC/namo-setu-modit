@@ -160,7 +160,7 @@ export function AiProjectKitsSection() {
               Site Project Kits
             </h2>
             <p className="text-caption text-[#9B8CB5] mt-0.5">
-              Complete pre-calculated material bundles — delivered in 60 minutes to your site.
+              Complete pre-calculated material bundles for your site.
             </p>
           </div>
 
@@ -206,7 +206,7 @@ export function AiProjectKitsSection() {
             return (
               <div
                 key={kit.id}
-                className="card-2028 card-3d-inner transform-3d group relative flex flex-col rounded-3xl border border-[#E8E0F7] bg-white p-4.5 shadow-[0_4px_16px_rgba(26,10,51,0.05)] transition-all duration-300 hover:border-[#7CB518]/60 hover:shadow-[0_20px_40px_-10px_rgba(45,27,105,0.2),0_0_15px_-3px_rgba(124,181,24,0.25)] hover:-translate-y-1.5 overflow-hidden"
+                className="card-2028 card-3d-inner transform-3d group relative flex flex-col rounded-3xl border border-[#E8E0F7] bg-white p-[18px] shadow-[0_4px_16px_rgba(26,10,51,0.05)] transition-all duration-300 hover:border-[#7CB518]/60 hover:shadow-[0_20px_40px_-10px_rgba(45,27,105,0.2),0_0_15px_-3px_rgba(124,181,24,0.25)] hover:-translate-y-1.5 overflow-hidden"
               >
                 {/* 2028 Specular Sheen */}
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
@@ -217,7 +217,7 @@ export function AiProjectKitsSection() {
                       className="flex h-9 w-9 items-center justify-center rounded-xl flex-shrink-0 shadow-xs"
                       style={{ background: `${kit.accentColor}1A`, border: `1.5px solid ${kit.accentColor}4D` }}
                     >
-                      <Icon className="h-4.5 w-4.5" style={{ color: kit.accentColor }} />
+                      <Icon className="h-[18px] w-[18px]" style={{ color: kit.accentColor }} />
                     </span>
                     <div>
                       <span className="text-micro font-black tracking-wider uppercase text-[#9B8CB5]">
@@ -262,15 +262,12 @@ export function AiProjectKitsSection() {
                     <span className="text-micro font-extrabold text-[#2D1B69] block">
                       {resolved.resolvedItems.length} Verified Items
                     </span>
-                    <span className="text-micro text-[#7CB518] font-bold flex items-center justify-end gap-1">
-                      <Clock className="h-2.5 w-2.5" /> 60m delivery
-                    </span>
                   </div>
                 </div>
 
                 {/* Footer / Price & Action */}
-                <div className="mt-auto flex items-center justify-between pt-1">
-                  <div>
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="min-w-0">
                     <div className="flex items-baseline gap-1.5">
                       <span className="text-title-sm font-black text-[#150726] tabular-nums">
                         {formatINR2(resolved.totalBundlePrice)}

@@ -41,24 +41,10 @@ export function SiteFooter({ className = "" }: { className?: string }) {
                 <ModitLogo className="h-[44px] w-auto drop-shadow-sm" />
               </div>
               <p className="mt-4 max-w-md text-sm leading-relaxed text-[#6B5B83]">
-                Materials on Door — cement, paint, tiles, electricals &amp; steel with 60-minute express GPS dispatch and verified B2B GST tax invoices.
+                Materials on Door — cement, paint, tiles, electricals &amp; steel delivered to your site.
               </p>
-              <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD6EE] bg-white px-3.5 py-1.5 text-[#2D1B69] shadow-xs hover:border-[#7CB518] transition-colors">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#7CB518]" />
-                  GST Invoices
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD6EE] bg-white px-3.5 py-1.5 text-[#2D1B69] shadow-xs hover:border-[#00BCD4] transition-colors">
-                  <Truck className="h-3.5 w-3.5 text-[#00BCD4]" />
-                  60-Min Express
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD6EE] bg-white px-3.5 py-1.5 text-[#2D1B69] shadow-xs hover:border-[#E91E63] transition-colors">
-                  <RotateCcw className="h-3.5 w-3.5 text-[#E91E63]" />
-                  7-Day Returns
-                </span>
-              </div>
               {showAppCta && (
-                <div className="mt-5 hidden flex-wrap gap-2 sm:flex hide-in-app install-app-cta" data-hide-in-app="true">
+                <div className="mt-5 flex flex-wrap gap-2 lg:hidden hide-in-app install-app-cta" data-hide-in-app="true">
                   <button
                     onClick={handleInstall}
                     className="flex items-center gap-3 rounded-2xl border border-[#DDD6EE] bg-white px-4 py-2.5 transition-all hover:border-[#2D1B69] hover:shadow-md hover:scale-102 active:scale-95 cursor-pointer"

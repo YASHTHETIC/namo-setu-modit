@@ -147,7 +147,7 @@ export function CanvaSpotlightBanner() {
                 </button>
                 <Link
                   href="/products?category=painting"
-                  className="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-4.5 py-2.5 text-caption sm:text-body-sm font-bold text-white transition-all active:scale-95"
+                  className="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-[18px] py-2.5 text-caption sm:text-body-sm font-bold text-white transition-all active:scale-95"
                 >
                   Browse 80+ Paints <ArrowRight className="h-4 w-4" />
                 </Link>

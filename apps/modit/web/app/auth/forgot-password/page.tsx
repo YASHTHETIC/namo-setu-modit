@@ -67,7 +67,7 @@ export default function ForgotPasswordPage() {
                     </div>
                   </div>
                   <button type="submit" disabled={forgotMutation.isPending} className="w-full h-12 rounded-xl bg-[#7CB518] text-white text-body-lg font-bold hover:bg-[#6A9C14] transition-all hover:scale-[1.01] active:scale-[0.99] shadow-lg shadow-green-500/25 disabled:opacity-50 disabled:cursor-not-allowed">
-                    {forgotMutation.isPending ? <span className="flex items-center justify-center gap-2"><span className="h-4.5 w-4.5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Sending...</span> : "Send reset link"}
+                    {forgotMutation.isPending ? <span className="flex items-center justify-center gap-2"><span className="h-[18px] w-[18px] border-2 border-white/30 border-t-white rounded-full animate-spin" /> Sending...</span> : "Send reset link"}
                   </button>
                 </form>
               )}
