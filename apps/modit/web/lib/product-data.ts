@@ -425,10 +425,10 @@ export const products: Product[] = [
       { name: "Stone Grey", code: "#928E85", family: "Grey" },
     ],
     variants: [
-      { id: "12-1l", label: "1L", unit: "Can (1 L)", unitCode: "CAN", price: 2400, mrp: 2880, discount: 17, bulkPrice: 2280, bulkMinQty: 10, stockLevel: 1000 },
-      { id: "12-4l", label: "4L", unit: "Can (4 L)", unitCode: "CAN", price: 9120, mrp: 10944, discount: 17, bulkPrice: 8664, bulkMinQty: 10, stockLevel: 800 },
-      { id: "12-10l", label: "10L", unit: "Can (10 L)", unitCode: "CAN", price: 20400, mrp: 24480, discount: 17, bulkPrice: 19380, bulkMinQty: 10, stockLevel: 500 },
-      { id: "12-20l", label: "20L", unit: "Can (20 L)", unitCode: "CAN", price: 38400, mrp: 46080, discount: 17, bulkPrice: 36480, bulkMinQty: 5, stockLevel: 300 },
+      { id: "12-1l", label: "1L", unit: "Can (1 L)", unitCode: "CAN", price: 200, mrp: 240, discount: 17, bulkPrice: 190, bulkMinQty: 10, stockLevel: 1000 },
+      { id: "12-4l", label: "4L", unit: "Can (4 L)", unitCode: "CAN", price: 760, mrp: 912, discount: 17, bulkPrice: 722, bulkMinQty: 10, stockLevel: 800 },
+      { id: "12-10l", label: "10L", unit: "Can (10 L)", unitCode: "CAN", price: 1700, mrp: 2040, discount: 17, bulkPrice: 1615, bulkMinQty: 10, stockLevel: 500 },
+      { id: "12-20l", label: "20L", unit: "Can (20 L)", unitCode: "CAN", price: 3200, mrp: 3840, discount: 17, bulkPrice: 3040, bulkMinQty: 5, stockLevel: 300 },
     ],
   },
   {
@@ -597,10 +597,10 @@ export const products: Product[] = [
       { name: "Mahogany", code: "#C04000", family: "Earth" },
     ],
     variants: [
-      { id: "18-1l", label: "1L", unit: "Can (1 L)", unitCode: "CAN", price: 2800, mrp: 3360, discount: 17, bulkPrice: 2660, bulkMinQty: 10, stockLevel: 1000 },
-      { id: "18-4l", label: "4L", unit: "Can (4 L)", unitCode: "CAN", price: 10640, mrp: 12768, discount: 17, bulkPrice: 10108, bulkMinQty: 10, stockLevel: 800 },
-      { id: "18-10l", label: "10L", unit: "Can (10 L)", unitCode: "CAN", price: 23800, mrp: 28560, discount: 17, bulkPrice: 22610, bulkMinQty: 10, stockLevel: 500 },
-      { id: "18-20l", label: "20L", unit: "Can (20 L)", unitCode: "CAN", price: 44800, mrp: 53760, discount: 17, bulkPrice: 42560, bulkMinQty: 5, stockLevel: 300 },
+      { id: "18-1l", label: "1L", unit: "Can (1 L)", unitCode: "CAN", price: 280, mrp: 336, discount: 17, bulkPrice: 266, bulkMinQty: 10, stockLevel: 1000 },
+      { id: "18-4l", label: "4L", unit: "Can (4 L)", unitCode: "CAN", price: 1064, mrp: 1277, discount: 17, bulkPrice: 1011, bulkMinQty: 10, stockLevel: 800 },
+      { id: "18-10l", label: "10L", unit: "Can (10 L)", unitCode: "CAN", price: 2380, mrp: 2856, discount: 17, bulkPrice: 2261, bulkMinQty: 10, stockLevel: 500 },
+      { id: "18-20l", label: "20L", unit: "Can (20 L)", unitCode: "CAN", price: 4480, mrp: 5376, discount: 17, bulkPrice: 4256, bulkMinQty: 5, stockLevel: 300 },
     ],
   },
   {
@@ -653,9 +653,9 @@ export const products: Product[] = [
     deliveryMinutes: 60,
     cashbackPercent: 1,
     variants: [
-      { id: "21-1kg", label: "1 kg", unit: "Pack (1 kg)", unitCode: "PACK", price: 180, mrp: 216, discount: 14, bulkPrice: 171, bulkMinQty: 20, stockLevel: 2000 },
-      { id: "21-5kg", label: "5 kg", unit: "Pack (5 kg)", unitCode: "PACK", price: 810, mrp: 972, discount: 14, bulkPrice: 770, bulkMinQty: 10, stockLevel: 1500 },
-      { id: "21-20kg", label: "20 kg", unit: "Pack (20 kg)", unitCode: "PACK", price: 2880, mrp: 3456, discount: 14, bulkPrice: 2736, bulkMinQty: 5, stockLevel: 800 },
+      { id: "21-1kg", label: "1 kg", unit: "Pack (1 kg)", unitCode: "PACK", price: 22, mrp: 26, discount: 14, bulkPrice: 21, bulkMinQty: 20, stockLevel: 2000 },
+      { id: "21-5kg", label: "5 kg", unit: "Pack (5 kg)", unitCode: "PACK", price: 98, mrp: 118, discount: 14, bulkPrice: 94, bulkMinQty: 10, stockLevel: 1500 },
+      { id: "21-20kg", label: "20 kg", unit: "Pack (20 kg)", unitCode: "PACK", price: 350, mrp: 420, discount: 14, bulkPrice: 332, bulkMinQty: 5, stockLevel: 800 },
     ],
   },
   {
@@ -708,9 +708,9 @@ export const products: Product[] = [
     deliveryMinutes: 60,
     cashbackPercent: 1,
     variants: [
-      { id: "24-1kg", label: "1 kg", unit: "Pack (1 kg)", unitCode: "PACK", price: 320, mrp: 384, discount: 14, bulkPrice: 304, bulkMinQty: 20, stockLevel: 2000 },
-      { id: "24-5kg", label: "5 kg", unit: "Pack (5 kg)", unitCode: "PACK", price: 1440, mrp: 1728, discount: 14, bulkPrice: 1368, bulkMinQty: 10, stockLevel: 1500 },
-      { id: "24-20kg", label: "20 kg", unit: "Pack (20 kg)", unitCode: "PACK", price: 5120, mrp: 6144, discount: 14, bulkPrice: 4864, bulkMinQty: 5, stockLevel: 800 },
+      { id: "24-1kg", label: "1 kg", unit: "Pack (1 kg)", unitCode: "PACK", price: 267, mrp: 320, discount: 14, bulkPrice: 253, bulkMinQty: 20, stockLevel: 2000 },
+      { id: "24-5kg", label: "5 kg", unit: "Pack (5 kg)", unitCode: "PACK", price: 1200, mrp: 1440, discount: 14, bulkPrice: 1140, bulkMinQty: 10, stockLevel: 1500 },
+      { id: "24-20kg", label: "20 kg", unit: "Pack (20 kg)", unitCode: "PACK", price: 4267, mrp: 5120, discount: 14, bulkPrice: 4053, bulkMinQty: 5, stockLevel: 800 },
     ],
   },
   {
@@ -829,9 +829,9 @@ export const products: Product[] = [
     deliveryMinutes: 60,
     cashbackPercent: 1,
     variants: [
-      { id: "31-1kg", label: "1 kg", unit: "Pack (1 kg)", unitCode: "PACK", price: 180, mrp: 216, discount: 14, bulkPrice: 171, bulkMinQty: 20, stockLevel: 2000 },
-      { id: "31-5kg", label: "5 kg", unit: "Pack (5 kg)", unitCode: "PACK", price: 810, mrp: 972, discount: 14, bulkPrice: 770, bulkMinQty: 10, stockLevel: 1500 },
-      { id: "31-20kg", label: "20 kg", unit: "Pack (20 kg)", unitCode: "PACK", price: 2880, mrp: 3456, discount: 14, bulkPrice: 2736, bulkMinQty: 5, stockLevel: 800 },
+      { id: "31-1kg", label: "1 kg", unit: "Pack (1 kg)", unitCode: "PACK", price: 190, mrp: 228, discount: 14, bulkPrice: 180, bulkMinQty: 20, stockLevel: 2000 },
+      { id: "31-5kg", label: "5 kg", unit: "Pack (5 kg)", unitCode: "PACK", price: 855, mrp: 1026, discount: 14, bulkPrice: 813, bulkMinQty: 10, stockLevel: 1500 },
+      { id: "31-20kg", label: "20 kg", unit: "Pack (20 kg)", unitCode: "PACK", price: 3040, mrp: 3648, discount: 14, bulkPrice: 2888, bulkMinQty: 5, stockLevel: 800 },
     ],
   },
   {
@@ -904,9 +904,9 @@ export const products: Product[] = [
     deliveryMinutes: 60,
     cashbackPercent: 1,
     variants: [
-      { id: "34-1kg", label: "1 kg", unit: "Pack (1 kg)", unitCode: "PACK", price: 450, mrp: 540, discount: 14, bulkPrice: 428, bulkMinQty: 20, stockLevel: 2000 },
-      { id: "34-5kg", label: "5 kg", unit: "Pack (5 kg)", unitCode: "PACK", price: 2025, mrp: 2430, discount: 14, bulkPrice: 1924, bulkMinQty: 10, stockLevel: 1500 },
-      { id: "34-20kg", label: "20 kg", unit: "Pack (20 kg)", unitCode: "PACK", price: 7200, mrp: 8640, discount: 14, bulkPrice: 6840, bulkMinQty: 5, stockLevel: 800 },
+      { id: "34-1kg", label: "1 kg", unit: "Pack (1 kg)", unitCode: "PACK", price: 120, mrp: 144, discount: 14, bulkPrice: 114, bulkMinQty: 20, stockLevel: 2000 },
+      { id: "34-5kg", label: "5 kg", unit: "Pack (5 kg)", unitCode: "PACK", price: 540, mrp: 648, discount: 14, bulkPrice: 513, bulkMinQty: 10, stockLevel: 1500 },
+      { id: "34-20kg", label: "20 kg", unit: "Pack (20 kg)", unitCode: "PACK", price: 1920, mrp: 2304, discount: 14, bulkPrice: 1824, bulkMinQty: 5, stockLevel: 800 },
     ],
   },
   {
@@ -959,9 +959,9 @@ export const products: Product[] = [
     deliveryMinutes: 60,
     cashbackPercent: 1,
     variants: [
-      { id: "37-1kg", label: "1 kg", unit: "Pack (1 kg)", unitCode: "PACK", price: 60, mrp: 72, discount: 14, bulkPrice: 57, bulkMinQty: 20, stockLevel: 2000 },
-      { id: "37-5kg", label: "5 kg", unit: "Pack (5 kg)", unitCode: "PACK", price: 270, mrp: 324, discount: 14, bulkPrice: 256, bulkMinQty: 10, stockLevel: 1500 },
-      { id: "37-20kg", label: "20 kg", unit: "Pack (20 kg)", unitCode: "PACK", price: 960, mrp: 1152, discount: 14, bulkPrice: 912, bulkMinQty: 5, stockLevel: 800 },
+      { id: "37-1kg", label: "1 kg", unit: "Pack (1 kg)", unitCode: "PACK", price: 90, mrp: 108, discount: 14, bulkPrice: 86, bulkMinQty: 20, stockLevel: 2000 },
+      { id: "37-5kg", label: "5 kg", unit: "Pack (5 kg)", unitCode: "PACK", price: 405, mrp: 486, discount: 14, bulkPrice: 384, bulkMinQty: 10, stockLevel: 1500 },
+      { id: "37-20kg", label: "20 kg", unit: "Pack (20 kg)", unitCode: "PACK", price: 1440, mrp: 1728, discount: 14, bulkPrice: 1368, bulkMinQty: 5, stockLevel: 800 },
     ],
   },
   {
