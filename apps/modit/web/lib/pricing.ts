@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import type { Product, ProductVariant } from "./product-data.ts";
 import { getProductById, COMMON_EMULSION_SHADES } from "./product-data.ts";
 import type { Sale } from "./admin-store.ts";
@@ -362,11 +363,14 @@ export function resolveProduct(product: Product): DisplayProduct {
   };
 }
 
-/** Resolve a list, dropping hidden products. */
+/** Resolve a list, dropping hidden products. Memoized: resolveProduct is
+ * pure, and callers (products grid) key effects off this array's identity —
+ * a fresh array per render reset infinite-scroll paging in a loop. */
 export function useDisplayProducts(products: Product[]): DisplayProduct[] {
-  return products
-    .map((p) => resolveProduct(p))
-    .filter((p) => !p.hidden);
+  return useMemo(
+    () => products.map((p) => resolveProduct(p)).filter((p) => !p.hidden),
+    [products]
+  );
 }
 
 /**

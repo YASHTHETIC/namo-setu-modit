@@ -30,7 +30,7 @@ export function SiteFooter({ className = "" }: { className?: string }) {
 
   return (
     <>
-      <footer className={`mt-10 border-t border-[#DDD6EE] bg-gradient-to-b from-[#F0ECF9] via-[#F5F2FC] to-[#EDE7F6] relative overflow-hidden ${className}`}>
+      <footer className={`mt-0 pb-[calc(var(--chrome-nav)+12px)] lg:pb-0 border-t border-[#DDD6EE] bg-gradient-to-b from-[#F0ECF9] via-[#F5F2FC] to-[#EDE7F6] relative overflow-hidden ${className}`}>
         {/* Futuristic Laser Top Accent */}
         <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#7CB518]/50 via-[#00BCD4]/50 to-transparent" />
         

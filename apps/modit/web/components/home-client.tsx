@@ -396,7 +396,7 @@ export default function HomeClient() {
       </div>
 
       {/* ═══ GLOBAL TRUST STRIP — Single horizontal row across app/mobile, tablet & web ═══ */}
-      <div className="mt-3 sm:mt-4 flex flex-nowrap items-stretch gap-2 overflow-x-auto scrollbar-hide snap-x pb-0.5 lg:grid lg:grid-cols-4 lg:gap-3.5 lg:overflow-visible">
+      <div className="mt-3 sm:mt-4 flex flex-nowrap items-stretch gap-2 overflow-x-auto scrollbar-hide snap-x pb-0.5 [mask-image:linear-gradient(to_right,black_88%,transparent_100%)] lg:[mask-image:none] lg:grid lg:grid-cols-4 lg:gap-3.5 lg:overflow-visible">
         {[
           {
             badge: "Express",

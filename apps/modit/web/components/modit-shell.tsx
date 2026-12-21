@@ -180,7 +180,7 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <header className={`sticky top-0 z-50 glass-cyber border-b border-white/10 transition-all duration-300 shadow-[0_12px_36px_rgba(0,0,0,0.45)] ${headerHidden ? "-translate-y-full" : "translate-y-0"}`} style={{ paddingTop: "var(--safe-t)" }}>
-        <div className="market-container flex min-h-[56px] sm:min-h-[60px] md:min-h-[64px] lg:min-h-[68px] items-center gap-2 sm:gap-3 md:gap-4 px-3 sm:px-0 py-2 sm:py-2.5 md:py-3">
+        <div className="market-container flex min-h-[56px] sm:min-h-[60px] md:min-h-[64px] lg:min-h-[68px] items-center gap-2 sm:gap-3 md:gap-4 px-3 sm:px-6 py-2 sm:py-2.5 md:py-3">
           <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-3 touch-target group">
             <ModitLogo light className="h-[32px] sm:h-[36px] md:h-[40px] lg:h-[44px] w-auto drop-shadow-[0_0_12px_rgba(255,255,255,0.2)] transition-transform group-hover:scale-105" />
           </Link>
@@ -581,7 +581,7 @@ className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-wh
 
       {/* Content clearance derives from the chrome stack: tab bar + stable
           gesture-nav inset — 3-button Android nav no longer swallows content. */}
-      <main className="fx-page market-container min-h-[60vh] py-6 pb-[calc(var(--chrome-nav)+20px)] lg:pb-8">{children}</main>
+      <main className="fx-page market-container min-h-[60vh] py-6 pb-6 lg:pb-8">{children}</main>
 
       <SiteFooter />
 

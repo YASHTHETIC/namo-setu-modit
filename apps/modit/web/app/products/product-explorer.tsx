@@ -280,9 +280,16 @@ function ProductsContent() {
   const hasMoreProducts = filteredProducts.length > visibleCount;
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
+  // Reset paging only when the actual filters change (signature string),
+  // never on array-identity churn upstream.
+  const filterSig = [
+    search, effectiveSearch, selectedCategory, selectedSub,
+    selectedBrands.join(","), priceRange[0], priceRange[1],
+    minRating, inStockOnly, sort,
+  ].join("|");
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [filteredProducts]);
+  }, [filterSig]);
 
   const showMoreProducts = useCallback(() => {
     if (isLoadingBatch) return;
