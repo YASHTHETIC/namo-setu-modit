@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { resolveReorderProduct, reorderQuantity } from "./order-reorder.ts";
+import { resolveReorderProduct, reorderQuantity, resolveReorderVariantId, reorderShade } from "./order-reorder.ts";
 import { getProductById, getProductBySku } from "./product-data.ts";
+import { resolveProduct, isPaintProduct } from "./pricing.ts";
+import { products } from "./product-data.ts";
 
 describe("resolveReorderProduct", () => {
   it("resolves a static demo line by productId", () => {
@@ -60,5 +62,22 @@ describe("reorderQuantity", () => {
 
   it("floors fractional quantities", () => {
     assert.equal(reorderQuantity({ quantity: 2.9 }), 2);
+  });
+});
+
+
+describe("resolveReorderVariantId and reorderShade", () => {
+  it("matches variant by variantLabel case-insensitively", () => {
+    const paintRaw = products.find(isPaintProduct)!;
+    const paint = resolveProduct(paintRaw);
+    const secondVariant = paint.variants![1];
+    const vid = resolveReorderVariantId(paintRaw, { variant_label: secondVariant.label.toLowerCase() });
+    assert.equal(vid, secondVariant.id);
+  });
+
+  it("extracts trimmed shade and drops blanks", () => {
+    assert.equal(reorderShade({ shade: "  Soft Lilac  " }), "Soft Lilac");
+    assert.equal(reorderShade({ shade: "   " }), undefined);
+    assert.equal(reorderShade({}), undefined);
   });
 });

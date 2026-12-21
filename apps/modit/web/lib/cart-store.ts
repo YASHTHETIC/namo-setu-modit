@@ -54,9 +54,27 @@ export function bulkSavingsForItem(item: CartItem): number {
 export interface SavedItem {
   product: Product;
   savedAt: number;
+  quantity?: number;
   variantId?: string;
   shade?: string;
   unitPrice?: number;
+}
+
+function lineMatches(
+  entry: { product: { sku?: string; id: string }; variantId?: string; shade?: string },
+  productId: string,
+  variantId?: string,
+  shade?: string,
+  strictVariantShade = false
+): boolean {
+  const idMatch = entry.product.id === productId || entry.product.sku === productId;
+  if (!idMatch) return false;
+  if (strictVariantShade) {
+    return (entry.variantId || "") === (variantId || "") && (entry.shade || "") === (shade || "");
+  }
+  if (variantId !== undefined && (entry.variantId || null) !== (variantId || null)) return false;
+  if (shade !== undefined && (entry.shade || null) !== (shade || null)) return false;
+  return true;
 }
 
 interface CartState {
@@ -70,9 +88,9 @@ interface CartState {
   stepDown: (productId: string, variantId?: string, shade?: string) => void;
   clearCart: () => void;
 
-  saveForLater: (productId: string) => void;
-  moveToCart: (productId: string) => void;
-  removeSaved: (productId: string) => void;
+  saveForLater: (productId: string, variantId?: string, shade?: string) => void;
+  moveToCart: (productId: string, variantId?: string, shade?: string) => void;
+  removeSaved: (productId: string, variantId?: string, shade?: string) => void;
 
   setPincode: (pincode: string) => void;
 
@@ -137,39 +155,24 @@ export const useCartStore = create<CartState>()(
       },
 
       removeItem: (productId, variantId, shade) => {
-        const matches = (i: { product: { sku?: string; id: string }; variantId?: string; shade?: string }) => {
-          const idMatch = i.product.id === productId || i.product.sku === productId;
-          if (!idMatch) return false;
-          if (variantId !== undefined && (i.variantId || null) !== (variantId || null)) return false;
-          if (shade !== undefined && (i.shade || null) !== (shade || null)) return false;
-          return true;
-        };
         set((state) => ({
-          items: state.items.filter((i) => !matches(i)),
+          items: state.items.filter((i) => !lineMatches(i, productId, variantId, shade)),
         }));
       },
 
       updateQuantity: (productId, quantity, variantId, shade) => {
         set((state) => {
-          const matches = (i: { product: { sku?: string; id: string }; variantId?: string; shade?: string }) => {
-            const idMatch = i.product.id === productId || i.product.sku === productId;
-            if (!idMatch) return false;
-            if (variantId !== undefined && (i.variantId || null) !== (variantId || null)) return false;
-            if (shade !== undefined && (i.shade || null) !== (shade || null)) return false;
-            return true;
-          };
           if (quantity <= 0) {
             return {
-              items: state.items.filter((i) => !matches(i)),
+              items: state.items.filter((i) => !lineMatches(i, productId, variantId, shade)),
             };
           }
           return {
-            items: state.items.map((i) => {
-              const match = matches(i);
-              return match
+            items: state.items.map((i) =>
+              lineMatches(i, productId, variantId, shade)
                 ? { ...i, quantity: Math.min(quantity, i.variantId ? (i.product.variants?.find((v) => v.id === i.variantId)?.stockLevel ?? i.product.stockLevel) : i.product.stockLevel) }
-                : i;
-            }),
+                : i
+            ),
           };
         });
       },
@@ -195,40 +198,77 @@ export const useCartStore = create<CartState>()(
         });
       },
 
-      saveForLater: (productId) => {
+      saveForLater: (productId, variantId, shade) => {
+        const strict = variantId !== undefined || shade !== undefined;
         set((state) => {
-          const item = state.items.find((i) => i.product.id === productId || i.product.sku === productId);
+          const item = state.items.find((i) => lineMatches(i, productId, variantId, shade, strict));
           if (!item) return state;
           return {
-            items: state.items.filter((i) => !(i.product.id === productId || i.product.sku === productId)),
+            items: state.items.filter((i) => !lineMatches(i, productId, variantId, shade, strict)),
             savedItems: [
-              ...state.savedItems.filter((s) => !(s.product.id === productId || s.product.sku === productId)),
-              { product: item.product, savedAt: Date.now(), variantId: item.variantId, shade: item.shade, unitPrice: item.unitPrice },
+              ...state.savedItems.filter((s) =>
+                strict
+                  ? !lineMatches(s, productId, variantId, shade, true)
+                  : !(s.product.id === productId || s.product.sku === productId)
+              ),
+              {
+                product: item.product,
+                savedAt: Date.now(),
+                quantity: item.quantity,
+                variantId: item.variantId,
+                shade: item.shade,
+                unitPrice: item.unitPrice,
+              },
             ],
           };
         });
       },
 
-      moveToCart: (productId) => {
+      moveToCart: (productId, variantId, shade) => {
+        const strict = variantId !== undefined || shade !== undefined;
         set((state) => {
-          const saved = state.savedItems.find((s) => s.product.id === productId || s.product.sku === productId);
+          const saved = state.savedItems.find((s) => lineMatches(s, productId, variantId, shade, strict));
           if (!saved) return state;
-          const existing = state.items.find((i) => i.product.id === productId || i.product.sku === productId);
+          const remainingSaved = state.savedItems.filter((s) => !lineMatches(s, productId, variantId, shade, strict));
+          const restoreQty = Math.max(1, saved.quantity ?? 1);
+          const stockCap =
+            (saved.variantId
+              ? saved.product.variants?.find((v) => v.id === saved.variantId)?.stockLevel
+              : undefined) ?? saved.product.stockLevel;
+          const existing = state.items.find((i) =>
+            lineMatches(i, saved.product.sku || saved.product.id, saved.variantId || "", saved.shade || "", true)
+          );
           if (existing) {
             return {
-              savedItems: state.savedItems.filter((s) => !(s.product.id === productId || s.product.sku === productId)),
+              savedItems: remainingSaved,
+              items: state.items.map((i) =>
+                i === existing
+                  ? { ...i, quantity: Math.min(i.quantity + restoreQty, stockCap) }
+                  : i
+              ),
             };
           }
           return {
-            savedItems: state.savedItems.filter((s) => !(s.product.id === productId || s.product.sku === productId)),
-            items: [...state.items, { product: saved.product, quantity: 1, addedAt: Date.now(), variantId: saved.variantId, shade: saved.shade, unitPrice: saved.unitPrice }],
+            savedItems: remainingSaved,
+            items: [
+              ...state.items,
+              {
+                product: saved.product,
+                quantity: Math.min(restoreQty, stockCap),
+                addedAt: Date.now(),
+                variantId: saved.variantId,
+                shade: saved.shade,
+                unitPrice: saved.unitPrice,
+              },
+            ],
           };
         });
       },
 
-      removeSaved: (productId) => {
+      removeSaved: (productId, variantId, shade) => {
+        const strict = variantId !== undefined || shade !== undefined;
         set((state) => ({
-          savedItems: state.savedItems.filter((s) => s.product.id !== productId),
+          savedItems: state.savedItems.filter((s) => !lineMatches(s, productId, variantId, shade, strict)),
         }));
       },
 

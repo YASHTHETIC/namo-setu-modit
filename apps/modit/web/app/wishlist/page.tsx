@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { useWishlistStore } from "@/lib/wishlist-store";
 import { useCartStore } from "@/lib/cart-store";
+import { useAddToCart } from "@/lib/use-add-to-cart";
+import { VariantOptionsModal } from "@/components/variant-options-modal";
 import { useDisplayProducts } from "@/lib/pricing";
 import { formatINR, productLink } from "@/lib/utils";
 import { Reveal } from "@/components/reveal";
@@ -29,20 +31,38 @@ export default function WishlistPage() {
   const removeWishlist = useWishlistStore((s) => s.removeWishlist);
   const clearWishlist = useWishlistStore((s) => s.clearWishlist);
   const addItem = useCartStore((s) => s.addItem);
+  const tryAdd = useAddToCart();
   const router = useRouter();
   const toast = useToast();
   const [addedId, setAddedId] = useState<string | null>(null);
+  const [optionsFor, setOptionsFor] = useState<(typeof items)[number] | null>(null);
 
   const handleAddToCart = (product: (typeof items)[0]) => {
-    addItem(product);
+    if (!product.inStock || product.stockLevel <= 0) {
+      toast.error("Out of stock", `${product.name} is currently unavailable.`);
+      return;
+    }
+    if (!tryAdd(product)) {
+      setOptionsFor(product);
+      return;
+    }
     setAddedId(product.id);
     setTimeout(() => setAddedId(null), 1500);
   };
 
   const handleBuyNow = (product: (typeof items)[0]) => {
-    addItem(product);
+    if (!product.inStock || product.stockLevel <= 0) {
+      toast.error("Out of stock", `${product.name} is currently unavailable.`);
+      return;
+    }
+    if (!tryAdd(product)) {
+      setOptionsFor(product);
+      return;
+    }
     router.push("/cart");
   };
+
+  const inStockCount = items.filter((p) => p.inStock && p.stockLevel > 0).length;
 
   if (items.length === 0) {
     return (
@@ -88,20 +108,37 @@ export default function WishlistPage() {
 
       {items.length > 0 && (
         <button
+          type="button"
+          disabled={inStockCount === 0}
           onClick={() => {
-            const buyable = items.filter((p) => p.inStock);
-            buyable.forEach((p) => addItem(p));
+            const buyable = items.filter((p) => p.inStock && p.stockLevel > 0);
+            if (buyable.length === 0) {
+              toast.error("Out of stock", "No wishlisted items are currently in stock.");
+              return;
+            }
+            let added = 0;
+            let needsOptions = 0;
+            buyable.forEach((p) => {
+              if (tryAdd(p)) {
+                added += 1;
+              } else {
+                addItem(p);
+                needsOptions += 1;
+              }
+            });
             toast.success(
               "Added to cart",
-              buyable.length === items.length
+              needsOptions > 0
+                ? `${added + needsOptions} item(s) moved to cart — confirm shades/sizes in cart if needed.`
+                : buyable.length === items.length
                 ? `${buyable.length} item${buyable.length === 1 ? "" : "s"} moved to cart.`
                 : `${buyable.length} of ${items.length} in-stock items moved to cart.`
             );
             router.push("/cart");
           }}
-          className="btn-shine mb-6 inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-[#7CB518] text-white text-body-sm font-bold hover:bg-[#6A9C14] transition-all shadow-lg shadow-green-500/25"
+          className="btn-shine mb-6 inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-[#7CB518] text-white text-body-sm font-bold hover:bg-[#6A9C14] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-green-500/25"
         >
-          <ShoppingCart className="h-4 w-4" /> Add all to cart
+          <ShoppingCart className="h-4 w-4" /> {inStockCount === 0 ? "All items out of stock" : "Add all to cart"}
         </button>
       )}
 
@@ -215,14 +252,20 @@ export default function WishlistPage() {
 
               <div className="flex gap-2 mt-3">
                 <button
+                  type="button"
+                  disabled={!product.inStock || product.stockLevel <= 0}
                   onClick={() => handleAddToCart(product)}
                   className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-micro font-semibold transition-all ${
-                    addedId === product.id
+                    !product.inStock || product.stockLevel <= 0
+                      ? "bg-[#F0ECF9] text-[#9B8CB5] cursor-not-allowed"
+                      : addedId === product.id
                       ? "bg-[#7CB518] text-white"
                       : "bg-[#2D1B69] text-white hover:bg-[#1E1245]"
                   }`}
                 >
-                  {addedId === product.id ? (
+                  {!product.inStock || product.stockLevel <= 0 ? (
+                    "Out of Stock"
+                  ) : addedId === product.id ? (
                     <>✓ Added</>
                   ) : (
                     <>
@@ -231,8 +274,10 @@ export default function WishlistPage() {
                   )}
                 </button>
                 <button
+                  type="button"
+                  disabled={!product.inStock || product.stockLevel <= 0}
                   onClick={() => handleBuyNow(product)}
-                  className="flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-micro font-semibold border border-[#DDD6EE] text-[#150726] hover:bg-gray-50 transition-all"
+                  className="flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-micro font-semibold border border-[#DDD6EE] text-[#150726] hover:bg-[#F8F6FC] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
                   Buy Now
                 </button>
@@ -241,6 +286,14 @@ export default function WishlistPage() {
           </div>
         ))}
       </div>
+
+      {optionsFor && (
+        <VariantOptionsModal
+          open={Boolean(optionsFor)}
+          onClose={() => setOptionsFor(null)}
+          product={optionsFor}
+        />
+      )}
     </div>
   );
 }

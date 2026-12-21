@@ -49,6 +49,23 @@ const defaultCoupons: Coupon[] = [
   { code: "LIGHT200", description: "₹200 off on lighting above ₹3000", discountType: "flat", discountValue: 200, minOrder: 3000, validTill: "2027-12-31", usageLimit: 2, usedCount: 0, category: "lighting", active: true },
 ];
 
+function todayIsoDate(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function isCouponExpired(validTill: string): boolean {
+  const clean = validTill.trim().slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+    return todayIsoDate() > clean;
+  }
+  const parsed = new Date(validTill);
+  return Number.isNaN(parsed.getTime()) ? false : parsed.getTime() < Date.now();
+}
+
 export const useCouponStore = create<CouponState>()(
   persist(
     (set, get) => ({
@@ -82,7 +99,7 @@ export const useCouponStore = create<CouponState>()(
           set({ couponError: msg });
           return { success: false, message: msg };
         }
-        if (new Date(coupon.validTill) < new Date()) {
+        if (isCouponExpired(coupon.validTill)) {
           const msg = "Coupon has expired";
           set({ couponError: msg });
           return { success: false, message: msg };
@@ -114,14 +131,13 @@ export const useCouponStore = create<CouponState>()(
       },
 
       getBestCoupon: (subtotal) => {
-        const now = new Date();
         const coupons = get().availableCoupons.filter(
           (c) =>
             c.active &&
             !c.category &&
             subtotal >= c.minOrder &&
             c.usedCount < c.usageLimit &&
-            new Date(c.validTill) >= now
+            !isCouponExpired(c.validTill)
         );
         if (coupons.length === 0) return null;
         return coupons.reduce((best, c) => {
@@ -166,7 +182,7 @@ export const useCouponStore = create<CouponState>()(
               discountValue: Number(c.discount_value || 0),
               maxDiscount: typeof c.max_discount === "number" ? c.max_discount : undefined,
               minOrder: Number(c.min_order || 0),
-              validTill: typeof c.valid_till === "string" ? c.valid_till : "2026-12-31",
+              validTill: typeof c.valid_till === "string" ? c.valid_till : "2027-12-31",
               usageLimit: left ?? 9999,
               usedCount: 0,
               category: typeof c.category === "string" ? c.category : undefined,

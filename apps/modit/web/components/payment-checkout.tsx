@@ -5,6 +5,7 @@ import { useCartStore } from "@/lib/cart-store";
 import { placeOrder, checkServerUp, createRazorpayOrder, verifyRazorpayPayment } from "@/lib/hybrid-api";
 import { useToast } from "@foundation/ui";
 import { formatINR2 } from "@/lib/utils";
+import Link from "next/link";
 import { Shield, Truck, Clock, Check, CreditCard, Banknote, Building2 } from "lucide-react";
 import { notifyOrderEvent } from "@/lib/order-notifications";
 import { useAuthReady } from "@/lib/use-auth";
@@ -347,7 +348,10 @@ export function PaymentSection({ total, onPaymentComplete, gstin, gstinError, sh
             </p>
             {!loggedIn ? (
               <p className="text-micro text-[#5C4A7A] mt-1">
-                Sign in with your business account to view approved Net-30 credit balance and available limit.
+                <Link href="/auth?next=%2Fcheckout" className="font-bold text-[#2D1B69] underline">
+                  Sign in with your business account
+                </Link>{" "}
+                to view your approved Net-30 balance or apply with your GSTIN.
               </p>
             ) : creditLoading ? (
               <p className="text-micro text-[#5C4A7A] mt-1">
@@ -368,9 +372,21 @@ export function PaymentSection({ total, onPaymentComplete, gstin, gstinError, sh
                   </p>
                 )}
               </div>
+            ) : creditStatus?.has_account ? (
+              <p className="text-micro text-[#5C4A7A] mt-1">
+                Your Net-30 application ({creditStatus.organization_name || "Business Account"}) is pending credit team verification. Check{" "}
+                <Link href="/dashboard/profile?tab=business" className="font-bold text-[#2D1B69] underline">
+                  Profile → Business &amp; Credit
+                </Link>{" "}
+                or pay via Razorpay / COD today.
+              </p>
             ) : (
               <p className="text-micro text-[#5C4A7A] mt-1">
-                No active Net-30 facility linked to your account yet. Contact <span className="font-semibold text-[#150726]">support@modit.in</span> with your business GSTIN to activate Net-30 terms, or use Razorpay / COD today.
+                No active Net-30 facility linked yet.{" "}
+                <Link href="/dashboard/profile?tab=business" className="font-bold text-[#2D1B69] underline">
+                  Apply in Profile → Business &amp; Credit
+                </Link>{" "}
+                with your GSTIN &amp; PAN, or use Razorpay / COD today.
               </p>
             )}
           </div>

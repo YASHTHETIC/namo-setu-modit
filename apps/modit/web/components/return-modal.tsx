@@ -77,6 +77,17 @@ export function ReturnModal({ open, onClose, orderId, purchaseOrderId, items, on
       return;
     }
     setError("");
+    if (purchaseOrderId) {
+      try {
+        await createReturnApi.mutateAsync({
+          purchase_order_id: purchaseOrderId,
+          reason: `${reason} — ${chosen.map((i) => `${i.name} x${i.quantity}`).join(", ")}`.slice(0, 500),
+        } as never);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not submit return request.");
+        return;
+      }
+    }
     const req = createReturnLocal({
       orderId,
       items: chosen,
@@ -86,18 +97,6 @@ export function ReturnModal({ open, onClose, orderId, purchaseOrderId, items, on
       refundTarget: refundMethod === "source" ? "Original payment source" : refundTarget.trim(),
       phone: onlyDigits(phone),
     });
-    try {
-      // Server record when the order has a purchase order (real backend
-      // orders); demo/local orders stay local-only. Never blocks the flow.
-      if (purchaseOrderId) {
-        await createReturnApi.mutateAsync({
-          purchase_order_id: purchaseOrderId,
-          reason: `${reason} — ${chosen.map((i) => `${i.name} x${i.quantity}`).join(", ")}`.slice(0, 500),
-        } as never);
-      }
-    } catch {
-      /* backend unavailable — request stays local and syncs later */
-    }
     notifyOrderEvent({
       title: "Return requested",
       body: `${req.id} raised for order ${orderId} — estimated refund ₹${refundTotal.toLocaleString("en-IN")}.`,
@@ -110,7 +109,7 @@ export function ReturnModal({ open, onClose, orderId, purchaseOrderId, items, on
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm animate-[fadeIn_0.4s_ease-out] sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm animate-[fadeIn_0.4s_ease-out] sm:p-4" onClick={onClose}>
       <div
         className="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white p-6 shadow-xl border border-[#DDD6EE] animate-[scaleIn_0.2s_ease-out]"
         onClick={(e) => e.stopPropagation()}
@@ -199,7 +198,7 @@ export function ReturnModal({ open, onClose, orderId, purchaseOrderId, items, on
               />
             )}
 
-            <p className="text-micro font-bold text-[#150726] mb-2">Contact phone <span className="text-red-500">*</span></p>
+            <p className="text-micro font-bold text-[#150726] mb-2">Contact phone <span className="text-[#AD1457]">*</span></p>
             <input
               value={phone}
               onChange={(e) => setPhone(onlyDigits(e.target.value, 10))}
@@ -215,7 +214,7 @@ export function ReturnModal({ open, onClose, orderId, purchaseOrderId, items, on
               </div>
             )}
 
-            {error && <p className="text-micro text-red-500 font-semibold mb-3">{error}</p>}
+            {error && <p className="text-micro text-[#AD1457] font-semibold mb-3">{error}</p>}
 
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
               <button onClick={onClose} className="px-4 py-2.5 rounded-lg text-caption font-bold text-[#9B8CB5] hover:bg-[#F7F4FC]">Cancel</button>

@@ -154,7 +154,7 @@ export default function AdminOrdersPage() {
             )}
           </div>
         ))}
-        {filtered.length === 0 && !ordersLoading && !ordersOffline && (
+        {list.length === 0 && !ordersLoading && !ordersOffline && (
           <div className="text-center py-14">
             <PackageOpen className="mx-auto h-10 w-10 text-[#C9B8E8]" />
             <p className="mt-3 text-body-sm font-bold text-[#150726]">No orders yet</p>

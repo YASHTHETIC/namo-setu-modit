@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { products, COMMON_EMULSION_SHADES } from "./product-data.ts";
 import { resolveProduct, isPaintProduct } from "./pricing.ts";
 import { useCartStore } from "./cart-store.ts";
+import { useCouponStore } from "./coupon-store.ts";
 import { PROJECT_KITS, resolveKit, findKitsByQuery } from "./ai-kits.ts";
 import { isStandalone, isAppInstalled, markAppInstalled } from "./pwa.ts";
 
@@ -88,6 +89,25 @@ describe("MODIT Storefront End-to-End Flow & Functionality", () => {
       items = useCartStore.getState().items;
       assert.equal(items.length, 1);
       assert.equal(items[0].shade, "Soft Lilac");
+    });
+
+    it("isolates saveForLater, moveToCart, and removeSaved per variant and shade while restoring quantity", () => {
+      const store = useCartStore.getState();
+      const firstVar = paint.variants?.[0]?.id ?? "";
+      store.addItem(paint, 3, firstVar || undefined, "Soft Lilac");
+      store.addItem(paint, 2, firstVar || undefined, "Sky Mist");
+
+      store.saveForLater(paint.id, firstVar, "Sky Mist");
+      assert.equal(useCartStore.getState().items.length, 1);
+      assert.equal(useCartStore.getState().items[0].shade, "Soft Lilac");
+      assert.equal(useCartStore.getState().savedItems.length, 1);
+      assert.equal(useCartStore.getState().savedItems[0].shade, "Sky Mist");
+      assert.equal(useCartStore.getState().savedItems[0].quantity, 2);
+
+      store.moveToCart(paint.id, firstVar, "Sky Mist");
+      assert.equal(useCartStore.getState().savedItems.length, 0);
+      assert.equal(useCartStore.getState().items.length, 2);
+      assert.equal(useCartStore.getState().items.find((i) => i.shade === "Sky Mist")?.quantity, 2);
     });
 
     it("upgrades an unshaded placeholder line in-place when a shade is picked", () => {
@@ -200,6 +220,50 @@ describe("MODIT Storefront End-to-End Flow & Functionality", () => {
       assert.ok(added, "Variant item must exist in cart");
       assert.equal(added.variantId, v.id);
       assert.equal(added.unitPrice, v.price);
+    });
+  });
+
+  describe("6. Same-Day & Active Coupon Expiry Validation", () => {
+    it("accepts a coupon expiring today (YYYY-MM-DD) and rejects yesterday", () => {
+      const coupons = useCouponStore.getState();
+      const now = new Date();
+      const iso = (d: Date) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const todayStr = iso(now);
+      const yest = new Date(now);
+      yest.setDate(yest.getDate() - 1);
+      const yestStr = iso(yest);
+
+      coupons.resetCoupons();
+      coupons.addCoupon({
+        code: "TODAYOK",
+        description: "Expires end of today",
+        discountType: "flat",
+        discountValue: 50,
+        minOrder: 100,
+        validTill: todayStr,
+        usageLimit: 5,
+        usedCount: 0,
+        active: true,
+      });
+      coupons.addCoupon({
+        code: "YESTEXP",
+        description: "Expired yesterday",
+        discountType: "flat",
+        discountValue: 50,
+        minOrder: 100,
+        validTill: yestStr,
+        usageLimit: 5,
+        usedCount: 0,
+        active: true,
+      });
+
+      const okRes = coupons.applyCoupon("TODAYOK", 500);
+      assert.equal(okRes.success, true, `Expected coupon valid today (${todayStr}) to pass`);
+      const expRes = coupons.applyCoupon("YESTEXP", 500);
+      assert.equal(expRes.success, false);
+      assert.match(expRes.message, /expired/i);
+      coupons.resetCoupons();
     });
   });
 });

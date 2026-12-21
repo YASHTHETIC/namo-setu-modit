@@ -19,7 +19,7 @@ import {
   Check,
   Sparkles,
 } from "lucide-react";
-import { useCartStore, getBulkUnitPrice, isBulkApplied, getLiveUnitPrice } from "@/lib/cart-store";
+import { useCartStore, getBulkUnitPrice, isBulkApplied, getLiveUnitPrice, type SavedItem } from "@/lib/cart-store";
 import { useHideOnScroll } from "@/lib/use-hide-on-scroll";
 import { useCouponStore } from "@/lib/coupon-store";
 import { computeBill } from "@/lib/bill";
@@ -29,6 +29,78 @@ import { formatINR, productLink } from "@/lib/utils";
 import { Reveal } from "@/components/reveal";
 import { VariantOptionsModal } from "@/components/variant-options-modal";
 import { SwipeRow } from "@/components/swipe-row";
+
+function SavedItemsSection({
+  savedItems,
+  onMoveToCart,
+  onRemoveSaved,
+}: {
+  savedItems: SavedItem[];
+  onMoveToCart: (productId: string, variantId?: string, shade?: string) => void;
+  onRemoveSaved: (productId: string, variantId?: string, shade?: string) => void;
+}) {
+  if (savedItems.length === 0) return null;
+  return (
+    <div className="mt-8 text-left">
+      <h3 className="text-body-md font-bold text-[#150726] mb-3">Saved for Later ({savedItems.length})</h3>
+      <div className="space-y-2.5">
+        {savedItems.map((s) => {
+          const resolved = resolveProduct(s.product);
+          const v = s.variantId ? resolved.variants?.find((x) => x.id === s.variantId) : null;
+          const displayPrice = s.unitPrice ?? v?.price ?? resolved.price;
+          return (
+            <div
+              key={`${s.product.id}:${s.variantId || "default"}:${s.shade || "default"}`}
+              className="card-2028 flex items-center gap-3 rounded-2xl border border-[#DDD6EE] bg-white p-3 shadow-xs"
+            >
+              <Link
+                href={productLink(s.product)}
+                className="product-thumb-blend h-14 w-14 rounded-xl bg-[#F0ECF9] overflow-hidden p-1 flex-shrink-0 flex items-center justify-center"
+              >
+                <ImageGuard src={s.product.images?.[0]} alt={s.product.name} width={56} height={56} className="h-full w-full object-contain" />
+              </Link>
+              <div className="flex-1 min-w-0">
+                <Link href={productLink(s.product)} className="block text-caption font-semibold text-[#150726] hover:text-[#2D1B69] truncate">
+                  {s.product.name}
+                </Link>
+                <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                  <p className="text-body-md font-bold text-[#150726] tabular-nums">₹{displayPrice.toLocaleString("en-IN")}</p>
+                  {v && (
+                    <span className="rounded-full bg-[#F0ECF9] px-2 py-0.5 text-tiny font-bold text-[#2D1B69]">
+                      {v.label}
+                    </span>
+                  )}
+                  {s.shade && (
+                    <span className="rounded-full bg-[#F0ECF9] px-2 py-0.5 text-tiny font-bold text-[#2D1B69]">
+                      {s.shade}
+                    </span>
+                  )}
+                  {(s.quantity ?? 1) > 1 && (
+                    <span className="text-tiny font-semibold text-[#5C4A7A]">× {s.quantity}</span>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onMoveToCart(s.product.id, s.variantId ?? "", s.shade ?? "")}
+                className="text-caption font-bold text-[#5A8010] hover:underline shrink-0"
+              >
+                Move to Cart
+              </button>
+              <button
+                type="button"
+                onClick={() => onRemoveSaved(s.product.id, s.variantId ?? "", s.shade ?? "")}
+                className="text-micro font-medium text-[#E91E63] hover:underline shrink-0"
+              >
+                Remove
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export default function CartPage() {
   const [fixShadeProduct, setFixShadeProduct] = useState<DisplayProduct | null>(null);
@@ -102,23 +174,7 @@ export default function CartPage() {
             Browse Catalog
           </Link>
 
-          {savedItems.length > 0 && (
-            <div className="mt-12 text-left">
-              <h3 className="text-body-lg font-bold text-[#150726] mb-4">Saved for Later ({savedItems.length})</h3>
-              <div className="space-y-3">
-                {savedItems.map((s) => (
-                  <div key={s.product.id} className="card-2028 flex items-center gap-3 rounded-2xl border border-[#DDD6EE] bg-white p-3 shadow-xs">
-                    <ProductThumb src={s.product.images?.[0]} alt={s.product.name} className="h-16 w-16 rounded-xl object-contain bg-[#F0ECF9] flex-shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-caption font-semibold text-[#150726] truncate">{s.product.name}</p>
-                      <p className="text-body-md font-bold text-[#150726]">₹{s.product.price.toLocaleString("en-IN")}</p>
-                    </div>
-                    <button onClick={() => moveToCart(s.product.id)} className="text-caption font-bold text-[#7CB518] hover:underline">Move to Cart</button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <SavedItemsSection savedItems={savedItems} onMoveToCart={moveToCart} onRemoveSaved={removeSaved} />
         </div>
       </div>
     );
@@ -167,6 +223,12 @@ export default function CartPage() {
               const itemPrice = getBulkUnitPrice(item);
               const bulkApplied = isBulkApplied(item);
               const variant = item.variantId ? resolved.variants?.find((v) => v.id === item.variantId) : null;
+              const maxStock = variant?.stockLevel ?? resolved.stockLevel;
+              const bulkRate = variant?.bulkPrice ?? resolved.bulkPrice;
+              const bulkMin = variant?.bulkMinQty ?? resolved.bulkMinQty;
+              const moreForBulk = bulkRate != null && bulkMin != null && bulkRate < basePrice && item.quantity < bulkMin
+                ? bulkMin - item.quantity
+                : 0;
               const unitMrp = variant?.mrp ?? resolved.mrp;
               const discount = unitMrp > itemPrice
                 ? Math.round(((unitMrp - itemPrice) / unitMrp) * 100)
@@ -176,7 +238,7 @@ export default function CartPage() {
               return (
                 <Reveal key={`${item.product.id}:${item.variantId || "default"}:${item.shade || "default"}`} delay={Math.min(idx * 60, 300)}>
                 <SwipeRow
-                  onSave={() => saveForLater(item.product.id)}
+                  onSave={() => saveForLater(item.product.id, item.variantId ?? "", item.shade ?? "")}
                   onRemove={() => removeItem(item.product.id, item.variantId, item.shade)}
                   className="rounded-2xl"
                 >
@@ -267,12 +329,19 @@ export default function CartPage() {
                             {item.quantity}
                           </span>
                           <button
-                            onClick={() => updateQuantity(item.product.id, Math.min(item.product.stockLevel, item.quantity + 1), item.variantId, item.shade)}
-                            className="h-9 w-9 flex items-center justify-center text-[#150726] hover:bg-white transition-colors"
+                            aria-label="Increase quantity"
+                            disabled={item.quantity >= maxStock}
+                            onClick={() => updateQuantity(item.product.id, Math.min(maxStock, item.quantity + 1), item.variantId, item.shade)}
+                            className="h-9 w-9 flex items-center justify-center text-[#150726] hover:bg-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                           >
                             <Plus className="h-3.5 w-3.5" />
                           </button>
                         </div>
+                        {moreForBulk > 0 && bulkRate != null && (
+                          <span className="text-tiny font-bold text-[#FF9800]">
+                            +{moreForBulk} more for ₹{bulkRate.toLocaleString("en-IN")} bulk rate
+                          </span>
+                        )}
 
                         {/* Delivery badge */}
                         <div className="flex items-center gap-1.5 text-micro bg-[#F0F9E8] px-2.5 py-1 rounded-full border border-[#7CB518]/20">
@@ -287,7 +356,7 @@ export default function CartPage() {
 
                       <div className="flex items-center gap-1">
                         <button
-                          onClick={() => saveForLater(item.product.id)}
+                          onClick={() => saveForLater(item.product.id, item.variantId ?? "", item.shade ?? "")}
                           className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-micro font-semibold text-[#9B8CB5] hover:bg-[#F0ECF9] hover:text-[#2D1B69] transition-colors"
                         >
                           <Heart className="h-3.5 w-3.5" /> Save
@@ -308,26 +377,7 @@ export default function CartPage() {
             })}
 
             {/* Saved for Later */}
-            {savedItems.length > 0 && (
-              <div className="mt-8">
-                <h3 className="text-body-md font-bold text-[#150726] mb-3">Saved for Later ({savedItems.length})</h3>
-                <div className="space-y-2">
-                  {savedItems.map((s) => (
-                    <div key={s.product.id} className="card-2028 flex items-center gap-3 rounded-2xl border border-[#DDD6EE] bg-white p-3 shadow-xs">
-                      <div className="product-thumb-blend h-14 w-14 rounded-xl bg-[#F0ECF9] overflow-hidden p-1 flex-shrink-0 flex items-center justify-center">
-                        <ImageGuard src={s.product.images?.[0]} alt={s.product.name} width={56} height={56} className="h-full w-full object-contain" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-caption font-semibold text-[#150726] truncate">{s.product.name}</p>
-                        <p className="text-body-md font-bold text-[#150726]">₹{s.product.price.toLocaleString("en-IN")}</p>
-                      </div>
-                      <button onClick={() => moveToCart(s.product.id)} className="text-caption font-bold text-[#7CB518] hover:underline">Move to Cart</button>
-                      <button onClick={() => removeSaved(s.product.id)} className="text-micro font-medium text-[#E91E63] hover:underline">Remove</button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            <SavedItemsSection savedItems={savedItems} onMoveToCart={moveToCart} onRemoveSaved={removeSaved} />
           </div>
 
           {/* Order Summary */}

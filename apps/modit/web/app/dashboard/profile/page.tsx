@@ -908,6 +908,14 @@ function NotificationsPreferencesTab() {
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState<TabId>("overview");
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    if (requested && tabs.some((t) => t.id === requested)) {
+      setActiveTab(requested as TabId);
+    }
+  }, []);
+
   return (
     <div className="fx-page space-y-6">
       {/* Header */}

@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Calculator, Paintbrush, Layers, Grid3X3, Zap, Truck, ShoppingCart, CheckCircle2, Ruler, Box, Sparkles } from "lucide-react";
 import { useCartStore } from "@/lib/cart-store";
+import { resolveProduct } from "@/lib/pricing";
 import { productLink } from "@/lib/utils";
 import { products } from "@/lib/product-data";
 import {
@@ -136,7 +137,10 @@ export default function CalculatorPage() {
 
   const handleAddAll = () => {
     recommendations.forEach((item) => {
-      addItem(item.product, item.quantity);
+      const p = resolveProduct(item.product);
+      if (p.inStock && p.stockLevel > 0) {
+        addItem(p, item.quantity, p.variants?.[0]?.id);
+      }
     });
     setAddedItems(recommendations.map((r) => r.name));
     setTimeout(() => setAddedItems([]), 3000);

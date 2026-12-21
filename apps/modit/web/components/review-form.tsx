@@ -43,6 +43,7 @@ export function ReviewForm({ targetType, targetId, onSubmitted }: ReviewFormProp
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["modit", "reviews", targetType, targetId] });
+      queryClient.invalidateQueries({ queryKey: ["modit", "review-stats", targetId] });
       setRating(0);
       setTitle("");
       setBody("");
@@ -141,7 +142,14 @@ export function ReviewForm({ targetType, targetId, onSubmitted }: ReviewFormProp
             )}
             Submit Review
           </Button>
-          {(rating === 0 || !title.trim()) && !submitReview.isPending && (
+          {submitReview.isError && (
+            <p className="mt-2 text-micro font-semibold text-[#AD1457]">
+              {submitReview.error instanceof Error
+                ? submitReview.error.message
+                : "Could not submit review — please sign in and try again."}
+            </p>
+          )}
+          {(rating === 0 || !title.trim()) && !submitReview.isPending && !submitReview.isError && (
             <p className="mt-2 text-micro text-[var(--text-muted)]">
               Select a star rating and add a title to submit your review.
             </p>

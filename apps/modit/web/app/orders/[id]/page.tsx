@@ -10,7 +10,7 @@ import { createApiClient } from "@foundation/api-client";
 import { getAccessToken } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { getProductById, getProductBySku } from "@/lib/product-data";
-import { resolveReorderProduct, reorderQuantity } from "@/lib/order-reorder";
+import { resolveReorderProduct, reorderQuantity, resolveReorderVariantId, reorderShade } from "@/lib/order-reorder";
 import { downloadInvoiceHtml, printInvoicePdf, type InvoiceItem } from "@/lib/invoice";
 import { ReturnModal } from "@/components/return-modal";
 import { useReturnStore, RETURN_STATUS_LABEL, refundAmount } from "@/lib/return-store";
@@ -209,12 +209,13 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   // One-tap reorder: real catalog products only (same honesty rule as the list).
   // Server lines carry a DB UUID in product_id that never matches static ids —
   // resolveReorderProduct falls back to the shared SKU.
-  const handleReorderAll = () => {    const lines = (order?.items ?? []) as Array<{ productId?: string; sku?: string; quantity?: number }>;
+  const handleReorderAll = () => {
+    const lines = (order?.items ?? []) as Array<{ productId?: string; sku?: string; quantity?: number; variantLabel?: string; shade?: string }>;
     let added = 0;
     lines.forEach((line) => {
       const p = resolveReorderProduct(line);
       if (p) {
-        addItem(p, reorderQuantity(line));
+        addItem(p, reorderQuantity(line), resolveReorderVariantId(p, line), reorderShade(line));
         added += 1;
       }
     });

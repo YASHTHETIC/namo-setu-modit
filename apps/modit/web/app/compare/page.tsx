@@ -1,22 +1,27 @@
 "use client";
 
+import { useState } from "react";
 import { ImageGuard } from "@/components/product-thumb";
 import Link from "next/link";
 import { ArrowLeft, X, Star, Truck, Shield, Package, Trash2 } from "lucide-react";
 import { useComparisonStore } from "@/lib/comparison-store";
-import { useCartStore } from "@/lib/cart-store";
-import { useDisplayProducts } from "@/lib/pricing";
-import { formatINR } from "@/lib/utils";
+import { useAddToCart } from "@/lib/use-add-to-cart";
+import { useDisplayProducts, resolveProduct, type DisplayProduct } from "@/lib/pricing";
+import { VariantOptionsModal } from "@/components/variant-options-modal";
+import { useToast } from "@foundation/ui";
+import { formatINR, productLink } from "@/lib/utils";
 
 export default function ComparePage() {
   const { items: rawItems, removeFromCompare, clearCompare } = useComparisonStore();
   const items = useDisplayProducts(rawItems as import("@/lib/product-data").Product[]);
-  const addItem = useCartStore((s) => s.addItem);
+  const tryAdd = useAddToCart();
+  const toast = useToast();
+  const [optionProduct, setOptionProduct] = useState<DisplayProduct | null>(null);
 
   if (items.length === 0) {
     return (
       <div className="fx-page min-h-screen bg-[#F8F6FC]">
-        <header className="sticky top-0 z-50 bg-[#150726]/95 backdrop-blur-md border-b border-white/5">
+        <header className="sticky top-0 z-header bg-[#150726]/95 backdrop-blur-md border-b border-white/5">
           <div className="max-w-[1440px] mx-auto flex items-center gap-3 px-4 py-3">
             <Link href="/products" aria-label="Back to products" className="text-white/70 hover:text-white transition-colors"><ArrowLeft className="h-5 w-5" /></Link>
             <h1 className="text-body-lg font-bold text-white">Compare Products</h1>
@@ -38,7 +43,7 @@ export default function ComparePage() {
 
   return (
     <div className="fx-page min-h-screen bg-[#F8F6FC]">
-      <header className="sticky top-0 z-50 bg-[#150726]/95 backdrop-blur-md border-b border-white/5">
+      <header className="sticky top-0 z-header bg-[#150726]/95 backdrop-blur-md border-b border-white/5">
         <div className="max-w-[1440px] mx-auto flex items-center gap-3 px-4 py-3">
           <Link href="/products" aria-label="Back to products" className="text-white/70 hover:text-white transition-colors"><ArrowLeft className="h-5 w-5" /></Link>
           <h1 className="text-body-lg font-bold text-white flex-1">Compare ({items.length})</h1>
@@ -50,32 +55,58 @@ export default function ComparePage() {
         <div className="min-w-[600px]">
           {/* Product headers */}
           <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
-            {items.map((product) => (
-              <div key={product.id} className="card-2028 card-3d-inner transform-3d specular-sheen bg-white rounded-2xl border border-[#DDD6EE] p-4 relative shadow-sm hover:shadow-md transition-all">
-                <button onClick={() => removeFromCompare(product.id)} className="absolute top-2 right-2 z-10 p-1 rounded-full bg-[#F0ECF9] text-[#9B8CB5] hover:bg-red-50 hover:text-red-500 transition-all cursor-pointer">
-                  <X className="h-3.5 w-3.5" />
-                </button>
-                <div className="layer-3d-pop relative w-full aspect-square overflow-hidden rounded-xl bg-[#F8F6FC] border border-[#DDD6EE]/50 shadow-inner">
-                  <ImageGuard src={product.images?.[0]} alt={product.name} fill sizes="(max-width: 640px) 50vw, 300px" quality={85} draggable={false} className="object-contain" />
+            {items.map((product) => {
+              const oos = !product.inStock || product.stockLevel <= 0;
+              return (
+                <div key={product.id} className="card-2028 card-3d-inner transform-3d specular-sheen bg-white rounded-2xl border border-[#DDD6EE] p-4 relative shadow-sm hover:shadow-md transition-all">
+                  <button
+                    type="button"
+                    aria-label={`Remove ${product.name} from compare`}
+                    onClick={() => removeFromCompare(product.id)}
+                    className="absolute top-2 right-2 z-10 p-1 rounded-full bg-[#F0ECF9] text-[#9B8CB5] hover:bg-[#FCE4EC] hover:text-[#AD1457] transition-all cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                  <Link href={productLink(product)} className="layer-3d-pop relative block w-full aspect-square overflow-hidden rounded-xl bg-[#F8F6FC] border border-[#DDD6EE]/50 shadow-inner">
+                    <ImageGuard src={product.images?.[0]} alt={product.name} fill sizes="(max-width: 640px) 50vw, 300px" quality={85} draggable={false} className="object-contain" />
+                  </Link>
+                  <p className="text-tiny font-bold text-[#7CB518] uppercase mt-2">{product.brand}</p>
+                  <Link href={productLink(product)} className="block text-caption font-semibold text-[#150726] hover:text-[#2D1B69] line-clamp-2 mt-0.5">
+                    {product.name}
+                  </Link>
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mt-2">
+                    <span className="text-body-lg font-extrabold text-[#2D1B69] tabular-nums whitespace-nowrap">{formatINR(product.price)}</span>
+                    {product.mrp > product.price && <span className="text-micro text-[#9B8CB5] line-through tabular-nums whitespace-nowrap">{formatINR(product.mrp)}</span>}
+                  </div>
+                  {product.mrp > product.price ? (
+                    <p className="text-micro font-bold text-[#7CB518] mt-0.5">
+                      Save ₹{(product.mrp - product.price).toLocaleString("en-IN")} ({Math.round(((product.mrp - product.price) / product.mrp) * 100)}%)
+                    </p>
+                  ) : (
+                    <p className="text-micro mt-0.5 invisible" aria-hidden="true">.</p>
+                  )}
+                  <button
+                    type="button"
+                    disabled={oos}
+                    onClick={() => {
+                      const resolved = resolveProduct(product);
+                      if (tryAdd(resolved)) {
+                        toast.success("Added to cart", resolved.name);
+                      } else {
+                        setOptionProduct(resolved);
+                      }
+                    }}
+                    className={
+                      oos
+                        ? "mt-3 w-full py-2.5 rounded-xl bg-[#F0ECF9] text-[#9B8CB5] text-micro font-black cursor-not-allowed"
+                        : "btn-shine specular-sheen mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#7CB518] to-[#5A8010] text-white text-micro font-black hover:scale-102 active:scale-98 transition-all shadow-cyber-green border border-[#7CB518]/30 cursor-pointer"
+                    }
+                  >
+                    {oos ? "Out of Stock" : "Add to Cart"}
+                  </button>
                 </div>
-                <p className="text-tiny font-bold text-[#7CB518] uppercase mt-2">{product.brand}</p>
-                <p className="text-caption font-semibold text-[#150726] line-clamp-2 mt-0.5">{product.name}</p>
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mt-2">
-                  <span className="text-body-lg font-extrabold text-[#2D1B69] tabular-nums whitespace-nowrap">{formatINR(product.price)}</span>
-                  {product.mrp > product.price && <span className="text-micro text-[#9B8CB5] line-through tabular-nums whitespace-nowrap">{formatINR(product.mrp)}</span>}
-                </div>
-                {product.mrp > product.price ? (
-                  <p className="text-micro font-bold text-[#7CB518] mt-0.5">
-                    Save ₹{(product.mrp - product.price).toLocaleString("en-IN")} ({Math.round(((product.mrp - product.price) / product.mrp) * 100)}%)
-                  </p>
-                ) : (
-                  <p className="text-micro mt-0.5 invisible" aria-hidden="true">.</p>
-                )}
-                <button onClick={() => addItem(product)} className="btn-shine specular-sheen mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#7CB518] to-[#5A8010] text-white text-micro font-black hover:scale-102 active:scale-98 transition-all shadow-cyber-green border border-emerald-400/30 cursor-pointer">
-                  Add to Cart
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Comparison table */}
@@ -154,6 +185,13 @@ export default function ComparePage() {
           </div>
         </div>
       </div>
+      {optionProduct && (
+        <VariantOptionsModal
+          open={Boolean(optionProduct)}
+          onClose={() => setOptionProduct(null)}
+          product={optionProduct}
+        />
+      )}
     </div>
   );
 }

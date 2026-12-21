@@ -1,4 +1,5 @@
 import { getProductById, getProductBySku, type Product } from "./product-data.ts";
+import { resolveProduct } from "./pricing.ts";
 
 /**
  * One line of a past order, in either shape the app sees:
@@ -10,6 +11,12 @@ export interface ReorderLine {
   product_id?: string | null;
   sku?: string | null;
   quantity?: number | null;
+  variantId?: string | null;
+  variant_id?: string | null;
+  variant_key?: string | null;
+  variantLabel?: string | null;
+  variant_label?: string | null;
+  shade?: string | null;
 }
 
 /**
@@ -27,6 +34,31 @@ export function resolveReorderProduct(line: ReorderLine): Product | undefined {
   const byId = id ? getProductById(id) : undefined;
   if (byId) return byId;
   return getProductBySku(line.sku ?? "");
+}
+
+/** Resolve the ordered pack-size variant id when recorded on an order line. */
+export function resolveReorderVariantId(product: Product, line: ReorderLine): string | undefined {
+  const variants = resolveProduct(product).variants ?? [];
+  if (variants.length === 0) return undefined;
+  const explicitId = (line.variantId ?? line.variant_id ?? line.variant_key ?? "").trim();
+  if (explicitId) {
+    const byId = variants.find((v) => v.id === explicitId);
+    if (byId) return byId.id;
+  }
+  const label = (line.variantLabel ?? line.variant_label ?? "").trim().toLowerCase();
+  if (label) {
+    const byLabel = variants.find(
+      (v) => v.label.trim().toLowerCase() === label || v.unit.trim().toLowerCase() === label
+    );
+    if (byLabel) return byLabel.id;
+  }
+  return undefined;
+}
+
+/** Extract a trimmed tint/shade name when recorded on an order line. */
+export function reorderShade(line: ReorderLine): string | undefined {
+  const s = (line.shade ?? "").trim();
+  return s ? s : undefined;
 }
 
 /** Normalize a line quantity to a positive integer (defaults to 1). */

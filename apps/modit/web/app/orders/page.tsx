@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOrders, fetchOrderDetail } from "@/lib/modit-api";
 import { useCartStore } from "@/lib/cart-store";
-import { resolveReorderProduct, reorderQuantity } from "@/lib/order-reorder";
+import { resolveReorderProduct, reorderQuantity, resolveReorderVariantId, reorderShade } from "@/lib/order-reorder";
 import { notifyOrderEvent } from "@/lib/order-notifications";
 import { formatINR } from "@/lib/utils";
 import { Reveal } from "@/components/reveal";
 import { useToast } from "@foundation/ui";
-import { ShoppingCart, Package, Truck, CheckCircle2, Clock, ChevronRight, ArrowLeft, FileText, IndianRupee, Repeat, Check, CalendarClock } from "lucide-react";
+import { ShoppingCart, Package, Truck, CheckCircle2, Clock, ChevronRight, ArrowLeft, FileText, IndianRupee, Repeat, Check, CalendarClock, Search } from "lucide-react";
 
 const statusConfig: Record<string, { label: string; color: string; bg: string; border: string; icon: typeof Package; dot: string }> = {
   delivered: { label: "Delivered", color: "text-[#7CB518]", bg: "bg-[#F0F9E8]", border: "border-[#7CB518]/20", icon: CheckCircle2, dot: "bg-[#7CB518]" },
@@ -28,6 +28,7 @@ export default function OrdersPage() {
   const addItem = useCartStore((s) => s.addItem);
   const [reorderedId, setReorderedId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "delivered" | "cancelled">("all");
+  const [orderQuery, setOrderQuery] = useState("");
   // No mock fallback: fake orders flashed for ~1s (wrong ₹ totals + fake
   // reorder rows that 404 at checkout). Skeleton shows until real data lands.
   const { data: orders, isLoading, isError, refetch } = useOrders(undefined);
@@ -56,7 +57,7 @@ export default function OrdersPage() {
     lines.forEach((line) => {
       const p = resolveReorderProduct(line);
       if (p) {
-        addItem(p, reorderQuantity(line));
+        addItem(p, reorderQuantity(line), resolveReorderVariantId(p, line), reorderShade(line));
         addedCount += 1;
       }
     });
@@ -125,7 +126,8 @@ export default function OrdersPage() {
 
       <div className="mx-auto max-w-[800px] px-4 py-4 sm:px-6">
         {orderList.length > 0 && (
-          <div className="mb-3 flex gap-2 overflow-x-auto scrollbar-hide px-4 sm:px-0 pb-1">
+          <div className="mb-3 flex flex-col sm:flex-row sm:items-center gap-2.5 justify-between px-4 sm:px-0 pb-1">
+            <div className="flex gap-2 overflow-x-auto scrollbar-hide">
             {(
               [
                 { id: "all", label: "All" },
@@ -146,6 +148,18 @@ export default function OrdersPage() {
                 {t.label}
               </button>
             ))}
+            </div>
+            <div className="relative sm:w-56">
+              <Search className="h-3.5 w-3.5 text-[#9B8CB5] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                aria-label="Search orders"
+                value={orderQuery}
+                onChange={(e) => setOrderQuery(e.target.value)}
+                placeholder="Search order ID..."
+                className="w-full rounded-full border border-[#DDD6EE] bg-white pl-8 pr-3 py-1.5 text-caption text-[#150726] outline-none focus:border-[#2D1B69]"
+              />
+            </div>
           </div>
         )}
         {isLoading ? (
@@ -198,14 +212,28 @@ export default function OrdersPage() {
           </div>
         ) : (
           <div className="space-y-3 px-4 sm:px-0">
-            {orderList
-              .filter((order) => {
+            {(() => {
+              const filteredOrders = orderList.filter((order) => {
                 const s = (order as any).status as string;
-                if (statusFilter === "all") return true;
-                if (statusFilter === "delivered") return s === "delivered";
-                if (statusFilter === "cancelled") return s === "cancelled";
-                return !["delivered", "cancelled"].includes(s);
-              })
+                if (statusFilter === "delivered" && s !== "delivered") return false;
+                if (statusFilter === "cancelled" && s !== "cancelled") return false;
+                if (statusFilter === "active" && ["delivered", "cancelled"].includes(s)) return false;
+                const q = orderQuery.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  String(order.order_number || order.id).toLowerCase().includes(q) ||
+                  String(s || "").toLowerCase().includes(q)
+                );
+              });
+              if (filteredOrders.length === 0) {
+                return (
+                  <div className="rounded-2xl border border-[#DDD6EE] bg-white p-8 text-center">
+                    <p className="text-body-sm font-bold text-[#150726]">No orders match your filter</p>
+                    <p className="text-micro text-[#9B8CB5] mt-1">Try switching status tabs or clearing the search box.</p>
+                  </div>
+                );
+              }
+              return filteredOrders
               .map((order, idx) => {
               const liveStatus = order.status;
               const st = statusConfig[liveStatus] || statusConfig.placed;
@@ -312,7 +340,8 @@ export default function OrdersPage() {
                   </div>
                 </Reveal>
               );
-            })}
+            });
+            })()}
           </div>
         )}
       </div>
