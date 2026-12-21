@@ -1221,7 +1221,7 @@ function GridCompareButton({ product }: { product: Product }) {
     <button
       onClick={handleCompare}
       disabled={!comparing && !canAdd}
-      className="absolute top-2 right-2 z-20 flex h-7 w-7 items-center justify-center rounded-full transition-all disabled:opacity-40"
+      className="touch-target absolute top-2 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-full transition-all disabled:opacity-40"
       style={{
         background: comparing ? '#2D1B69' : 'rgba(255,255,255,0.92)',
         boxShadow: '0 1px 4px rgba(0,0,0,0.14)',

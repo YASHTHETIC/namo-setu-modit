@@ -4796,3 +4796,11 @@ h1, h2, h3 {
 html {
   scrollbar-gutter: stable;
 }
+
+/* iOS Safari auto-zooms when a focused input's font-size is < 16px — the
+   classic "app feels broken" glitch. Keep form text at 16px on phones. */
+@media (max-width: 767px) {
+  input, select, textarea {
+    font-size: 16px;
+  }
+}

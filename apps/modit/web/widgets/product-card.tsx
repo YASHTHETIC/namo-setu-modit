@@ -155,7 +155,7 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
         <button
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWishlist(); }}
           aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          className="absolute top-2 right-2 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 shadow-sm border border-black/5 hover:scale-115 active:scale-90 transition-all cursor-pointer backdrop-blur-xs"
+          className="touch-target absolute top-2 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm border border-black/5 hover:scale-115 active:scale-90 transition-all cursor-pointer backdrop-blur-xs"
         >
           <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 ${wishlisted ? "fill-[#E91E63] text-[#E91E63]" : "fill-none text-[#9B8CB5]"}`} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />

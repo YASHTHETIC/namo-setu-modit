@@ -106,10 +106,10 @@ export function MobileProductCard({ product, eager = false }: { product: Display
         )}
         <button
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWishlist(); }}
-          className="absolute top-2 right-2 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 shadow-sm"
+          className="touch-target absolute top-2 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-sm"
           aria-label="Wishlist"
         >
-          <Heart className={`h-3 w-3 ${wishlisted ? "fill-[#E91E63] text-[#E91E63]" : "text-[#9B8CB5]"}`} />
+          <Heart className={`h-4 w-4 ${wishlisted ? "fill-[#E91E63] text-[#E91E63]" : "text-[#9B8CB5]"}`} />
         </button>
       </div>
 

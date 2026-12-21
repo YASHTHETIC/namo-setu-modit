@@ -396,7 +396,7 @@ export default function HomeClient() {
           <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 flex-shrink-0 pr-0.5">
             <Tilt3D max={18} className="flex-shrink-0">
               <div className="relative group/p1">
-                <div className="h-18 w-14 min-[390px]:h-20 min-[390px]:w-16 sm:h-28 sm:w-24 md:h-32 md:w-28 lg:h-36 lg:w-32 xl:h-40 xl:w-36 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/95 to-white/85 p-1.5 sm:p-2.5 rotate-[-4deg] group-hover/p1:rotate-0 transition-all duration-500 shadow-[0_20px_40px_rgba(0,0,0,0.4)] ring-2 sm:ring-4 ring-white/60 group-hover/p1:ring-[#7CB518] backdrop-blur-md specular-sheen">
+                <div className="h-[72px] w-14 min-[390px]:h-20 min-[390px]:w-16 sm:h-28 sm:w-24 md:h-32 md:w-28 lg:h-36 lg:w-32 xl:h-40 xl:w-36 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/95 to-white/85 p-1.5 sm:p-2.5 rotate-[-4deg] group-hover/p1:rotate-0 transition-all duration-500 shadow-[0_20px_40px_rgba(0,0,0,0.4)] ring-2 sm:ring-4 ring-white/60 group-hover/p1:ring-[#7CB518] backdrop-blur-md specular-sheen">
                   <Image src="/products/cement/Ambuja Cement.png" alt="Ambuja Cement" width={128} height={144} priority quality={85} draggable={false} className="h-full w-full object-contain filter drop-shadow-md" />
                 </div>
                 <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 sm:px-2 py-0.5 rounded-full bg-[#150726]/90 border border-[#7CB518]/50 text-micro sm:text-tiny font-black text-[#7CB518] shadow-md uppercase tracking-wider">
