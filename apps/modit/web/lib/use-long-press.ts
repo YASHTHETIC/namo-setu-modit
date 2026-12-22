@@ -44,8 +44,11 @@ export function useLongPress(callback: () => void, enabled = true) {
       }, HOLD_MS);
     },
     onPointerUpCapture: clear,
-    onPointerCancelCapture: clear,
-    onPointerLeaveCapture: clear,
+    // NOTE: React has no pointerleave/pointercancel *Capture* props —
+    // passing them logs "Unknown event handler property" and the handler
+    // never runs. The plain props fire on the pressed element itself.
+    onPointerCancel: clear,
+    onPointerLeave: clear,
     onClickCapture: cancelClick,
     onContextMenu: (e: React.MouseEvent) => {
       // The long-press on some Android browsers opens the context menu —

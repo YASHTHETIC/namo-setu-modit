@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
-import Script from "next/script";
 
 import { Providers } from "@/components/providers";
 import { ModitShell } from "@/components/modit-shell";
@@ -279,10 +278,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <WebVitalsReporter />
           </PincodeProvider>
         </Providers>
-        <Script
-          src="https://checkout.razorpay.com/v1/checkout.js"
-          strategy="lazyOnload"
-        />
       </body>
     </html>
   );

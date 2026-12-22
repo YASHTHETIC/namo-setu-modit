@@ -9,10 +9,12 @@ import {
   Search, ShoppingCart, Home, LayoutGrid, Package, User, Wallet, Menu,
   MapPin, ChevronDown, Zap, Truck, Clock, TrendingUp, Lock,
   ArrowRight, Star, X, ChevronUp, ChevronRight, Sparkles, ArrowUpRight, Heart,
-  BadgeCheck, Undo2, ReceiptIndianRupee, ShieldCheck, Smartphone, Download
+  BadgeCheck, Undo2, ReceiptIndianRupee, ShieldCheck, Smartphone, Download, Store, LogOut
 } from "lucide-react";
 import { useCartStore } from "@/lib/cart-store";
-import { useAuthReady } from "@/lib/use-auth";
+import { useQueryClient } from "@tanstack/react-query";
+import { clearAccessToken } from "@/lib/auth";
+import { useCurrentUser } from "@/lib/use-current-user";
 import { ModitLogo } from "@/components/modit-logo";
 import { RecentlyViewed } from "@/components/recently-viewed";
 import { useRecentlyViewed } from "@/lib/recently-viewed";
@@ -35,7 +37,6 @@ import { useNearestWarehouse } from "@/lib/modit-api";
 import { ActiveOrderBanner } from "@/components/active-order-banner";
 import { categories as allCategories } from "@/lib/product-data";
 import { CategoryTileIcon } from "@/components/modit-shell";
-import { AppDownloadSection } from "@/components/app-download-section";
 import { SiteFooter } from "@/components/site-footer";
 import { BottomNav } from "@/components/bottom-nav";
 import { AiProjectKitsSection } from "@/components/ai-project-kits";
@@ -57,7 +58,7 @@ function RippleButton({ children, className = "", ...props }: React.ButtonHTMLAt
   return (
     <button {...props} className={`relative overflow-hidden ${className}`} onClick={(e) => { addRipple(e); props.onClick?.(e); }}>
       {ripples.map((r) => (
-        <span key={r.id} className="absolute w-10 h-10 rounded-full bg-white/30 animate-ping pointer-events-none"
+        <span key={r.id} className="absolute w-10 h-10 rounded-full bg-white/30 btn-ripple-ring pointer-events-none"
           style={{ left: r.x - 20, top: r.y - 20 }} />
       ))}
       {children}
@@ -77,7 +78,8 @@ export default function HomeClient() {
   const cartTotal = cartItems.reduce((sum, i) => sum + i.product.price * i.quantity, 0);
   const router = useRouter();
   const openDrawer = useCartUi((s) => s.openDrawer);
-  const loggedIn = useAuthReady();
+  const queryClient = useQueryClient();
+  const { loggedIn, isStaff, isSupplier } = useCurrentUser();
   const [showPincodeModal, setShowPincodeModal] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const headerHidden = useHideOnScroll(140);
@@ -98,6 +100,11 @@ export default function HomeClient() {
 
   const { data: allProducts = [] } = useProducts({ page_size: 2000 });
   const products = allProducts as Product[];
+  // Persisted recently-viewed items feed rail dedupe below. Subscribe
+  // reactively, but only LET them affect first render after mount: the
+  // server store is empty while the client rehydrates from localStorage,
+  // which previously shifted rail order and broke hydration (error 418).
+  const recentItems = useRecentlyViewed((s) => s.items);
   const { data: searchResults = [] } = useSearchProducts(searchQuery);
   const desktopSuggestions = useMemo(
     () => (searchQuery.trim().length >= 1 ? getSearchSuggestions(searchQuery, products, 6) : []),
@@ -204,7 +211,7 @@ export default function HomeClient() {
     useMemo(() => {
       const seen = new Set<string>();
       const keyOf = (p: Product) => p.sku || p.id;
-      useRecentlyViewed.getState().items.forEach((i) => seen.add(keyOf(i.product as Product)));
+      (cartMounted ? recentItems : []).forEach((i) => seen.add(keyOf(i.product as Product)));
       products
         .filter((p) => p.discount >= 20 && p.inStock)
         .sort((a, b) => b.discount - a.discount)
@@ -247,7 +254,7 @@ export default function HomeClient() {
         .slice(0, 3);
 
       return { cementProducts, paintingProducts, lightingProducts, tilingProducts, discountedProducts, popularProducts, autoRails };
-    }, [products]);
+    }, [products, cartMounted, recentItems]);
 
   // Only show categories that actually have products in the live catalog.
   // While the catalog is still loading, fall back to the full static list.
@@ -474,34 +481,34 @@ export default function HomeClient() {
         ].map(({ badge, title, sub, Icon, accent, softBg, labelColor, borderCls, shadowStyle, hoverBorder }) => (
           <div
             key={title}
-            className={`shrink-0 snap-start min-w-[216px] sm:min-w-[244px] lg:min-w-0 w-auto relative overflow-hidden flex items-center gap-2.5 sm:gap-3 rounded-2xl bg-gradient-to-b from-white via-white to-[#F8F6FC] border border-[#DDD6EE] px-2.5 py-2 sm:p-3.5 lg:p-4 shadow-[0_2px_10px_rgba(21,7,38,0.04)] ${hoverBorder} transition-all duration-300 hover:-translate-y-1 group`}
+            className={`shrink-0 snap-start min-w-[162px] sm:min-w-[186px] lg:min-w-0 w-auto relative overflow-hidden flex items-center gap-2 sm:gap-2.5 rounded-xl bg-gradient-to-b from-white via-white to-[#F8F6FC] border border-[#DDD6EE] px-2.5 py-1.5 sm:px-3 sm:py-2 shadow-[0_2px_8px_rgba(21,7,38,0.04)] ${hoverBorder} transition-all duration-300 hover:-translate-y-0.5 group`}
           >
             <div
               className="absolute top-0 inset-x-0 h-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
               style={{ background: `linear-gradient(90deg, transparent, ${accent}, transparent)` }}
             />
             <div
-              className={`relative flex h-9 w-9 sm:h-10 sm:w-10 lg:h-11 lg:w-11 shrink-0 items-center justify-center rounded-xl border ${borderCls} group-hover:scale-105 transition-all duration-300`}
+              className={`relative flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border ${borderCls} group-hover:scale-105 transition-all duration-300`}
               style={{
                 background: `linear-gradient(135deg, ${softBg}, #FFFFFF)`,
                 color: labelColor,
                 boxShadow: shadowStyle,
               }}
             >
-              <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+              <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span
-                className="absolute -top-1 -right-1 flex h-2 w-2 rounded-full"
-                style={{ backgroundColor: accent, boxShadow: `0 0 6px ${accent}` }}
+                className="absolute -top-0.5 -right-0.5 flex h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: accent, boxShadow: `0 0 5px ${accent}` }}
               />
             </div>
             <div className="min-w-0 flex-1">
-              <span className="block text-micro sm:text-tiny font-black uppercase tracking-wider leading-none" style={{ color: labelColor }}>
+              <span className="block text-tiny font-black uppercase tracking-wider leading-none" style={{ color: labelColor }}>
                 {badge}
               </span>
-              <h4 className="text-caption sm:text-body-sm font-black text-[#150726] leading-tight mt-0.5 whitespace-nowrap lg:truncate">
+              <h4 className="text-caption font-extrabold text-[#150726] leading-tight mt-0.5 whitespace-nowrap lg:truncate">
                 {title}
               </h4>
-              <p className="text-micro text-[#6B5B83] leading-snug mt-0.5 whitespace-nowrap lg:truncate">{sub}</p>
+              <p className="text-tiny text-[#6B5B83] leading-tight mt-0.5 whitespace-nowrap lg:truncate">{sub}</p>
             </div>
           </div>
         ))}
@@ -525,22 +532,22 @@ export default function HomeClient() {
             key={p.title}
             href={p.href}
             data-promo-card
-            className="snap-start shrink-0 min-w-0 w-[222px] sm:w-[320px] rounded-2xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3 transition-transform hover:scale-[1.02] active:scale-[0.99]"
+            className="snap-start shrink-0 min-w-0 w-[192px] sm:w-[238px] lg:w-[260px] rounded-xl p-2.5 sm:p-3 flex items-center gap-2 sm:gap-2.5 transition-transform hover:scale-[1.02] active:scale-[0.99]"
             style={{ background: p.bg }}
           >
             <div className="flex-1 min-w-0">
-              <h3 className={`text-caption sm:text-body-md font-extrabold leading-tight ${p.dark ? "text-[#150726]" : "text-white"}`}>{p.title}</h3>
-              <p className={`hidden sm:block text-micro mt-1 leading-snug ${p.dark ? "text-[#150726]/70" : "text-white/85"}`}>{p.sub}</p>
-              <span className={`mt-1.5 sm:mt-2.5 inline-block px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-tiny sm:text-caption font-bold ${p.dark ? "bg-[#150726] text-white" : "bg-white text-[#150726]"}`}>
+              <h3 className={`text-caption sm:text-body-sm font-extrabold leading-tight ${p.dark ? "text-[#150726]" : "text-white"}`}>{p.title}</h3>
+              <p className={`hidden sm:block text-tiny mt-0.5 leading-snug line-clamp-1 ${p.dark ? "text-[#150726]/75" : "text-white/85"}`}>{p.sub}</p>
+              <span className={`mt-1.5 inline-block px-2.5 py-0.5 rounded-full text-tiny font-bold ${p.dark ? "bg-[#150726] text-white" : "bg-white text-[#150726]"}`}>
                 {p.cta}
               </span>
             </div>
             <Tilt3D max={9} className="flex-shrink-0">
               <div className="relative">
-                <div className="product-thumb-blend h-16 w-16 sm:h-24 sm:w-24 rounded-2xl sm:rounded-[28px] bg-[#F8F6FC] p-1 sm:p-2 shadow-xl ring-2 sm:ring-4 ring-white/40 overflow-hidden flex items-center justify-center">
-                  <Image src={p.img} alt={p.alt} width={128} height={128} loading="lazy" draggable={false} className="h-full w-full object-contain" />
+                <div className="product-thumb-blend h-12 w-12 sm:h-16 sm:w-16 rounded-xl bg-[#F8F6FC] p-1 shadow-md ring-2 ring-white/40 overflow-hidden flex items-center justify-center">
+                  <Image src={p.img} alt={p.alt} width={96} height={96} loading="lazy" draggable={false} className="h-full w-full object-contain" />
                 </div>
-                <span className={`absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 sm:px-2 py-0.5 rounded-full text-micro sm:text-tiny font-black tracking-wide shadow-md ${p.dark ? "bg-[#150726] text-[#F8CB46]" : "bg-[#150726] text-white"}`}>
+                <span className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 rounded-full text-tiny font-black tracking-wide shadow-sm ${p.dark ? "bg-[#150726] text-[#F8CB46]" : "bg-[#150726] text-white"}`}>
                   {p.tag}
                 </span>
               </div>
@@ -841,12 +848,7 @@ export default function HomeClient() {
         </div>
       </div>
 
-      {/* ═══ BLINKIT-STYLE APP DOWNLOAD SECTION (Android / iOS 1-tap triggers + QR) ═══ */}
-      <Reveal>
-        <AppDownloadSection />
-      </Reveal>
-
-      {/* ═══ FOOTER (All links, trade policies, app download buttons) ═══ */}
+      {/* ═══ FOOTER (All links, trade policies, single improved app download card) ═══ */}
       <SiteFooter className="mt-4 pb-24 lg:pb-8" />
 
       {/* ═══ STICKY CART BAR + QUICK DRAWER ═══ */}
@@ -860,7 +862,7 @@ export default function HomeClient() {
       <button
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         aria-label="Back to top"
-        className={`fixed z-40 left-4 hidden sm:flex bg-[#150726] text-white p-3 rounded-full shadow-xl shadow-purple-900/30 transition-all duration-300 hover:scale-110 active:scale-95 ${
+        className={`fixed z-40 right-4 hidden sm:flex bg-[#150726] text-white p-2.5 rounded-full shadow-lg shadow-purple-900/30 transition-all duration-300 hover:scale-110 active:scale-95 ${
           showBackToTop ? "bottom-[var(--chrome-stack)] opacity-100 translate-y-0" : "bottom-24 opacity-0 translate-y-4 pointer-events-none"
         }`}
       >
@@ -934,7 +936,7 @@ export default function HomeClient() {
               <Link href="/" onClick={() => setShowMenu(false)}>
                 <ModitLogo className="h-[36px] w-auto" light={true} />
               </Link>
-              <button onClick={() => setShowMenu(false)} className="p-1 text-white/60 hover:text-white transition-colors">
+              <button type="button" aria-label="Close menu" onClick={() => setShowMenu(false)} className="p-1 text-white/60 hover:text-white transition-colors">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -946,7 +948,8 @@ export default function HomeClient() {
                 { icon: ShoppingCart, label: "My Cart", href: "/cart" },
                 { icon: Heart, label: "Wishlist", href: "/wishlist" },
                 { icon: Wallet, label: "Payment History", href: "/payment/history" },
-                { icon: User, label: "Account", href: "/auth" },
+                { icon: User, label: loggedIn ? "My Account" : "Sign in", href: loggedIn ? "/dashboard" : "/auth" },
+                { icon: Store, label: loggedIn && (isSupplier || isStaff) ? "Supplier Hub" : "Sell on MODIT", href: loggedIn && (isSupplier || isStaff) ? "/supplier" : "/supplier/apply" },
               ].map((item) => (
                 <Link
                   key={item.label}
@@ -958,14 +961,31 @@ export default function HomeClient() {
                   <span className="text-body-md font-semibold">{item.label}</span>
                 </Link>
               ))}
-              <Link
-                href="/admin"
-                onClick={() => setShowMenu(false)}
-                className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-white/70 hover:text-white hover:bg-white/5 transition-all group"
-              >
-                <ShieldCheck className="h-5 w-5 text-[#E91E63]" />
-                <span className="text-body-md font-semibold">Admin Panel</span>
-              </Link>
+              {loggedIn && isStaff && (
+                <Link
+                  href="/admin"
+                  onClick={() => setShowMenu(false)}
+                  className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-white/70 hover:text-white hover:bg-white/5 transition-all group"
+                >
+                  <ShieldCheck className="h-5 w-5 text-[#E91E63]" />
+                  <span className="text-body-md font-semibold">Admin Panel</span>
+                </Link>
+              )}
+              {loggedIn && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearAccessToken();
+                    queryClient.removeQueries({ queryKey: ["modit", "me"] });
+                    setShowMenu(false);
+                    router.push("/");
+                  }}
+                  className="flex w-full items-center gap-3 px-4 py-2.5 rounded-xl text-white/75 hover:text-[#E91E63] hover:bg-white/5 transition-all text-left"
+                >
+                  <LogOut className="h-5 w-5" />
+                  <span className="text-body-md font-semibold">Sign out</span>
+                </button>
+              )}
             </div>
 
             <div className="mt-6 pt-4 border-t border-white/10">

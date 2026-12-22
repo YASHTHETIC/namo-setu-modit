@@ -60,6 +60,9 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   };
 }
 
-export default function ProductsPage({ searchParams }: PageProps) {
-  return <ProductsPageClient searchParams={searchParams} />;
+export default function ProductsPage() {
+  // NB: searchParams is intentionally NOT forwarded — the client reads
+  // them via useSearchParams(). Passing the raw Promise prop made Next
+  // touch searchParams._debugInfo during serialization (dev error).
+  return <ProductsPageClient />;
 }

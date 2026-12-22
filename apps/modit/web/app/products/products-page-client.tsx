@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import ProductExplorer from "./product-explorer";
 import { AmbientLightingProvider } from "@/lib/ambient-lighting";
 
-export default function ProductsPageClient({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default function ProductsPageClient() {
   const sp = useSearchParams();
   const [category, setCategory] = useState("");
   useEffect(() => {

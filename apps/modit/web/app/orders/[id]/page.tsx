@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useOrder, useOrderDelivery, useUpdateOrderStatus } from "@/lib/modit-api";
 import { useCartStore } from "@/lib/cart-store";
 import { createRazorpayOrder, verifyRazorpayPayment } from "@/lib/hybrid-api";
+import { loadRazorpay } from "@/lib/load-razorpay";
 import { createApiClient } from "@foundation/api-client";
 import { getAccessToken } from "@/lib/auth";
 import { env } from "@/lib/env";
@@ -230,7 +231,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     }
     setTimeout(() => router.push("/cart"), 600);
   };
-  const existingReturn = useReturnStore((s) => s.getReturnForOrder(id));
+  const allReturns = useReturnStore((s) => s.returns);
 
   // Persist delivery rating through the reviews API (target_type "delivery").
   const handleRateDelivery = async () => {
@@ -244,7 +245,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       });
       await client.request("/reviews", {
         method: "POST",
-        body: JSON.stringify({ target_type: "delivery", target_id: id, rating }),
+        body: JSON.stringify({ target_type: "delivery", target_id: liveDelivery?.id ?? id, rating }),
       });
       setRated(true);
     } catch {
@@ -262,6 +263,10 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     if (demoOrders[id]) return demoOrders[id];
     return apiOrder ? toOrderDetail(apiOrder as unknown as Record<string, unknown>) : null;
   }, [apiOrder, id]);
+  const existingReturn = useMemo(
+    () => allReturns.find((r) => r.orderId === id || (order && r.orderId === order.id)),
+    [allReturns, id, order]
+  );
 
   const currentStepIndex = useMemo(() => {
     if (!order) return -1;
@@ -342,8 +347,9 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     setPayAttempt(true);
     try {
       const rzp = await createRazorpayOrder(String((apiOrder as { id: string }).id));
-      if (typeof window === "undefined" || !window.Razorpay) {
-        toast.error("Gateway not ready", "Refresh this page once and try again.");
+      const rzpReady = await loadRazorpay();
+      if (!rzpReady || typeof window === "undefined" || !window.Razorpay) {
+        toast.error("Gateway not ready", "Payment gateway could not be loaded. Check your connection and try again.");
         setPayAttempt(false);
         return;
       }

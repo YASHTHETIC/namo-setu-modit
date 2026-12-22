@@ -27,12 +27,13 @@ export function getLiveUnitPrice(item: CartItem): number {
 export function getBulkUnitPrice(item: CartItem): number {
   const resolved = resolveProduct(item.product);
   const unitPrice = getLiveUnitPrice(item);
-  const bulk = item.variantId
-    ? resolved.variants?.find((v) => v.id === item.variantId)?.bulkPrice ?? resolved.bulkPrice
-    : resolved.bulkPrice;
-  const bulkMin = item.variantId
-    ? resolved.variants?.find((v) => v.id === item.variantId)?.bulkMinQty ?? resolved.bulkMinQty
-    : resolved.bulkMinQty;
+  const matched = item.variantId
+    ? resolved.variants?.find((v) => v.id === item.variantId)
+    : undefined;
+  const allowProductFallback =
+    !item.variantId || (matched != null && matched.id === resolved.defaultVariantId);
+  const bulk = matched?.bulkPrice ?? (allowProductFallback ? resolved.bulkPrice : undefined);
+  const bulkMin = matched?.bulkMinQty ?? (allowProductFallback ? resolved.bulkMinQty : undefined);
   if (bulk != null && bulkMin != null && item.quantity >= bulkMin) {
     return bulk;
   }
@@ -114,6 +115,7 @@ export const useCartStore = create<CartState>()(
       addItem: (product, quantity = 1, variantId, shade) => {
         set((state) => {
           const variant = variantId ? product.variants?.find((v) => v.id === variantId) : null;
+          const stockCap = variant?.stockLevel ?? product.stockLevel;
           const unitPrice = variant?.price ?? product.price;
           // Merge identity must survive the TWO product sources that can feed
           // the cart (static catalog slugs vs backend UUIDs share a SKU but
@@ -142,14 +144,15 @@ export const useCartStore = create<CartState>()(
               return {
                 items: state.items.map((i, idx) =>
                   idx === unshadedIndex
-                    ? { ...i, shade, unitPrice, quantity: Math.max(i.quantity, quantity) }
+                    ? { ...i, shade, unitPrice, quantity: stockCap > 0 ? Math.min(Math.max(i.quantity, quantity), stockCap) : Math.max(i.quantity, quantity) }
                     : i
                 ),
               };
             }
           }
+          if (stockCap <= 0) return state;
           return {
-            items: [...state.items, { product, quantity, addedAt: Date.now(), variantId, shade, unitPrice }],
+            items: [...state.items, { product, quantity: Math.min(Math.max(1, quantity), stockCap), addedAt: Date.now(), variantId, shade, unitPrice }],
           };
         });
       },
@@ -323,6 +326,26 @@ export const useCartStore = create<CartState>()(
         savedItems: state.savedItems,
         pincode: state.pincode,
       }),
+      // Guard against stale/corrupt persisted shapes (e.g. after a Product
+      // shape change across deploys): drop lines that cannot render safely
+      // instead of crashing every page that reads the cart.
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        const valid = (i: {
+          product?: { name?: unknown; price?: unknown } | null;
+          quantity?: unknown;
+        }) =>
+          !!i &&
+          typeof i === "object" &&
+          !!i.product &&
+          typeof i.product === "object" &&
+          typeof i.product.name === "string" &&
+          Number.isFinite(i.product.price) &&
+          Number.isFinite(i.quantity) &&
+          (i.quantity as number) > 0;
+        if (Array.isArray(state.items)) state.items = state.items.filter(valid);
+        if (Array.isArray(state.savedItems)) state.savedItems = state.savedItems.filter(valid);
+      },
     }
   )
 );

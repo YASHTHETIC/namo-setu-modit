@@ -43,8 +43,8 @@ async function resolveProductId(sku: string): Promise<string | null> {
   return null;
 }
 
-function lineKey(sku: string, variantId?: string | null): string {
-  return `${sku}::${variantId ?? ""}`;
+function lineKey(sku: string, variantId?: string | null, shade?: string | null): string {
+  return `${sku}::${variantId ?? ""}::${shade ?? ""}`;
 }
 
 /** Push current local lines up (merge semantics server-side). */
@@ -101,7 +101,7 @@ export async function pullServerCartIntoStore(): Promise<void> {
   if (!rows || rows.length === 0) return;
   const local = useCartStore.getState();
   const have = new Set(
-    local.items.map((i) => lineKey(i.product.sku, i.variantId))
+    local.items.map((i) => lineKey(i.product.sku, i.variantId, i.shade))
   );
   const addItem = local.addItem;
   for (const row of rows) {
@@ -112,10 +112,11 @@ export async function pullServerCartIntoStore(): Promise<void> {
       continue;
     }
     if (!product || !product.sku) continue;
-    if (have.has(lineKey(product.sku, row.variant_key || undefined))) continue;
+    const key = lineKey(product.sku, row.variant_key || undefined, row.shade || undefined);
+    if (have.has(key)) continue;
     try {
       addItem(product as unknown as Product, row.quantity, row.variant_key || undefined, row.shade || undefined);
-      have.add(lineKey(product.sku, row.variant_key || undefined));
+      have.add(key);
     } catch {
       /* keep going */
     }

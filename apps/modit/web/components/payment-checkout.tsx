@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useCartStore } from "@/lib/cart-store";
-import { placeOrder, checkServerUp, createRazorpayOrder, verifyRazorpayPayment } from "@/lib/hybrid-api";
+import { placeOrder, checkServerUp, createRazorpayOrder, verifyRazorpayPayment, switchOrderToCod } from "@/lib/hybrid-api";
 import { useToast } from "@foundation/ui";
 import { formatINR2 } from "@/lib/utils";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import { Shield, Truck, Clock, Check, CreditCard, Banknote, Building2 } from "lu
 import { notifyOrderEvent } from "@/lib/order-notifications";
 import { useAuthReady } from "@/lib/use-auth";
 import { useMyCreditStatus } from "@/lib/modit-api";
+import { loadRazorpay } from "@/lib/load-razorpay";
 
 declare global {
   interface Window {
@@ -24,10 +25,11 @@ interface PaymentProps {
   gstinError?: string;
   shippingAddress?: Record<string, unknown> | null;
   couponCode?: string;
+  deliverySlot?: string;
   clientReference?: string;
 }
 
-export function PaymentSection({ total, onPaymentComplete, gstin, gstinError, shippingAddress, couponCode, clientReference }: PaymentProps) {
+export function PaymentSection({ total, onPaymentComplete, gstin, gstinError, shippingAddress, couponCode, deliverySlot, clientReference }: PaymentProps) {
   const items = useCartStore((s) => s.items);
   const clearCart = useCartStore((s) => s.clearCart);
   const toast = useToast();
@@ -85,6 +87,7 @@ export function PaymentSection({ total, onPaymentComplete, gstin, gstinError, sh
     addressSnapshot: shippingAddress,
     gstin: gstinError ? undefined : gstin,
     couponCode,
+    ...(deliverySlot ? { deliverySlot } : {}),
     clientReference,
   });
 
@@ -204,7 +207,8 @@ export function PaymentSection({ total, onPaymentComplete, gstin, gstinError, sh
         },
       };
 
-      if (typeof window !== "undefined" && window.Razorpay) {
+      const rzpReady = await loadRazorpay();
+      if (rzpReady && typeof window !== "undefined" && window.Razorpay) {
         const rzpInstance = new window.Razorpay(options);
         rzpInstance.on("payment.failed", function () {
           setError("Payment failed. Retry online payment or switch to Cash on Delivery below — nothing was charged.");
@@ -223,12 +227,21 @@ export function PaymentSection({ total, onPaymentComplete, gstin, gstinError, sh
     }
   };
 
-  const confirmPendingAsCod = () => {
-    if (!pendingOrder) return;
+  const confirmPendingAsCod = async () => {
+    if (!pendingOrder || processing) return;
     const { orderId, orderNumber, total: due } = pendingOrder;
+    setProcessing(true);
+    setError(null);
+    try {
+      await switchOrderToCod(orderId);
+    } catch (err) {
+      const msg = err instanceof Error && err.message ? err.message : "Could not switch this order to Cash on Delivery.";
+      setError(`${msg} Please retry online payment or place a Cash on Delivery order.`);
+      setProcessing(false);
+      return;
+    }
     setPendingOrder(null);
     setCodFallbackReady(false);
-    setError(null);
     clearCart(); void import("@/lib/server-cart").then((m) => m.clearServerCartAfterOrder());
     chooseMethod("cod");
     toast.success("Order confirmed (COD)", `Order ${orderNumber ?? orderId} payable via Cash on Delivery.`);
