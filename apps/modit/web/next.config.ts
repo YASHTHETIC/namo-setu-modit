@@ -90,6 +90,11 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Product images are served as originals (CSS-sized in fixed tiles):
+    // on the 2-vCPU VPS the optimizer's sharp jobs saturated the box and
+    // blanked tiles for 15-20s at a time. nginx serves /products/* from
+    // disk with 7d browser cache; originals avg ~184KB and load lazily.
+    unoptimized: true,
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "https", hostname: "res.cloudinary.com" },
