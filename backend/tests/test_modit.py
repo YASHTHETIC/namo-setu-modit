@@ -126,6 +126,68 @@ def test_inventory_analytics(client):
     assert response.status_code == 401
 
 
+def test_smart_reorder_requires_login(client):
+    """Smart reorder is staff-only: anonymous callers get 401, never 404."""
+    response = client.post(
+        "/api/v1/modit/ai/smart-reorder",
+        json={"organization_id": "00000000-0000-0000-0000-000000000000"},
+    )
+    assert response.status_code == 401
+
+
+def test_smart_reorder_suggestions_logic():
+    """Suggestions top low lines up to 4x reorder level (min 10), healthy
+    lines are excluded, urgency + estimates are exact."""
+    import asyncio
+
+    from backend.app.services.modit import get_smart_reorder_suggestions
+
+    class _Row:
+        def __init__(self, on_hand, reserved, reorder_level, price):
+            self.quantity_on_hand = on_hand
+            self.reserved_quantity = reserved
+            self.reorder_level = reorder_level
+            self.product_id = "prod-1"
+            self.warehouse_id = "wh-1"
+            self.product = type(
+                "P", (), {"name": "ACC Cement 50kg", "sku": "CEM-ACC-50", "list_price": price}
+            )()
+
+    class _Session:
+        def __init__(self, rows):
+            self._rows = rows
+
+        async def execute(self, stmt):
+            rows = self._rows
+
+            class _Result:
+                def scalars(self):
+                    return self
+
+                def all(self):
+                    return rows
+
+            return _Result()
+
+    rows = [
+        _Row(on_hand=0, reserved=0, reorder_level=5, price=370),   # critical -> 20 x 370
+        _Row(on_hand=100, reserved=0, reorder_level=10, price=50),  # healthy -> excluded
+        _Row(on_hand=3, reserved=1, reorder_level=5, price=100),    # high -> 18 x 100
+    ]
+    result = asyncio.run(get_smart_reorder_suggestions(_Session(rows), "org-1"))
+
+    suggestions = result["reorder_suggestions"]
+    assert len(suggestions) == 2
+    assert suggestions[0]["urgency"] == "critical"
+    assert suggestions[0]["suggested_quantity"] == 20
+    assert suggestions[0]["estimated_cost"] == 7400
+    assert suggestions[1]["urgency"] == "high"
+    assert suggestions[1]["suggested_quantity"] == 18
+    assert suggestions[1]["available_quantity"] == 2
+    assert result["total_estimated_cost"] == 9200
+    assert result["urgency_levels"] == ["critical", "high"]
+
+
 def test_analytics_summary(client):
     """Test MODIT analytics summary - requires admin auth, so expect 401."""
     response = client.get("/api/v1/modit/analytics/summary")

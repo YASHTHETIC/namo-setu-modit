@@ -381,6 +381,77 @@ async def get_inventory_alerts(session: AsyncSession, organization_id: str | Non
     return alerts
 
 
+async def get_smart_reorder_suggestions(
+    session: AsyncSession,
+    organization_id: str,
+    warehouse_id: str | None = None,
+) -> dict:
+    """Rule-based smart reorder: top up every line whose available stock
+    (on hand minus reserved) is at/below its reorder level, back to
+    4x that level (min 10 units). Deterministic and explainable — the
+    admin UI shows exactly what will be suggested and why."""
+    stmt = select(Inventory).options(
+        selectinload(Inventory.product),
+        selectinload(Inventory.warehouse),
+    )
+    if warehouse_id:
+        stmt = stmt.where(Inventory.warehouse_id == warehouse_id)
+    if organization_id:
+        stmt = stmt.join(Warehouse).where(Warehouse.organization_id == organization_id)
+
+    result = await session.execute(stmt)
+    rows = result.scalars().all()
+
+    severity = {"critical": 0, "high": 1, "medium": 2}
+    suggestions: list[dict] = []
+    for inv in rows:
+        on_hand = inv.quantity_on_hand or 0
+        reserved = inv.reserved_quantity or 0
+        available = on_hand - reserved
+        reorder_level = inv.reorder_level or 0
+        if available > reorder_level:
+            continue
+        target = max(reorder_level * 4, 10)
+        suggested = max(1, target - available)
+        if available <= 0:
+            urgency = "critical"
+        elif available * 2 <= reorder_level:
+            urgency = "high"
+        else:
+            urgency = "medium"
+        product = inv.product
+        unit_price = float(product.list_price or 0) if product else 0.0
+        name = product.name if product else "Unknown"
+        sku = getattr(product, "sku", None) if product else None
+        suggestions.append(
+            {
+                "product_id": str(inv.product_id),
+                "sku": sku,
+                "product_name": name,
+                "name": name,
+                "warehouse_id": str(inv.warehouse_id),
+                "quantity_on_hand": on_hand,
+                "reserved_quantity": reserved,
+                "available_quantity": available,
+                "reorder_level": reorder_level,
+                "suggested_quantity": suggested,
+                "quantity": suggested,
+                "unit_price": unit_price,
+                "estimated_cost": round(suggested * unit_price, 2),
+                "urgency": urgency,
+            }
+        )
+
+    suggestions.sort(key=lambda s: (severity[s["urgency"]], s["product_name"]))
+    total = round(sum(s["estimated_cost"] for s in suggestions), 2)
+    urgency_levels = [u for u in ("critical", "high", "medium") if any(s["urgency"] == u for s in suggestions)]
+    return {
+        "reorder_suggestions": suggestions,
+        "total_estimated_cost": total,
+        "urgency_levels": urgency_levels,
+    }
+
+
 async def get_inventory_analytics(session: AsyncSession, organization_id: str | None = None) -> InventoryAnalytics:
     """Get inventory analytics."""
     stmt = select(Inventory).options(selectinload(Inventory.product))

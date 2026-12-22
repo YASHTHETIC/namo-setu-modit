@@ -141,6 +141,8 @@ from backend.app.schemas.modit import (
     ReturnCreate,
     ReturnRead,
     ReturnStatusUpdate,
+    SmartReorderRequest,
+    SmartReorderResponse,
     SubCategoryCreate,
     SubCategoryRead,
     SubCategoryUpdate,
@@ -176,6 +178,7 @@ from backend.app.services.modit import (
     create_rfq,
     get_inventory_alerts,
     get_inventory_analytics,
+    get_smart_reorder_suggestions,
     get_product_or_404,
     product_to_detail,
     product_to_read,
@@ -1960,6 +1963,13 @@ async def get_low_stock_alerts(organization_id: str | None = None, db: AsyncSess
 async def get_inventory_stats(organization_id: str | None = None, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> InventoryAnalytics:
     """Get inventory analytics (login required)."""
     return await get_inventory_analytics(db, organization_id)
+
+
+@router.post("/ai/smart-reorder", response_model=SmartReorderResponse, dependencies=[admin_dependency])
+async def smart_reorder(payload: SmartReorderRequest, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)) -> SmartReorderResponse:
+    """AI smart reorder suggestions from live inventory (staff only)."""
+    result = await get_smart_reorder_suggestions(db, payload.organization_id, payload.warehouse_id)
+    return SmartReorderResponse(**result)
 
 
 # =====================================================
