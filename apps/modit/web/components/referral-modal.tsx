@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Gift, Copy, Check, Share2, Users, X } from "lucide-react";
+import { Gift, Copy, Check, Share2, X } from "lucide-react";
 import { useWalletStore } from "@/lib/wallet-store";
 
 interface ReferralModalProps {

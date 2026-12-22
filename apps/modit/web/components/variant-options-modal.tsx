@@ -3,7 +3,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
-import { X, Check, ShoppingCart, Palette, ChevronDown, ChevronUp } from "lucide-react";
+import { X, Check, ShoppingCart, ChevronDown, ChevronUp } from "lucide-react";
 import { motion, useDragControls } from "motion/react";
 import { useCartStore } from "@/lib/cart-store";
 import { useModalBehavior } from "@/lib/use-modal-behavior";

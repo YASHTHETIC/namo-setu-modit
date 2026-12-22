@@ -5,12 +5,7 @@ import Image from "next/image";
 import { ImageGuard } from "@/components/product-thumb";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Search, ShoppingCart, Home, LayoutGrid, Package, User, Wallet, Menu,
-  MapPin, ChevronDown, Zap, Truck, Clock, TrendingUp, Lock,
-  ArrowRight, Star, X, ChevronUp, ChevronRight, Sparkles, ArrowUpRight, Heart,
-  BadgeCheck, Undo2, ReceiptIndianRupee, ShieldCheck, Smartphone, Download, Store, LogOut
-} from "lucide-react";
+import { Search, ShoppingCart, Home, LayoutGrid, Package, User, Wallet, Menu, MapPin, ChevronDown, Zap, Truck, Clock, TrendingUp, Lock, ArrowRight, X, ChevronUp, Sparkles, ArrowUpRight, Heart, BadgeCheck, Undo2, ReceiptIndianRupee, ShieldCheck, Store, LogOut } from "lucide-react";
 import { useCartStore } from "@/lib/cart-store";
 import { useQueryClient } from "@tanstack/react-query";
 import { clearAccessToken } from "@/lib/auth";
@@ -24,11 +19,11 @@ import { formatINR, onlyDigits, productLink } from "@/lib/utils";
 import { useRotatingText, SEARCH_HINTS } from "@/lib/use-rotating-text";
 import { ProductRail } from "@/widgets/product-rail";
 import { HighlightedText } from "@/components/highlighted-text";
-import { getSearchSuggestions } from "@/lib/search-suggestions";
+
 import { useModalBehavior } from "@/lib/use-modal-behavior";
 import { useHideOnScroll } from "@/lib/use-hide-on-scroll";
 import { Reveal } from "@/components/reveal";
-import { Tilt3D, Parallax } from "@/components/fx";
+import { Tilt3D } from "@/components/fx";
 import { StickyCartBar } from "@/widgets/sticky-cart-bar";
 import { CartDrawer } from "@/widgets/cart-drawer";
 import { useCartUi } from "@/lib/cart-ui";
@@ -40,11 +35,11 @@ import { CategoryTileIcon } from "@/components/modit-shell";
 import { SiteFooter } from "@/components/site-footer";
 import { BottomNav } from "@/components/bottom-nav";
 import { AiProjectKitsSection } from "@/components/ai-project-kits";
-import { useIsStandalone } from "@/lib/pwa";
-import { NumberTicker } from "@/components/number-ticker";
+
+
 import { Magnetic } from "@/components/magnetic";
 import { NeuralSearch } from "@/components/neural-search";
-import { Particles3DVfx } from "@/components/particles-3d-vfx";
+
 
 /* ── Ripple button ───────────────────────────────────────────────── */
 function RippleButton({ children, className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -106,11 +101,7 @@ export default function HomeClient() {
   // which previously shifted rail order and broke hydration (error 418).
   const recentItems = useRecentlyViewed((s) => s.items);
   const { data: searchResults = [] } = useSearchProducts(searchQuery);
-  const desktopSuggestions = useMemo(
-    () => (searchQuery.trim().length >= 1 ? getSearchSuggestions(searchQuery, products, 6) : []),
-    [searchQuery, products]
-  );
-  const isApp = useIsStandalone();
+
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [cartToast, setCartToast] = useState<{ name: string; price: number } | null>(null);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);

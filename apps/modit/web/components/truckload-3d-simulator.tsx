@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Truck, ShieldCheck, Weight, Navigation, Zap, CheckCircle2, ChevronRight, Scale, AlertCircle } from "lucide-react";
+import { Truck, ShieldCheck, AlertCircle } from "lucide-react";
 
 interface Truckload3DSimulatorProps {
   initialBags?: number;

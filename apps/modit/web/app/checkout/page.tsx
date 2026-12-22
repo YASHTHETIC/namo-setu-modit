@@ -2,10 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft, MapPin, Check, Plus, Package, Truck, Clock, CheckCircle2, ShoppingCart,
-  Tag, Calendar, Zap, X, Trash2, Gift, FileText, Sparkles, Copy, ShieldCheck
-} from "lucide-react";
+import { ArrowLeft, MapPin, Check, Plus, Package, Truck, Clock, CheckCircle2, ShoppingCart, Tag, Calendar, Zap, X, Trash2, Gift, FileText, Copy, ShieldCheck } from "lucide-react";
 import { useCartStore, getBulkUnitPrice } from "@/lib/cart-store";
 import { useHideOnScroll } from "@/lib/use-hide-on-scroll";
 import { useAddressStore } from "@/lib/address-store";
@@ -21,7 +18,7 @@ import { ProductThumb } from "@/components/product-thumb";
 import { AddressForm } from "@/components/address-form";
 import { useAuthReady } from "@/lib/use-auth";
 import { useShowDemoTools } from "@/lib/use-demo-tools";
-import { BorderBeam } from "@/components/border-beam";
+
 
 export default function CheckoutPage() {
   const loggedIn = useAuthReady();

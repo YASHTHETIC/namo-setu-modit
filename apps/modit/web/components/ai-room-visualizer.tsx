@@ -1,23 +1,8 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback, useId } from "react";
+import { useState, useRef, useEffect, useId } from "react";
 import Image from "next/image";
-import {
-  X,
-  Sparkles,
-  Camera,
-  Upload,
-  Check,
-  ShoppingCart,
-  Sliders,
-  RefreshCw,
-  Sun,
-  Layers,
-  Calculator,
-  ChevronRight,
-  Maximize2,
-  Share2,
-} from "lucide-react";
+import { X, Sparkles, Camera, Check, ShoppingCart, RefreshCw, Sun, Calculator } from "lucide-react";
 import { useCartStore } from "@/lib/cart-store";
 import { useToast } from "@foundation/ui";
 import { formatINR2 } from "@/lib/utils";

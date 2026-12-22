@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { Bell, BellRing, X, Check } from "lucide-react";
+import { BellRing, X, Check } from "lucide-react";
 import { subscribeForServerPush } from "@/lib/pwa";
 
 export function PushNotificationPrompt() {

@@ -7,41 +7,12 @@ import { useCurrentUser } from "@/lib/use-current-user";
 import { ImageGuard } from "@/components/product-thumb";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Bath,
-  Bell,
-  ChevronDown,
-  ChevronRight,
-  Download,
-  Droplets,
-  GitCompare,
-  Hammer,
-  Heart,
-  Layers,
-  LayoutDashboard,
-  LayoutGrid,
-  Lightbulb,
-  LogOut,
-  Menu,
-  Package,
-  Paintbrush,
-  Plug,
-  Search,
-  ShieldCheck,
-  Smartphone,
-  ShoppingCart,
-  Store,
-  User,
-  Wrench,
-  X,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
+import { Bath, Bell, ChevronDown, ChevronRight, Droplets, GitCompare, Hammer, Heart, Layers, LayoutDashboard, LayoutGrid, Lightbulb, LogOut, Menu, Package, Paintbrush, Plug, Search, ShieldCheck, ShoppingCart, Store, User, Wrench, X, Zap, type LucideIcon } from "lucide-react";
 
 import { useCartStore } from "@/lib/cart-store";
-import { productLink } from "@/lib/utils";
+
 import { categories, products, type Product } from "@/lib/product-data";
-import { useProducts, useSearchProducts, useCategories } from "@/lib/api-hooks";
+import { useSearchProducts, useCategories } from "@/lib/api-hooks";
 import { useDisplayProducts } from "@/lib/pricing";
 import { useRotatingText, SEARCH_HINTS } from "@/lib/use-rotating-text";
 import { ModitLogo } from "@/components/modit-logo";
@@ -56,7 +27,7 @@ import { getSearchSuggestions } from "@/lib/search-suggestions";
 import { SiteFooter } from "@/components/site-footer";
 import { useHideOnScroll } from "@/lib/use-hide-on-scroll";
 import { SaleBanner } from "@/components/sale-banner";
-import { useIsStandalone } from "@/lib/pwa";
+
 
 /** Trade icon per category slug (mega menu + mobile menu). Falls back to Package. */
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
@@ -88,7 +59,6 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
   // Ops platforms (staff admin, supplier hub) render their own chrome —
   // buyers never see buyer header/footer/nav there and vice versa.
   const isOps = currentPath.startsWith("/admin") || currentPath.startsWith("/supplier");
-  const isApp = useIsStandalone();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);

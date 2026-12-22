@@ -4,10 +4,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createApiClient } from "@foundation/api-client";
 import Link from "next/link";
-import {
-  User, Shield, Bell, Key, Eye, EyeOff, CheckCircle, Loader2, MapPin, Plus, Trash2,
-  Package, Heart, MessageCircle, Smartphone, ShieldCheck, Building2, CreditCard, CheckCircle2, Clock, FileText,
-} from "lucide-react";
+import { User, Shield, Bell, Key, Eye, EyeOff, CheckCircle, Loader2, MapPin, Plus, Trash2, Package, Heart, MessageCircle, ShieldCheck, Building2, CreditCard, CheckCircle2, Clock, FileText } from "lucide-react";
 import { getAccessToken } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { cn, formatINR2 } from "@/lib/utils";

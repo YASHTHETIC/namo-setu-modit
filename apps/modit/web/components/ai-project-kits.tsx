@@ -1,36 +1,14 @@
 "use client";
 
-import { useState, useMemo, useId } from "react";
+import { useState, useMemo } from "react";
 import Image from "next/image";
-import {
-  Sparkles,
-  Droplets,
-  Paintbrush,
-  Lightbulb,
-  Grid3X3,
-  Layers,
-  Check,
-  ShoppingCart,
-  ArrowRight,
-  X,
-  Zap,
-  CheckCircle2,
-  Clock,
-  ChevronRight,
-  ShieldCheck,
-} from "lucide-react";
+import { Sparkles, Droplets, Paintbrush, Lightbulb, Grid3X3, Layers, Check, ShoppingCart, ArrowRight, X, CheckCircle2, ShieldCheck } from "lucide-react";
 import { useCartStore } from "@/lib/cart-store";
 import { useToast } from "@foundation/ui";
 import { formatINR2 } from "@/lib/utils";
 import { isPaintProduct } from "@/lib/pricing";
-import { BorderBeam } from "@/components/border-beam";
-import {
-  PROJECT_KITS,
-  resolveKit,
-  findKitsByQuery,
-  type ProjectKit,
-  type ResolvedKit,
-} from "@/lib/ai-kits";
+
+import { resolveKit, findKitsByQuery, type ProjectKit, type ResolvedKit } from "@/lib/ai-kits";
 
 const ICON_MAP = {
   Droplets,
@@ -51,7 +29,6 @@ const PROMPT_CHIPS = [
 export function AiProjectKitsSection() {
   const toast = useToast();
   const addItem = useCartStore((s) => s.addItem);
-  const searchInputId = useId();
 
   const [activeQuery, setActiveQuery] = useState("");
   const [selectedKit, setSelectedKit] = useState<ProjectKit | null>(null);

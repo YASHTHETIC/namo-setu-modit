@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Clock, MapPin, Package, Truck, Zap } from "lucide-react";
+import { CheckCircle2, Clock, MapPin, Package, Truck } from "lucide-react";
 import type { DeliveryTrackRead } from "@foundation/api-client";
 import { BorderBeam } from "@/components/border-beam";
 import { DeliveryRadar3D } from "@/components/delivery-radar-3d";

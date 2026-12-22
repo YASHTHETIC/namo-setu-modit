@@ -21,7 +21,7 @@ import { useAddToCart } from "@/lib/use-add-to-cart";
 import { VariantOptionsModal } from "@/components/variant-options-modal";
 import { useDisplayProducts } from "@/lib/pricing";
 import { formatINR, productLink } from "@/lib/utils";
-import { Reveal } from "@/components/reveal";
+
 import { MobileProductCard } from "@/components/mobile-product-card";
 import { useState } from "react";
 

@@ -1,20 +1,8 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect, MouseEvent, TouchEvent } from "react";
+import { useState, useRef, useEffect, MouseEvent, TouchEvent } from "react";
 import Image from "next/image";
-import {
-  X,
-  ZoomIn,
-  ZoomOut,
-  Box,
-  RotateCw,
-  Maximize2,
-  Check,
-  ShoppingCart,
-  ChevronLeft,
-  ChevronRight,
-  Package,
-} from "lucide-react";
+import { X, ZoomIn, ZoomOut, Box, Check, ShoppingCart, Package } from "lucide-react";
 import { formatINR2 } from "@/lib/utils";
 
 interface AmazonInspectionModalProps {
@@ -47,7 +35,6 @@ export function AmazonInspectionModal({
   images,
   productName,
   price,
-  unit,
   initialImageIndex = 0,
   isPaintProduct = false,
   shades = [],

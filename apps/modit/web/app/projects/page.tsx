@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useProjects, useCreateProject } from "@/lib/modit-api";
 import { useRequireLogin } from "@/lib/use-auth";
 import { FolderOpen, Plus, X, Calendar, IndianRupee } from "lucide-react";
-import { Button, Input, Textarea, Card, EmptyState, LoadingSpinner, FormRow, StatusPill } from "@/lib/modit-ui";
+import { Button, Input, Textarea, Card, EmptyState, FormRow, StatusPill } from "@/lib/modit-ui";
 import { useToast } from "@foundation/ui";
 
 export default function ProjectsPage() {

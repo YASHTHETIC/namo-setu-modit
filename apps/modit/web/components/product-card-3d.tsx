@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
-import { useState, useRef, useCallback, useEffect } from "react";
-import { haptic } from "@/lib/haptics";
+
+import { useState, useRef, useCallback } from "react";
+
 
 /**
  * ProductCard3D — God-level product card with macro 3D tilt.
@@ -21,7 +21,7 @@ interface ProductCard3DProps {
 
 export function ProductCard3D({ children, className = "", accent = "#7CB518", disabled = false }: ProductCard3DProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [, setTilt] = useState({ x: 0, y: 0 });
   const [hovered, setHovered] = useState(false);
 
   const handleMove = useCallback(

@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import Image from "next/image";
 import { Search, X, ChevronRight, Sparkles, Truck, Package, Clock, TrendingUp } from "lucide-react";
-import Link from "next/link";
+
 import { getSearchSuggestions, type SearchSuggestion } from "@/lib/search-suggestions";
 import { products } from "@/lib/product-data";
 import { haptic } from "@/lib/haptics";

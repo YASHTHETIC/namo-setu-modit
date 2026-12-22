@@ -3,18 +3,8 @@
 import { use } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createApiClient } from "@foundation/api-client";
-import { Star, Package, Users, TrendingUp } from "lucide-react";
-import {
-  Panel,
-  Card,
-  CardHeader,
-  CardContent,
-  MetricTile,
-  Avatar,
-  Badge,
-  Skeleton,
-  EmptyState,
-} from "@/lib/modit-ui";
+import { Star, Users, TrendingUp } from "lucide-react";
+import { Card, CardHeader, CardContent, MetricTile, Skeleton } from "@/lib/modit-ui";
 import { ReviewForm } from "@/components/review-form";
 import { ReviewList } from "@/components/review-list";
 import { getAccessToken } from "@/lib/auth";

@@ -35,7 +35,6 @@ export default function OrdersPage() {
   const orderList = orders ?? [];
 
   const totalSpent = orderList.reduce((sum, o) => sum + ((o as any).total || 0), 0);
-  const deliveredCount = orderList.filter(o => o.status === "delivered").length;
   const activeCount = orderList.filter(o => ["placed", "in_transit", "confirmed", "processing", "dispatched"].includes(o.status)).length;
 
   const handleReorder = async (order: any) => {
@@ -237,13 +236,9 @@ export default function OrdersPage() {
               .map((order, idx) => {
               const liveStatus = order.status;
               const st = statusConfig[liveStatus] || statusConfig.placed;
-              const Icon = st.icon;
               const date = order.placed_at
                 ? new Date(order.placed_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
                 : "—";
-              const time = order.placed_at
-                ? new Date(order.placed_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
-                : "";
               const itemCount = (order as any).items_count || 0;
               const total = (order as any).total || 0;
 

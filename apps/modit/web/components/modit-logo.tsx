@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-export function ModitLogo({ className = "h-[42px] w-auto", dark = true, light = false }: { className?: string; dark?: boolean; light?: boolean }) {
+export function ModitLogo({ className = "h-[42px] w-auto", light = false }: { className?: string; dark?: boolean; light?: boolean }) {
   return (
     <Image
       src={light ? "/modit-logo-light.png" : "/modit-logo.png"}

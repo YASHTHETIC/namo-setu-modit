@@ -188,7 +188,7 @@ function toOrderDetail(api: any): OrderDetail | null {
 
 export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { data: apiOrder, isLoading, refetch: refetchOrder, dataUpdatedAt } = useOrder(id, demoOrders[id] ?? null);
+  const { data: apiOrder, isLoading, refetch: refetchOrder } = useOrder(id, demoOrders[id] ?? null);
   // Real delivery for the Track button. Delivery rows only exist once the
   // order is dispatched, so asking earlier is a guaranteed 404 (console
   // noise) — gate on the loaded order's status.
@@ -439,7 +439,6 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   }
 
   const st = statusConfig[order.status] ?? statusConfig.confirmed;
-  const StatusIcon = st.icon;
 
   return (
     <div className="fx-page min-h-screen bg-[#F8F6FC]">

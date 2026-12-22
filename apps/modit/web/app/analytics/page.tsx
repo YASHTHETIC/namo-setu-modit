@@ -1,7 +1,7 @@
 "use client";
 
 import { useModitAnalyticsSummary } from "@/lib/modit-api";
-import { TrendingUp, Users, FileText, Package, FolderOpen, AlertTriangle } from "lucide-react";
+import { TrendingUp, Users, FileText, AlertTriangle } from "lucide-react";
 import { MetricTile, Card, CardHeader, CardContent } from "@/lib/modit-ui";
 
 export default function AnalyticsPage() {
@@ -73,7 +73,7 @@ export default function AnalyticsPage() {
           </CardHeader>
           <CardContent>
             <div className="flex h-64 items-end gap-2">
-              {monthlyData.map((m, i) => (
+              {monthlyData.map((m) => (
                 <div key={m.month} className="group flex flex-1 flex-col items-center justify-end gap-2">
                   <span className="text-tiny font-semibold text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity">
                     ₹{(m.value / 1000).toFixed(0)}k

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ImageGuard } from "@/components/product-thumb";
 import Link from "next/link";
-import { Star, Clock, Heart, Package } from "lucide-react";
+import { Clock, Heart, Package } from "lucide-react";
 import { useCartStore } from "@/lib/cart-store";
 import { useWishlistToggle } from "@/lib/use-wishlist-toggle";
 import { usePincode } from "@/lib/pincode-context";
@@ -62,7 +62,6 @@ export function MobileProductCard({ product, eager = false }: { product: Display
 
   const discountPct = product.mrp > product.price ? Math.round(((product.mrp - product.price) / product.mrp) * 100) : 0;
   const unitRate = perUnitText(product.price, product.unit, product.unitCode);
-  const stars = Math.max(0, Math.min(5, Math.round(product.rating)));
 
   return (
     <>

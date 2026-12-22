@@ -26,13 +26,12 @@ interface ProductCardProps {
  * Variant/shade choice lives behind the "N options" link (modal).
  */
 export function ProductCard({ product, compact = false }: ProductCardProps) {
-  const addItem = useCartStore((s) => s.addItem);
   const stepDown = useCartStore((s) => s.stepDown);
   const items = useCartStore((s) => s.items);
   const mounted = useMounted();
   const live = resolveProduct(product);
   const defaultVar = live.defaultVariant ?? live.variants?.[0] ?? null;
-  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
+  const [selectedVariantId] = useState<string | null>(
     defaultVar?.id ?? null
   );
   const [optionsOpen, setOptionsOpen] = useState(false);

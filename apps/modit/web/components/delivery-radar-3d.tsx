@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Truck, MapPin, Warehouse, Zap, CheckCircle2, ShieldCheck, Navigation, Compass, Radio } from "lucide-react";
+import { Truck, MapPin, Warehouse, Zap, CheckCircle2, Navigation, Radio } from "lucide-react";
 
 interface DeliveryRadar3DProps {
   status: string;
@@ -17,7 +17,7 @@ export function DeliveryRadar3D({
   deliveryNumber,
 }: DeliveryRadar3DProps) {
   const isDelivered = status === "delivered";
-  const [pulse, setPulse] = useState(0);
+  const [, setPulse] = useState(0);
   const [cameraMode, setCameraMode] = useState<"isometric" | "topdown" | "chase">("isometric");
   const [tilt, setTilt] = useState({ rx: 52, rz: -20 });
 

@@ -4,10 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createApiClient } from "@foundation/api-client";
-import { Bell, Check, CheckCheck, Filter, Trash2, Package, CreditCard, Truck, RotateCcw, FileText, Tag, Megaphone } from "lucide-react";
-import {
-  Card, CardContent, Button, Badge, LoadingSpinner, EmptyState,
-} from "@/lib/modit-ui";
+import { Bell, Check, CheckCheck, Package, CreditCard, Truck, RotateCcw, FileText, Tag, Megaphone } from "lucide-react";
+import { Card, CardContent, Button, LoadingSpinner, EmptyState } from "@/lib/modit-ui";
 import { getAccessToken } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { cn } from "@/lib/utils";

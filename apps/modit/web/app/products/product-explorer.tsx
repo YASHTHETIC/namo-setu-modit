@@ -3,31 +3,11 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { productLink, formatINR } from "@/lib/utils";
 import { Suspense } from "react";
-import {
-  Search,
-  Grid3X3,
-  List,
-  SlidersHorizontal,
-  Star,
-  Truck,
-  Shield,
-  X,
-  ChevronDown,
-  ChevronRight,
-  Package,
-  ShoppingCart,
-  Zap,
-  Heart,
-  GitCompareArrows,
-  Tag,
-  TrendingDown,
-  Download,
-  CheckCircle2,
-} from "lucide-react";
-import { Button, Badge, Input, DeliveryBadge, QuantitySelector } from "@/lib/modit-ui";
+import { Search, Grid3X3, List, SlidersHorizontal, Star, X, ChevronDown, ChevronRight, Package, ShoppingCart, Heart, GitCompareArrows, Tag, CheckCircle2 } from "lucide-react";
+import { DeliveryBadge } from "@/lib/modit-ui";
 import { Reveal } from "@/components/reveal";
 import { ReplaceBadge } from "@/components/fx";
 import { useCartStore } from "@/lib/cart-store";
@@ -36,7 +16,7 @@ import { useCompareToggle } from "@/lib/use-compare-toggle";
 import { useProducts, useCategories, type Product } from "@/lib/api-hooks";
 import { useSubCategories } from "@/lib/modit-api";
 import { useDisplayProducts } from "@/lib/pricing";
-import { useIsStandalone } from "@/lib/pwa";
+
 import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
 import { useLongPress } from "@/lib/use-long-press";
 import { haptic } from "@/lib/haptics";
@@ -94,7 +74,6 @@ function ScrollProgress() {
 
 function ProductsContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const addItem = useCartStore((s) => s.addItem);
 
   const [search, setSearch] = useState(searchParams.get("search") || searchParams.get("q") || "");
@@ -110,8 +89,6 @@ function ProductsContent() {
   const [minRating, setMinRating] = useState(Number(searchParams.get("rating")) || 0);
   const [inStockOnly, setInStockOnly] = useState(false);
   const [sort, setSort] = useState<SortOption>((searchParams.get("sort") as SortOption) || "relevance");
-
-  const isApp = useIsStandalone();
 
   // Single source of truth: ONE unfiltered catalog fetch. Category, brand,
   // price, rating and stock all filter client-side below, so the sidebar
@@ -148,7 +125,7 @@ function ProductsContent() {
     if (urlSort) setSort(urlSort);
   }, [searchParams]);
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
-  const [showFilters, setShowFilters] = useState(true);
+  const [showFilters] = useState(true);
   const [showMobileFilter, setShowMobileFilter] = useState(false);
 
   // Subcategory belongs to its category — reset on real category switches,
@@ -1233,7 +1210,7 @@ function GridCompareButton({ product }: { product: Product }) {
   );
 }
 
-function ProductCard({ product, onAddToCart, eager = false }: { product: Product; onAddToCart: (p: Product, qty?: number) => void; eager?: boolean }) {
+function ProductCard({ product, eager = false }: { product: Product; onAddToCart: (p: Product, qty?: number) => void; eager?: boolean }) {
   const [added, setAdded] = useState(false);
   const tryAdd = useAddToCart();
   const blocked = useAreaBlocked();
@@ -1397,7 +1374,7 @@ function ProductCard({ product, onAddToCart, eager = false }: { product: Product
   );
 }
 
-function ProductListCard({ product, onAddToCart, eager = false }: { product: Product; onAddToCart: (p: Product, qty?: number) => void; eager?: boolean }) {
+function ProductListCard({ product, eager = false }: { product: Product; onAddToCart: (p: Product, qty?: number) => void; eager?: boolean }) {
   const [added, setAdded] = useState(false);
   const tryAdd = useAddToCart();
   const blocked = useAreaBlocked();

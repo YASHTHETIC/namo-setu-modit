@@ -17,7 +17,6 @@ export function ProductRail({
   title,
   products,
   seeAllHref,
-  accentColor = "green",
 }: ProductRailProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);

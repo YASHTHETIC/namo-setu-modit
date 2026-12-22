@@ -22,7 +22,6 @@ export default function RFQPage() {
   const { data: rfqs, isLoading, isError, refetch } = useRFQs();
   const createRFQ = useCreateRFQ();
   const { data: detail, refetch: refetchDetail } = useRFQ(selectedId ?? "");
-  const addItems = useAddRFQItems();
   const award = useAwardRFQ();
 
   useEffect(() => {

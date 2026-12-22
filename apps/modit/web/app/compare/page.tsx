@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ImageGuard } from "@/components/product-thumb";
 import Link from "next/link";
-import { ArrowLeft, X, Star, Truck, Shield, Package, Trash2 } from "lucide-react";
+import { ArrowLeft, X, Star, Truck, Package } from "lucide-react";
 import { useComparisonStore } from "@/lib/comparison-store";
 import { useAddToCart } from "@/lib/use-add-to-cart";
 import { useDisplayProducts, resolveProduct, type DisplayProduct } from "@/lib/pricing";

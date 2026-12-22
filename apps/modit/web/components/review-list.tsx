@@ -12,7 +12,7 @@ import {
   Loader2,
   Send,
 } from "lucide-react";
-import { Avatar, Badge, Button, EmptyState, Skeleton } from "@/lib/modit-ui";
+import { Avatar, Button, EmptyState, Skeleton } from "@/lib/modit-ui";
 import { getAccessToken } from "@/lib/auth";
 import { env } from "@/lib/env";
 
@@ -55,7 +55,6 @@ interface ReviewsResponse {
 export function ReviewList({ targetType, targetId }: ReviewListProps) {
   const [page, setPage] = useState(1);
   const pageSize = 10;
-  const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
     queryKey: ["modit", "reviews", targetType, targetId, page],

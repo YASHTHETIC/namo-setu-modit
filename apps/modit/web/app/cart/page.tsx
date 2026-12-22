@@ -114,9 +114,6 @@ export default function CartPage() {
   const getCartTotal = useCartStore((s) => s.getCartTotal);
   const getCartMRP = useCartStore((s) => s.getCartMRP);
   const getCartDiscount = useCartStore((s) => s.getCartDiscount);
-  const getCartGST = useCartStore((s) => s.getCartGST);
-  const getCartShipping = useCartStore((s) => s.getCartShipping);
-  const getCartGrandTotal = useCartStore((s) => s.getCartGrandTotal);
   const getBulkSavings = useCartStore((s) => s.getBulkSavings);
   const clearCart = useCartStore((s) => s.clearCart);
 
@@ -126,7 +123,6 @@ export default function CartPage() {
   const couponError = useCouponStore((s) => s.couponError);
   const applyCoupon = useCouponStore((s) => s.applyCoupon);
   const removeCoupon = useCouponStore((s) => s.removeCoupon);
-  const getCouponDiscount = useCouponStore((s) => s.getDiscount);
 
   // Coupons come from the server (same rows checkout validates) — hydrate
   // on load; local defaults only cover offline.

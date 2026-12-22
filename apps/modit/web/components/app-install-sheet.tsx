@@ -25,7 +25,7 @@ export function openAppSheet(target: InstallTarget = "any") {
  */
 export function AppInstallSheetHost() {
   const pathname = usePathname();
-  const { canInstall, install, installed } = usePwaInstall();
+  const { install, installed } = usePwaInstall();
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"android" | "ios">("android");
   const [installing, setInstalling] = useState(false);

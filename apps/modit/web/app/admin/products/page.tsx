@@ -65,7 +65,7 @@ export default function AdminProductsPage() {
         }
         const priceIdx = header.indexOf("price");
         const mrpIdx = header.indexOf("mrp");
-        const skuCount = items.filter((p) => !query).length;
+        const skuCount = query ? 0 : items.length;
         const localMap = new Map(items.map((p) => [p.sku.toUpperCase(), p]));
         const parsed = lines.slice(1, 501).map((line) => {
           const cols = line.split(",").map((c) => c.trim());

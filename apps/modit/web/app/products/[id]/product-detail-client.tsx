@@ -4,35 +4,8 @@ import { use, useState, useMemo, useCallback, useEffect, useRef } from "react";
 import Image from "next/image";
 import { ImageGuard } from "@/components/product-thumb";
 import Link from "next/link";
-import {
-  ChevronRight,
-  ChevronLeft,
-  Star,
-  Truck,
-  Shield,
-  RotateCcw,
-  MapPin,
-  Minus,
-  Plus,
-  ShoppingCart,
-  Zap,
-  Heart,
-  Share2,
-  Check,
-  Package,
-  CheckCircle2,
-  Store,
-  Phone,
-  Info,
-  Clock,
-  CreditCard,
-  ArrowLeft,
-  Palette,
-  Ruler,
-  X,
-  Sparkles,
-} from "lucide-react";
-import { Button, Badge, Card, StarRating, PriceDisplay, DeliveryBadge, QuantitySelector } from "@/lib/modit-ui";
+import { ChevronRight, Star, Truck, Shield, RotateCcw, MapPin, Minus, Plus, ShoppingCart, Zap, Package, CheckCircle2, Store, Clock, CreditCard, ArrowLeft, Ruler, Sparkles } from "lucide-react";
+import { Button, Badge, StarRating, PriceDisplay, QuantitySelector } from "@/lib/modit-ui";
 import { ShadePicker } from "@/components/shade-picker";
 import { AiRoomVisualizer } from "@/components/ai-room-visualizer";
 import { ProductZoom3DViewer } from "@/components/product-zoom-3d-viewer";
@@ -115,7 +88,6 @@ export default function ProductDetailPage({
   useEffect(() => {
     setSelectedImage(0);
   }, [product?.id]);
-  const touchStartX = useRef<number | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);

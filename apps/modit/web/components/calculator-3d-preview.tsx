@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Eye, RotateCw, Maximize2, Sparkles, Layers, Box, Grid3X3, Ruler, Sun, Moon, Binary } from "lucide-react";
+import { RotateCw, Sparkles, Layers, Box, Grid3X3, Ruler, Sun, Moon, Binary } from "lucide-react";
 
 interface Calculator3DPreviewProps {
   tab: "paint" | "tiles" | "concrete" | "steel";
@@ -38,7 +38,6 @@ export function Calculator3DPreview({
   coats = 2,
   wallOnly = true,
   primerLitres = 4,
-  tileArea = 100,
   tileLen = 24,
   tileWid = 24,
   tilesCount = 28,
