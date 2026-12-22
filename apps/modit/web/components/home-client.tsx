@@ -428,7 +428,7 @@ export default function HomeClient() {
       </div>
 
       {/* ═══ GLOBAL TRUST STRIP — Single horizontal row across app/mobile, tablet & web ═══ */}
-      <div className="mt-3 sm:mt-4 flex flex-nowrap items-stretch gap-2 overflow-x-auto scrollbar-hide snap-x pb-0.5 [mask-image:linear-gradient(to_right,black_88%,transparent_100%)] md:[mask-image:none] md:grid md:grid-cols-2 md:gap-3 md:overflow-visible lg:grid-cols-4 lg:gap-3.5">
+      <div className="mt-3 sm:mt-4 flex flex-nowrap items-stretch gap-2 overflow-x-auto scrollbar-hide snap-x pb-0.5 [mask-image:linear-gradient(to_right,black_88%,transparent_100%)] md:[mask-image:none] md:grid md:grid-cols-4 md:gap-2 md:overflow-visible lg:gap-3.5">
         {[
           {
             badge: "Express",
@@ -481,34 +481,34 @@ export default function HomeClient() {
         ].map(({ badge, title, sub, Icon, accent, softBg, labelColor, borderCls, shadowStyle, hoverBorder }) => (
           <div
             key={title}
-            className={`shrink-0 snap-start min-w-[162px] sm:min-w-[186px] md:min-w-0 w-auto relative overflow-hidden flex items-center gap-2 sm:gap-2.5 rounded-xl bg-gradient-to-b from-white via-white to-[#F8F6FC] border border-[#DDD6EE] px-2.5 py-1.5 sm:px-3 sm:py-2 shadow-[0_2px_8px_rgba(21,7,38,0.04)] ${hoverBorder} transition-all duration-300 hover:-translate-y-0.5 group`}
+            className={`shrink-0 snap-start min-w-[156px] sm:min-w-[172px] md:min-w-0 w-auto relative overflow-hidden flex items-center gap-1.5 lg:gap-2.5 rounded-xl bg-gradient-to-b from-white via-white to-[#F8F6FC] border border-[#DDD6EE] px-2 py-1.5 lg:px-3 lg:py-2 shadow-[0_2px_8px_rgba(21,7,38,0.04)] ${hoverBorder} transition-all duration-300 hover:-translate-y-0.5 group`}
           >
             <div
               className="absolute top-0 inset-x-0 h-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
               style={{ background: `linear-gradient(90deg, transparent, ${accent}, transparent)` }}
             />
             <div
-              className={`relative flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border ${borderCls} group-hover:scale-105 transition-all duration-300`}
+              className={`relative flex h-6 w-6 lg:h-8 lg:w-8 shrink-0 items-center justify-center rounded-lg border ${borderCls} group-hover:scale-105 transition-all duration-300`}
               style={{
                 background: `linear-gradient(135deg, ${softBg}, #FFFFFF)`,
                 color: labelColor,
                 boxShadow: shadowStyle,
               }}
             >
-              <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <Icon className="h-3 w-3 lg:h-4 lg:w-4" />
               <span
                 className="absolute -top-0.5 -right-0.5 flex h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: accent, boxShadow: `0 0 5px ${accent}` }}
               />
             </div>
             <div className="min-w-0 flex-1">
-              <span className="block text-tiny font-black uppercase tracking-wider leading-none" style={{ color: labelColor }}>
+              <span className="hidden lg:block text-tiny font-black uppercase tracking-wider leading-none" style={{ color: labelColor }}>
                 {badge}
               </span>
-              <h4 className="text-caption font-extrabold text-[#150726] leading-tight mt-0.5 whitespace-nowrap md:truncate">
+              <h4 className="text-[11px] lg:text-caption font-extrabold text-[#150726] leading-tight lg:mt-0.5 whitespace-nowrap md:truncate">
                 {title}
               </h4>
-              <p className="text-tiny text-[#6B5B83] leading-tight mt-0.5 whitespace-nowrap md:truncate">{sub}</p>
+              <p className="hidden lg:block text-tiny text-[#6B5B83] leading-tight mt-0.5 lg:truncate">{sub}</p>
             </div>
           </div>
         ))}
