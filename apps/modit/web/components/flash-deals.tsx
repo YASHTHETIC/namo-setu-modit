@@ -90,7 +90,7 @@ export function FlashDeals() {
         style={{ background: "linear-gradient(135deg, #0b0318 0%, #150726 35%, #2D1B69 70%, #150726 100%)" }}
       >
         {/* Solid Multi-tone Neon Accent Top Line (No moving or strobing lasers) */}
-        <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-[#F8CB46] via-[#E91E63] to-[#7CB518] z-20" />
+        <div className="absolute top-0 inset-x-0 h-[2px] z-20" style={{ background: "linear-gradient(90deg, #F8CB46 0%, #FF8F57 35%, #E91E63 68%, #7CB518 100%)" }} />
 
         {/* 3D Holographic Particle Matrix VFX */}
         <Particles3DVfx particleCount={20} speed={0.5} />
@@ -98,7 +98,7 @@ export function FlashDeals() {
         {/* Ambient static fluid glow orbs (zero pulse, calm and steady) */}
         <div className="pointer-events-none absolute -top-16 -right-16 h-56 w-56 rounded-full bg-[#F8CB46]/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full bg-[#E91E63]/20 blur-3xl" />
-        <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-40 w-80 rounded-full bg-[#00BCD4]/10 blur-3xl" />
+        <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-40 w-80 rounded-full bg-[#FF8F57]/15 blur-3xl" />
 
         {/* Header HUD */}
         <div className="px-4 sm:p-5 py-3.5 sm:py-4 flex items-center justify-between border-b border-white/10 relative z-10 bg-black/30 backdrop-blur-md">

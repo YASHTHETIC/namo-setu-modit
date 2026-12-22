@@ -62,7 +62,7 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
   const catAccent = (() => {
     const m: Record<string, string> = {
       cement: "#7CB518", painting: "#F8CB46", lighting: "#00BCD4", tiling: "#E91E63",
-      electrical: "#F8CB46", "hardware-tools": "#607D8B", conduits: "#FF9800",
+      electrical: "#F8CB46", "hardware-tools": "#607D8B", conduits: "#FF8F57",
     };
     return m[(product.categorySlug ?? "cement").toLowerCase()] ?? "#7CB518";
   })();

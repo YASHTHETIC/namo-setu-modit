@@ -270,7 +270,7 @@ export default function HomeClient() {
     { name: "Painting", slug: "painting", img: "/products/painting/Asian Paint.png", count: 98, color: "#7CB518" },
     { name: "Lighting", slug: "lighting", img: "/products/lighting/Philips AstraSpot Next LED COB light.webp", count: 45, color: "#00BCD4" },
     { name: "Tiling", slug: "tiling", img: "/products/tiling/Dr Fixit.png", count: 68, color: "#E91E63" },
-    { name: "Conduits & GI Boxes", slug: "conduits", img: "/products/conduits/PRINS-PVC-Conduit-Pipe-20-mm-Heavy-for-Electrical-Fittings.png", count: 37, color: "#FF9800" },
+    { name: "Conduits & GI Boxes", slug: "conduits", img: "/products/conduits/PRINS-PVC-Conduit-Pipe-20-mm-Heavy-for-Electrical-Fittings.png", count: 37, color: "#FF8F57" },
     { name: "Hardware & Tools", slug: "hardware-tools", img: "/products/hardware-tools/250g Wooden Handle Claw Hammer.png", count: 103, color: "#607D8B" },
     { name: "Hinges & Handles", slug: "hinges", img: "/products/hinges/Ebco Sleek Telescopic Drawer Channel Regular Close 35 Kg Capacity Zinc.png", count: 104, color: "#795548" },
     { name: "Pipes & Tanks", slug: "pipes", img: "/products/pipes/Ashirvad Flowguard Plus CPVC Ball Valve.png", count: 116, color: "#00BCD4" },
@@ -372,15 +372,15 @@ export default function HomeClient() {
       {/* ═══ HERO BANNER — 2028 Futuristic Cyber Standard (Solid, Non-Blinking) ═══ */}
       <div className="mt-3 sm:mt-4 rounded-3xl overflow-hidden relative group border border-white/20 shadow-[0_20px_50px_rgba(21,7,38,0.5)]" style={{ background: "linear-gradient(135deg, #0b0318 0%, #150726 40%, #2D1B69 75%, #4A2D8A 100%)" }}>
         {/* 2028 Ambient Fluid Aurora Mesh & Drifting Orbs (Stable, non-blinking) */}
-        <div className="pointer-events-none absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_20%_25%,_rgba(124,181,24,0.35)_0%,_transparent_45%),radial-gradient(circle_at_80%_75%,_rgba(0,188,212,0.35)_0%,_transparent_45%),radial-gradient(circle_at_50%_40%,_rgba(248,203,70,0.25)_0%,_transparent_50%)]" />
+        <div className="pointer-events-none absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_20%_25%,_rgba(124,181,24,0.35)_0%,_transparent_45%),radial-gradient(circle_at_80%_75%,_rgba(0,188,212,0.35)_0%,_transparent_45%),radial-gradient(circle_at_68%_16%,_rgba(255,143,87,0.4)_0%,_transparent_48%),radial-gradient(circle_at_50%_40%,_rgba(248,203,70,0.22)_0%,_transparent_50%)]" />
         <div className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#7CB518]/25 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-[#00BCD4]/25 blur-3xl" />
-        <div className="pointer-events-none absolute top-1/2 left-1/3 h-56 w-56 -translate-y-1/2 rounded-full bg-[#F8CB46]/20 blur-3xl" />
+        <div className="pointer-events-none absolute top-1/2 left-1/3 h-56 w-56 -translate-y-1/2 rounded-full bg-[#FF8F57]/20 blur-3xl" />
 
         <div className="relative z-10 p-3.5 min-[390px]:p-4 sm:p-6 lg:p-8 flex items-center justify-between gap-2.5 sm:gap-4 lg:gap-6">
           <div className="flex-1 min-w-0 pr-1 sm:pr-4">
             <h1 className="text-white text-title-md sm:text-title-lg lg:text-display font-black leading-tight tracking-tight">
-              Site Material, <span className="text-holo drop-shadow-[0_0_25px_rgba(124,181,24,0.5)]">On Door</span>
+              Site Material, <span className="text-holo drop-shadow-[0_0_25px_rgba(255,143,87,0.5)]">On Door</span>
             </h1>
             <p className="text-white/85 text-micro sm:text-caption lg:text-body-md mt-1.5 sm:mt-2.5 leading-relaxed max-w-md">
               Cement, paints, tiles, electricals &amp; steel delivered direct to your site gate with official GST tax invoices.
@@ -505,7 +505,7 @@ export default function HomeClient() {
               <span className="hidden lg:block text-tiny font-black uppercase tracking-wider leading-none" style={{ color: labelColor }}>
                 {badge}
               </span>
-              <h4 className="text-[11px] lg:text-caption font-extrabold text-[#150726] leading-tight lg:mt-0.5 whitespace-nowrap md:truncate">
+              <h4 className="text-caption font-extrabold text-[#150726] leading-tight lg:mt-0.5 whitespace-nowrap md:truncate">
                 {title}
               </h4>
               <p className="hidden lg:block text-tiny text-[#6B5B83] leading-tight mt-0.5 lg:truncate">{sub}</p>
@@ -526,7 +526,7 @@ export default function HomeClient() {
           { title: "Bulk Cement, Site Rates", sub: "Truck-load deals from top brands", tag: "BULK RATES", img: "/products/cement/Ambuja Cement.png", alt: "Cement", href: "/products?category=cement", bg: "#7CB518", dark: false, cta: "Order Now" },
           { title: "Paints & Waterproofing", sub: "Asian Paints, Dr Fixit & more", tag: "TOP BRANDS", img: "/products/painting/Asian Paint.png", alt: "Paint", href: "/products?category=painting", bg: "#2D1B69", dark: false, cta: "Order Now" },
           { title: "Site Lighting", sub: "Philips LEDs, panels & battens", tag: "NEW RANGE", img: "/products/lighting/Philip Ultra Glow LED Downlight Round.webp", alt: "LED lights", href: "/products?category=lighting", bg: "#00BCD4", dark: false, cta: "Order Now" },
-          { title: "Tiles & Fix-It Range", sub: "Adhesives, grouts & repair", tag: "PRO CHOICE", img: "/products/tiling/Dr Fixit.png", alt: "Waterproofing and tile care", href: "/products?category=tiling", bg: "#F8CB46", dark: true, cta: "Order Now" },
+          { title: "Tiles & Fix-It Range", sub: "Adhesives, grouts & repair", tag: "PRO CHOICE", img: "/products/tiling/Dr Fixit.png", alt: "Waterproofing and tile care", href: "/products?category=tiling", bg: "linear-gradient(135deg, #FFAF7D 0%, #FF8F57 100%)", dark: true, cta: "Order Now" },
         ].map((p) => (
           <Link
             key={p.title}
@@ -547,7 +547,7 @@ export default function HomeClient() {
                 <div className="product-thumb-blend h-12 w-12 sm:h-16 sm:w-16 rounded-xl bg-[#F8F6FC] p-1 shadow-md ring-2 ring-white/40 overflow-hidden flex items-center justify-center">
                   <Image src={p.img} alt={p.alt} width={96} height={96} loading="lazy" draggable={false} className="h-full w-full object-contain" />
                 </div>
-                <span className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 rounded-full text-tiny font-black tracking-wide shadow-sm ${p.dark ? "bg-[#150726] text-[#F8CB46]" : "bg-[#150726] text-white"}`}>
+                <span className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 rounded-full text-tiny font-black tracking-wide shadow-sm ${p.dark ? "bg-[#150726] text-[#FFAF7D]" : "bg-[#150726] text-white"}`}>
                   {p.tag}
                 </span>
               </div>

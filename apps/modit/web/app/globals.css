@@ -1,4 +1,4 @@
-/* MODIT — Truck Branding Theme — Purple, Green, Pink, Cyan */
+/* MODIT — Truck Branding Theme — Purple, Green, Pink, Cyan, Peach */
 /* NOTE: Inter is loaded via next/font in layout.tsx (single source, no @import here) */
 
 @tailwind base;
@@ -44,6 +44,18 @@
   --offer-hover: #EDB929;
   --offer-light: #FFF6DE;
   --offer-ink: #150726;
+
+  /* Peach — warm sunset accent: premium counterpoint to brand purple/green.
+     Vivid steps are for fills, gradients and glows; --peach-ink is the
+     small-text tone on light surfaces (passes contrast on peach-50). */
+  --peach-50: #FFF4EC;
+  --peach-100: #FFE6D2;
+  --peach-200: #FFD0AF;
+  --peach-300: #FFAF7D;
+  --peach-400: #FF8F57;
+  --peach-500: #F97B3F;
+  --peach-light: #FFE6D2;
+  --peach-ink: #B44A12;
 
   --success: #7CB518;
   --success-light: #F0F9E8;
@@ -4392,9 +4404,9 @@ html[data-app-installed="true"] .install-app-cta {
   box-shadow: 0 0 15px -3px rgba(124, 181, 24, 0.25);
 }
 
-/* Shimmering Holographic Gradient Text */
+/* Shimmering Holographic Gradient Text — peach sunset signature */
 .text-holo {
-  background: linear-gradient(135deg, #FFFFFF 0%, #7CB518 40%, #00BCD4 70%, #F8CB46 100%);
+  background: linear-gradient(120deg, #FFD0AF 0%, #FF8F57 35%, #F8CB46 65%, #FFAF7D 100%);
   background-size: 250% auto;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;

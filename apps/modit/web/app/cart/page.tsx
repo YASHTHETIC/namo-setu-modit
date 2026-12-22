@@ -429,7 +429,7 @@ export default function CartPage() {
 
               {/* Savings pill — Blinkit bill header */}
               {getCartDiscount() + getBulkSavings() > 0 && (
-                <div className="flex items-center justify-between px-4 py-3 bg-[#FFF6DE] border border-[#F8CB46] rounded-2xl shadow-xs">
+                <div className="flex items-center justify-between px-4 py-3 bg-[#FFF4EC] border border-[#FFD0AF] rounded-2xl shadow-xs">
                   <div className="flex items-center gap-2">
                     <span className="text-sm">🎉</span>
                     <p className="text-caption font-bold text-[#150726]">Total Order Savings</p>

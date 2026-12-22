@@ -38,7 +38,7 @@ export function SiteFooter({ className = "" }: { className?: string }) {
     <>
       <footer className={`mt-0 pb-[calc(var(--chrome-nav)+24px)] lg:pb-0 border-t border-[#DDD6EE] bg-gradient-to-b from-[#F0ECF9] via-[#F5F2FC] to-[#EDE7F6] relative overflow-hidden ${className}`}>
         {/* Top Gradient Hairline */}
-        <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#7CB518]/60 via-[#00BCD4]/60 to-transparent" />
+        <div className="h-[2px] w-full" style={{ background: "linear-gradient(90deg, transparent 0%, rgba(124,181,24,0.55) 30%, rgba(255,143,87,0.75) 52%, rgba(0,188,212,0.55) 75%, transparent 100%)" }} />
 
         <div className="market-container py-5 sm:py-7">
           {/* Row 1 — Horizontal brand + Blinkit/Zepto-style app download strip */}
