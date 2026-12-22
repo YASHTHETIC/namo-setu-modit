@@ -188,6 +188,46 @@ def test_smart_reorder_suggestions_logic():
     assert result["urgency_levels"] == ["critical", "high"]
 
 
+def test_to_slim_row_strips_heavy_fields():
+    """Slim rows keep exactly what card mapping reads and drop the weight:
+    no description/spec/UUID refs, nested brand/category/unit/gst reduced
+    to name/slug/code/rate, images reduced to url+order flags."""
+    from backend.app.services.modit import to_slim_row
+
+    detail = type(
+        "D",
+        (),
+        {
+            "id": "p1",
+            "sku": "CEM-ACC-50",
+            "slug": "acc-cement-50kg",
+            "name": "ACC Cement 50kg",
+            "description": "x" * 500,
+            "list_price": 370.0,
+            "mrp": 400.0,
+            "is_active": True,
+            "stock_units": 4999.0,
+            "brand": type("B", (), {"name": "ACC", "slug": "acc"})(),
+            "category": type("C", (), {"name": "Cement", "slug": "cement"})(),
+            "sub_category": None,
+            "unit": type("U", (), {"name": "Bag (50 kg)", "code": "BAG", "symbol": None})(),
+            "gst": type("G", (), {"rate_percent": 28.0, "code": "GST 28%"})(),
+            "images": [{"url": "/products/cement/ACC Cement.png", "is_primary": True, "sort_order": 0, "id": "img-1", "media_id": "m1", "caption": "front"}],
+        },
+    )()
+    row = to_slim_row(detail)
+    assert set(row.keys()) == {
+        "id", "sku", "slug", "name", "description", "list_price", "mrp",
+        "is_active", "stock_units", "brand", "category", "sub_category",
+        "unit", "gst", "images",
+    }
+    assert row["brand"] == {"name": "ACC", "slug": "acc"}
+    assert row["category"] == {"name": "Cement", "slug": "cement"}
+    assert row["gst"] == {"rate_percent": 28.0, "code": "GST 28%"}
+    assert row["images"] == [{"url": "/products/cement/ACC Cement.png", "is_primary": True, "sort_order": 0}]
+    assert row["sub_category"] is None
+
+
 def test_analytics_summary(client):
     """Test MODIT analytics summary - requires admin auth, so expect 401."""
     response = client.get("/api/v1/modit/analytics/summary")

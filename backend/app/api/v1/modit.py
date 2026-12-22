@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -168,6 +169,7 @@ from backend.app.services.modit import (
     get_smart_reorder_suggestions,
     get_product_or_404,
     product_to_detail,
+    to_slim_row,
     product_to_read,
     project_to_detail,
     rfq_to_detail,
@@ -209,6 +211,7 @@ async def list_products(
     # Back-compat: older storefront sends the slug in `category`.
     category: str | None = None,
     supplier_id: str | None = None,
+    slim: bool = Query(False),
     db: AsyncSession = Depends(get_db),
     user: User | None = Depends(get_optional_user),
 ) -> ProductSearchResponse:
@@ -241,6 +244,20 @@ async def list_products(
                 category_slug=eff_category_slug, brand_slug=brand_slug,
                 include_inactive=allow_inactive, supplier_id=supplier_id,
             )
+    if slim:
+        # Card-only projection (see to_slim_row): same envelope, ~4-5x
+        # smaller items so full-catalog screens ship ~0.5MB not ~2MB.
+        return JSONResponse(
+            content={
+                "items": [to_slim_row(item) for item in items],
+                "page": page,
+                "page_size": page_size,
+                "total": total,
+                "pages": _pages(total, page_size),
+                "filters": {"category": [], "brand": []},
+                "did_you_mean": did_you_mean,
+            }
+        )
     return ProductSearchResponse(
         items=items,
         page=page,
