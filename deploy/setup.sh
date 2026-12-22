@@ -333,14 +333,14 @@ server {
         add_header Cache-Control "public, immutable";
     }
     location ~* ^/products/.+\.(png|jpe?g|webp|svg|gif|ico|avif)$ {
-        proxy_pass http://127.0.0.1:3001;
-        proxy_http_version 1.1;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
+        # Serve catalog images straight from disk — proxying them through
+        # Next starved the app process under image load (blank tiles,
+        # 15s+ favicon stalls). Optimizer URLs (/_next/image) unchanged.
+        root ${APP_DIR}/apps/modit/web/public;
         expires 7d;
         add_header Cache-Control "public, max-age=604800";
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files \$uri =404;
     }
     location /api/push/ {
         proxy_pass http://127.0.0.1:3001;
@@ -404,14 +404,14 @@ server {
         add_header Cache-Control "public, immutable";
     }
     location ~* ^/products/.+\.(png|jpe?g|webp|svg|gif|ico|avif)$ {
-        proxy_pass http://127.0.0.1:3001;
-        proxy_http_version 1.1;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
+        # Serve catalog images straight from disk — proxying them through
+        # Next starved the app process under image load (blank tiles,
+        # 15s+ favicon stalls). Optimizer URLs (/_next/image) unchanged.
+        root ${APP_DIR}/apps/modit/web/public;
         expires 7d;
         add_header Cache-Control "public, max-age=604800";
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files \$uri =404;
     }
     location /api/push/ {
         proxy_pass http://127.0.0.1:3001;
