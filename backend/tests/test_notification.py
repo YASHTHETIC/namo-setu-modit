@@ -1,5 +1,4 @@
 """Tests for notification endpoints."""
-import pytest
 
 
 def test_list_notifications_requires_auth(client):

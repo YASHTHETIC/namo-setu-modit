@@ -12,8 +12,7 @@ from sqlalchemy.orm import selectinload
 from backend.app.api.deps import get_current_user, require_permission
 from backend.app.core.database import get_db
 from backend.app.core.rbac import PermissionName
-from backend.app.models.enums import OrganizationType
-from backend.app.models.modit import Organization, OrganizationInvitation, OrganizationTeam, OrganizationTeamMember, OrganizationUser
+from backend.app.models.modit import Organization, OrganizationInvitation, OrganizationTeam, OrganizationUser
 from backend.app.models.user import User
 from backend.app.schemas.platform import (
     OrganizationCreate,

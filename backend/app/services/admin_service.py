@@ -1,17 +1,14 @@
 from __future__ import annotations
 
-import json
 import logging
 import time
-from datetime import datetime, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from backend.app.core.database import get_db
 from backend.app.models.shared import AuditLog, UserSession
-from backend.app.models.user import Permission, Role, User, role_permissions, user_roles
+from backend.app.models.user import Permission, Role, User, user_roles
 from backend.app.schemas.admin import (
     ActivityTimelineItem,
     AuditLogListResponse,

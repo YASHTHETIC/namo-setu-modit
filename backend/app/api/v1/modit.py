@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import pathlib
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
@@ -23,18 +23,15 @@ from backend.app.models.modit import (
     CreditAccount,
     Delivery,
     Driver,
-    GST,
     Inventory,
     Invoice,
     MaterialRequest,
-    MaterialRequestItem,
     ModitNotification,
     ModitPayment,
     Order,
     OrderItem,
     Organization,
     OrganizationUser,
-    Organization,
     Product,
     ProductImage,
     Project,
@@ -53,7 +50,6 @@ from backend.app.models.modit import (
     Vendor,
     Warehouse,
 )
-from backend.app.models.shared import AnalyticsEvent
 from backend.app.models.user import User
 from backend.app.services.audit_service import create_audit_log
 from backend.app.schemas.modit import (
@@ -97,16 +93,12 @@ from backend.app.schemas.modit import (
     InvoiceCreate,
     InvoiceRead,
     MaterialRequestCreate,
-    MaterialRequestItemCreate,
-    MaterialRequestItemRead,
     MaterialRequestRead,
     ModitAnalyticsSummary,
-    ModitListResponse,
     ModitNotificationRead,
     NearestWarehouseRead,
     OrderCreate,
     OrderDetailRead,
-    OrderItemCreate,
     OrderItemRead,
     OrderRead,
     OrderStatusUpdate,
@@ -125,18 +117,13 @@ from backend.app.schemas.modit import (
     PurchaseOrderRead,
     QuotationCreate,
     QuotationDetailRead,
-    QuotationItemCreate,
     QuotationItemRead,
     QuotationRead,
     RFQAwardRequest,
     RFQAwardResponse,
-    RFQCreate,
     RFQCreateRequest,
     RFQDetailRead,
-    RFQItemCreate,
-    RFQItemRead,
     RFQLineIn,
-    RFQQuoteRequest,
     RFQRead,
     ReturnCreate,
     ReturnRead,
@@ -189,7 +176,6 @@ from backend.app.services.modit import (
     track_analytics_event,
 )
 from backend.app.services.checkout import (
-    DEFAULT_GST_RATE,
     get_or_create_personal_org,
     place_checkout_order,
 )

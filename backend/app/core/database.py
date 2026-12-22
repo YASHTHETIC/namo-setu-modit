@@ -1,5 +1,4 @@
 import re
-import ssl as _ssl
 from collections.abc import AsyncGenerator
 import logging
 

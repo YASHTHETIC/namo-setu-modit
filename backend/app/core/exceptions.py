@@ -1,4 +1,3 @@
-from collections.abc import Awaitable, Callable
 import logging
 import traceback
 from typing import Any

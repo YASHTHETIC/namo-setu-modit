@@ -1,5 +1,4 @@
 """Tests for review endpoints."""
-import pytest
 
 
 def test_create_review_requires_auth(client):

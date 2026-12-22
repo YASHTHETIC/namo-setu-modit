@@ -273,7 +273,7 @@ async def _auto_create_catalog_product(session: AsyncSession, org: Organization,
         return None
     try:
         from sqlalchemy import or_
-        from backend.app.models.modit import Brand, Category, GST, Unit, Product, Inventory
+        from backend.app.models.modit import Brand, Category, GST, Unit, Product
 
         async with session.begin_nested():
             gst = (await session.execute(select(GST).where(or_(GST.code == item_data["gst_code"], GST.id == item_data.get("gst_id"))))).scalars().first()

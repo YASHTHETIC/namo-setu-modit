@@ -247,7 +247,6 @@ def build_fallback_layout(
     catalog queries are unavailable, shoppers still get a complete, valid
     layout instead of a 500.
     """
-    now = datetime.now(timezone.utc)
     sections: list[Section] = [
         Section(
             type=SectionType.DELIVERY_BAR,

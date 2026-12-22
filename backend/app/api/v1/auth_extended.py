@@ -6,11 +6,10 @@ import secrets
 import string
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
-from uuid import uuid4
 
 import pyotp
 from cryptography.fernet import Fernet, InvalidToken
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -19,8 +18,6 @@ from backend.app.api.deps import get_current_user
 from backend.app.core.config import get_settings
 from backend.app.core.database import get_db
 from backend.app.core.security import (
-    create_access_token,
-    create_refresh_token,
     decode_token,
     hash_password,
     hash_token,
@@ -36,10 +33,8 @@ from backend.app.schemas.auth import TokenResponse
 from backend.app.schemas.auth_extended import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
-    GoogleLoginRequest,
     ProfileRead,
     ProfileUpdateRequest,
-    RevokeSessionRequest,
     ResetPasswordRequest,
     SessionListResponse,
     SessionRead,
@@ -48,7 +43,6 @@ from backend.app.schemas.auth_extended import (
     TwoFactorVerifyRequest,
     VerifyEmailRequest,
 )
-from backend.app.schemas.user import UserRead
 from backend.app.services.email_service import email_service
 from backend.app.services.otp_service import normalize_phone
 

@@ -3,10 +3,9 @@ from __future__ import annotations
 import secrets
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
-from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
-from sqlalchemy import select, func
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -15,15 +14,13 @@ from backend.app.core.config import get_settings
 from backend.app.core.database import get_db
 from backend.app.core.rbac import PermissionName
 from backend.app.core.security import hash_password, verify_password
-from backend.app.models.enums import ProductCode, AddressOwnerType, AddressType, MediaType, NotificationChannel
-from backend.app.models.shared import Address, EmailVerificationToken, MediaAsset, PasswordResetToken, UserProfile, UserSession
+from backend.app.models.enums import ProductCode, AddressOwnerType, MediaType
+from backend.app.models.shared import Address, EmailVerificationToken, PasswordResetToken, UserProfile, UserSession
 from backend.app.models.user import RefreshToken, User
-from backend.app.schemas.auth import LoginRequest
 from backend.app.schemas.platform import (
     AddressCreate,
     AddressRead,
     AddressUpdate,
-    EmailVerificationRequest,
     NotificationPreferenceUpdate,
     PasswordChangeRequest,
     PasswordResetConfirmRequest,
@@ -37,10 +34,8 @@ from backend.app.schemas.platform import (
     UserProfileUpdate,
     UserRead,
 )
-from backend.app.services.audit_service import create_audit_log
 from backend.app.services.email_service import email_service
 from backend.app.services.media_service import create_media_asset
-from backend.app.services.notification_service import create_in_app_notification
 
 router = APIRouter()
 settings = get_settings()

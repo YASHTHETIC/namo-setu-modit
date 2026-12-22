@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api.deps import get_current_user
 from backend.app.core.database import get_db
-from backend.app.models.enums import NotificationChannel, NotificationStatus, ProductCode
+from backend.app.models.enums import NotificationStatus, ProductCode
 from backend.app.models.shared import Notification, UserProfile
 from backend.app.models.user import User
 from backend.app.schemas.platform import (

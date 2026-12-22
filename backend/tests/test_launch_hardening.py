@@ -14,7 +14,6 @@ from fastapi import HTTPException
 
 from backend.app.services import razorpay as rzp
 from backend.app.services.checkout import money, validate_coupon
-from backend.app.services.checkout import verify_razorpay_signature as _sig
 
 
 def _auth_headers():

@@ -36,7 +36,6 @@ def test_payload_shape():
 def test_unset_url_never_posts_or_schedules(monkeypatch):
     get_settings.cache_clear()
     monkeypatch.setenv("ERROR_WEBHOOK_URL", "")
-    scheduled = []
 
     def _no_task(coro):
         raise AssertionError("create_task must not be called when webhook unset")

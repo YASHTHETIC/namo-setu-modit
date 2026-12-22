@@ -6,7 +6,13 @@ from typing import Generic, TypeVar
 from pydantic import BaseModel, EmailStr, Field
 
 from backend.app.schemas.common import ORMModel
-from backend.app.schemas.user import PermissionRead, RoleRead, UserRead
+
+# Re-exported for API consumers (admin.py imports these from this module).
+from backend.app.schemas.user import (  # noqa: F401
+    PermissionRead as PermissionRead,
+    RoleRead as RoleRead,
+    UserRead as UserRead,
+)
 
 T = TypeVar("T")
 

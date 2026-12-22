@@ -9,7 +9,6 @@ from backend.app.core.database import get_db
 from backend.app.core.rbac import PermissionName
 from backend.app.schemas.analytics import (
     AIInsights,
-    AnalyticsPeriod,
     ExportRequest,
     GrowthMetrics,
     HeatmapData,

@@ -24,7 +24,7 @@ from backend.app.core.security import (
     verify_password,
 )
 from backend.app.models.shared import UserProfile, UserSession
-from backend.app.models.user import Permission, RefreshToken, Role, User
+from backend.app.models.user import RefreshToken, Role, User
 from backend.app.schemas.auth import (
     ClaimStaffResponse,
     LoginRequest,

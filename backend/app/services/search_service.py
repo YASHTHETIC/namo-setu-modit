@@ -7,12 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from backend.app.models.modit import (
-    Brand,
-    Category,
     Organization,
     Product,
-    ProductImage,
-    SubCategory,
     Supplier,
 )
 from backend.app.models.shared import SearchHistory

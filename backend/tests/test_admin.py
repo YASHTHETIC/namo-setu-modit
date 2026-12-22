@@ -1,5 +1,4 @@
 """Tests for admin endpoints (roles, permissions, health, audit)."""
-import pytest
 
 
 def test_admin_roles_requires_auth(client):

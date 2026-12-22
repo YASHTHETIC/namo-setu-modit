@@ -247,7 +247,6 @@ def test_first_ping_advances_picked_up_to_in_transit():
     """A picked_up delivery (created by dispatch) must move to in_transit on
     the rider's first GPS ping — same as a pending one."""
     import asyncio
-    from datetime import datetime, timezone
     from types import SimpleNamespace
 
     from backend.app.services import tracking

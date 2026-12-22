@@ -5,7 +5,6 @@ from datetime import datetime
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
-    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -21,14 +20,7 @@ from backend.app.models.base import BaseModel
 from backend.app.models.enums import (
     AddressOwnerType,
     AddressType,
-    AnalyticsEventType,
-    DocumentType,
-    MediaType,
-    NotificationChannel,
     NotificationStatus,
-    ProductCode,
-    ReviewTargetType,
-    SearchSource,
     UserStatus,
 )
 

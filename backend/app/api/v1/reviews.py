@@ -1,10 +1,8 @@
 from __future__ import annotations
 
-from collections import Counter
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select, and_
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -17,7 +15,6 @@ from backend.app.models.shared import (
     ReviewLike,
     ReviewReport,
     UserProfile,
-    MediaAsset,
 )
 from backend.app.models.user import User
 from backend.app.schemas.reviews import (

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -175,7 +175,6 @@ def bootstrap_sample_data(session: Session) -> None:
 
 if __name__ == "__main__":
     import asyncio
-    from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.app.core.database import AsyncSessionLocal
 

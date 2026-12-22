@@ -1,7 +1,6 @@
 """Supplier onboarding: public apply -> verified gate -> staff approve."""
 
 import pytest
-from fastapi import HTTPException
 
 from conftest import FakeDatabaseSession, FakeORMObject, FakeResult
 from backend.app.api.deps import get_current_user

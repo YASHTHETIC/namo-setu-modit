@@ -3,7 +3,6 @@ from __future__ import annotations
 from fastapi import HTTPException, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.core.config import get_settings
 from backend.app.models.enums import MediaType, ProductCode
 from backend.app.models.shared import MediaAsset
 from backend.app.services.storage import storage_backend

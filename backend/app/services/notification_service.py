@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.models.enums import NotificationChannel, NotificationStatus, ProductCode
-from backend.app.models.shared import Notification, UserProfile
+from backend.app.models.shared import Notification
 from backend.app.services.email_service import email_service
 
 logger = logging.getLogger(__name__)
@@ -96,12 +96,6 @@ class NotificationService:
             if user is None:
                 return False
 
-            profile_result = await session.execute(
-                select(UserProfile).where(UserProfile.user_id == user_id)
-            )
-            profile = profile_result.scalar_one_or_none()
-
-            phone = profile.phone_number if profile else None
             email = user.email
 
             if email:

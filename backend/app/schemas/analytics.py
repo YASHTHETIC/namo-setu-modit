@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel, Field
 
-from backend.app.schemas.common import ORMModel
 
 
 class AnalyticsPeriod(BaseModel):
@@ -44,19 +42,6 @@ class ProductAnalyticsItem(BaseModel):
     product_name: str
     order_count: int = 0
     revenue: float = 0.0
-
-
-class ModitAnalyticsResponse(BaseModel):
-    revenue: RevenueMetric
-    bookings: BookingMetric
-    donations_total: float = 0.0
-    donations_growth_pct: float = 0.0
-    temples_active: int = 0
-    users_new: int = 0
-    top_temples: list[TempleAnalyticsItem] = Field(default_factory=list)
-    avg_booking_value: float = 0.0
-    conversion_rate: float = 0.0
-    insights: list[str] = Field(default_factory=list)
 
 
 class ModitAnalyticsResponse(BaseModel):

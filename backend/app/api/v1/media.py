@@ -7,19 +7,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.api.deps import get_current_user, require_permission
 from backend.app.core.database import get_db
 from backend.app.core.rbac import PermissionName
-from backend.app.models.enums import DocumentType, MediaType, ProductCode
+from backend.app.models.enums import MediaType, ProductCode
 from backend.app.models.shared import DocumentAsset, MediaAsset
 from backend.app.models.user import User
 from backend.app.schemas.media import (
-    BatchUploadRequest,
     BatchUploadResponse,
-    DocumentAssetFilter,
     DocumentListResponse,
     DocumentRead,
-    DocumentUploadRequest,
     DocumentUploadResponse,
     ImageTransformation,
-    MediaAssetFilter,
     MediaAssetRead,
     MediaListResponse,
     MediaUploadResponse,

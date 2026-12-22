@@ -35,7 +35,6 @@ class SecurityService:
         times.append(now)
         _mem_rate[key] = times
         if len(_mem_rate) > 10_000:  # bound memory
-            cutoff = now - window_seconds
             _mem_rate.clear()
         return len(times)
 

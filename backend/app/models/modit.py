@@ -22,9 +22,7 @@ from backend.app.models.base import BaseModel
 from backend.app.models.enums import (
     DeliveryStatus,
     InventoryStatus,
-    OrganizationType,
     OrderStatus,
-    ProductCode,
     ProjectStatus,
     QuotationStatus,
     RFQStatus,
