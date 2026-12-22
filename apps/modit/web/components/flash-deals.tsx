@@ -58,7 +58,7 @@ function DigitalCountdown({ target }: { target: number }) {
 export function FlashDeals() {
   const tryAdd = useAddToCart();
   const items = useCartStore((s) => s.items);
-  const { data: allProducts = [] } = useProducts({ page_size: 2000 });
+  const { data: allProducts = [] } = useProducts({ page_size: 2000, slim: true });
   const allProductsList = useDisplayProducts(allProducts as Product[]);
   const [optionsFor, setOptionsFor] = useState<(typeof allProductsList)[number] | null>(null);
   const railRef = useRef<HTMLDivElement>(null);

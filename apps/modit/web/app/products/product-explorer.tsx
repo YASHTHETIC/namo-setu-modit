@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import Image from "next/image";
+import { thumbUrl } from "@/components/product-thumb";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { productLink, formatINR } from "@/lib/utils";
@@ -98,6 +99,7 @@ function ProductsContent() {
   const { data: apiProducts = [], didYouMean, refetch } = useProducts({
     search: search || undefined,
     page_size: 2000,
+    slim: true,
   });
   // Typo tolerance: the API may have corrected the query ("brwn" -> "brown bread").
   // Match client-side filters against the corrected terms so those items survive.
@@ -1274,7 +1276,7 @@ function ProductCard({ product, eager = false }: { product: Product; onAddToCart
           <Link href={productLink(product)} className="relative block h-full w-full">
             {product.images[0] ? (
               <Image
-                src={product.images[0]}
+                src={thumbUrl(product.images[0])}
                 alt={product.name}
                 fill
                 sizes="(max-width: 500px) 46vw, (max-width: 768px) 31vw, (max-width: 1280px) 23vw, 210px"
@@ -1431,7 +1433,7 @@ function ProductListCard({ product, eager = false }: { product: Product; onAddTo
           <Link href={productLink(product)} className="relative block h-full w-full">
             {product.images[0] ? (
               <Image
-                src={product.images[0]}
+                src={thumbUrl(product.images[0])}
                 alt={product.name}
                 fill
                 sizes="(max-width: 640px) 144px, 176px"

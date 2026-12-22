@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
-import { ImageGuard } from "@/components/product-thumb";
+import { ImageGuard, thumbUrl } from "@/components/product-thumb";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, ShoppingCart, Home, LayoutGrid, Package, User, Wallet, Menu, MapPin, ChevronDown, Zap, Truck, Clock, TrendingUp, Lock, ArrowRight, X, ChevronUp, Sparkles, ArrowUpRight, Heart, BadgeCheck, Undo2, ReceiptIndianRupee, ShieldCheck, Store, LogOut } from "lucide-react";
@@ -93,7 +93,7 @@ export default function HomeClient() {
     if (val.length === 6) setContextPincode(val);
   }, [setContextPincode]);
 
-  const { data: allProducts = [] } = useProducts({ page_size: 2000 });
+  const { data: allProducts = [] } = useProducts({ page_size: 2000, slim: true });
   const products = allProducts as Product[];
   // Persisted recently-viewed items feed rail dedupe below. Subscribe
   // reactively, but only LET them affect first render after mount: the
@@ -395,7 +395,7 @@ export default function HomeClient() {
             <Tilt3D max={18} className="flex-shrink-0">
               <div className="relative group/p1">
                 <div className="h-[72px] w-14 min-[390px]:h-20 min-[390px]:w-16 sm:h-24 sm:w-20 md:h-28 md:w-24 lg:h-32 lg:w-28 xl:h-36 xl:w-32 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/95 to-white/85 p-1.5 sm:p-2.5 rotate-[-4deg] group-hover/p1:rotate-0 transition-all duration-500 shadow-[0_20px_40px_rgba(0,0,0,0.4)] ring-2 sm:ring-4 ring-white/60 group-hover/p1:ring-[#7CB518] backdrop-blur-md specular-sheen">
-                  <Image src="/products/cement/Ambuja Cement.png" alt="Ambuja Cement" width={128} height={144} priority quality={85} draggable={false} className="h-full w-full object-contain filter drop-shadow-md" />
+                  <Image src={thumbUrl("/products/cement/Ambuja Cement.png")} alt="Ambuja Cement" width={128} height={144} priority quality={85} draggable={false} className="h-full w-full object-contain filter drop-shadow-md" />
                 </div>
                 <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 sm:px-2 py-0.5 rounded-full bg-[#150726]/90 border border-[#7CB518]/50 text-micro sm:text-tiny font-black text-[#7CB518] shadow-md uppercase tracking-wider">
                   Cement
@@ -406,7 +406,7 @@ export default function HomeClient() {
               <Tilt3D max={18}>
                 <div className="relative group/p2 -ml-3 sm:-ml-4 lg:-ml-6 mt-4 sm:mt-6">
                   <div className="h-24 w-20 md:h-28 md:w-24 lg:h-32 lg:w-28 xl:h-36 xl:w-32 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-white/95 to-white/85 p-2 sm:p-3 rotate-[5deg] group-hover/p2:rotate-0 transition-all duration-500 shadow-[0_20px_40px_rgba(0,0,0,0.4)] ring-2 sm:ring-4 ring-white/60 group-hover/p2:ring-[#00BCD4] backdrop-blur-md specular-sheen">
-                    <Image src="/products/painting/Asian Paint.png" alt="Asian Paint" width={128} height={144} priority quality={85} draggable={false} className="h-full w-full object-contain filter drop-shadow-md" />
+                    <Image src={thumbUrl("/products/painting/Asian Paint.png")} alt="Asian Paint" width={128} height={144} priority quality={85} draggable={false} className="h-full w-full object-contain filter drop-shadow-md" />
                   </div>
                   <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 sm:px-2 py-0.5 rounded-full bg-[#150726]/90 border border-[#00BCD4]/50 text-micro sm:text-tiny font-black text-[#00BCD4] shadow-md uppercase tracking-wider">
                     Paint
@@ -536,7 +536,7 @@ export default function HomeClient() {
             <Tilt3D max={9} className="flex-shrink-0">
               <div className="relative">
                 <div className="product-thumb-blend h-12 w-12 sm:h-16 sm:w-16 rounded-xl bg-[#F8F6FC] p-1 shadow-md ring-2 ring-white/40 overflow-hidden flex items-center justify-center">
-                  <Image src={p.img} alt={p.alt} width={96} height={96} loading="lazy" draggable={false} className="h-full w-full object-contain" />
+                  <Image src={thumbUrl(p.img)} alt={p.alt} width={96} height={96} loading="lazy" draggable={false} className="h-full w-full object-contain" />
                 </div>
                 <span className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 rounded-full text-tiny font-black tracking-wide shadow-sm ${p.dark ? "bg-[#150726] text-[#FFAF7D]" : "bg-[#150726] text-white"}`}>
                   {p.tag}
@@ -577,7 +577,7 @@ export default function HomeClient() {
                   {img ? (
                     <div className="product-thumb-blend relative h-full w-full bg-gradient-to-b from-white via-[#F7F4FC] to-[#F5F2FC]">
                       <Image
-                        src={img}
+                        src={thumbUrl(img)}
                         alt={cat.name}
                         fill
                         sizes="(min-width: 1024px) 128px, (min-width: 640px) 96px, 56px"
@@ -755,7 +755,7 @@ export default function HomeClient() {
               >
                 <div className="product-thumb-blend h-10 w-10 sm:h-12 sm:w-12 rounded-lg bg-[#F7F4FC] overflow-hidden flex items-center justify-center p-1 border border-[#F0ECF9]">
                   <Image
-                    src={brand.img}
+                    src={thumbUrl(brand.img)}
                     alt={brand.name}
                     width={48}
                     height={48}
@@ -989,7 +989,7 @@ export default function HomeClient() {
                   className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all group"
                 >
                   <div className="product-thumb-blend h-6 w-6 rounded-md bg-white/95 p-0.5 flex items-center justify-center overflow-hidden flex-shrink-0">
-                    <Image src={cat.img} alt={cat.name} width={24} height={24} sizes="48px" loading="eager" className="h-full w-full object-contain" />
+                    <Image src={thumbUrl(cat.img)} alt={cat.name} width={24} height={24} sizes="48px" loading="eager" className="h-full w-full object-contain" />
                   </div>
                   <span className="text-body-sm font-medium">{cat.name.split("\n")[0]}</span>
                 </Link>

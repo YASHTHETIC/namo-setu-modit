@@ -4,6 +4,17 @@ import Image from "next/image";
 import { useState } from "react";
 import { Package } from "lucide-react";
 
+/**
+ * Catalog original -> pre-generated 640w WebP thumb (scripts/gen-thumbs.mjs,
+ * served from public/thumbs/**). Cards render originals at ~184KB avg;
+ * thumbs land ~20KB. Non-catalog URLs pass through untouched. The optimizer
+ * stays bypassed (unoptimized config) — thumbs are plain static files.
+ */
+export function thumbUrl(src: string): string {
+  if (!src.startsWith("/products/")) return src;
+  return "/thumbs" + src.replace(/\.(png|jpe?g|webp)$/i, ".webp");
+}
+
 function PackagePlaceholder({ alt, fill, className = "" }: { alt: string; fill?: boolean; className?: string }) {
   return (
     <div
@@ -33,6 +44,7 @@ export function ImageGuard({
   loading,
   quality = 85,
   draggable,
+  full = false,
 }: {
   src?: string | null;
   alt: string;
@@ -45,14 +57,18 @@ export function ImageGuard({
   loading?: "eager" | "lazy";
   quality?: number;
   draggable?: boolean;
+  /** Serve the original (PDP zoom/gallery); default serves the 640w thumb. */
+  full?: boolean;
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [useOriginal, setUseOriginal] = useState(false);
   if (!src || failedSrc === src) {
     return <PackagePlaceholder alt={alt} fill={fill} className={className} />;
   }
+  const effectiveSrc = full || useOriginal ? src : thumbUrl(src);
   return (
     <Image
-      src={src}
+      src={effectiveSrc}
       alt={alt}
       fill={fill || undefined}
       sizes={sizes}
@@ -62,7 +78,11 @@ export function ImageGuard({
       loading={priority ? undefined : loading}
       quality={quality}
       draggable={draggable}
-      onError={() => setFailedSrc(src)}
+      onError={() => {
+        // Thumb missing (e.g. freshly uploaded admin image): retry original once.
+        if (!full && !useOriginal && effectiveSrc !== src) setUseOriginal(true);
+        else setFailedSrc(src);
+      }}
       className={className}
     />
   );
@@ -70,8 +90,8 @@ export function ImageGuard({
 
 /**
  * Product thumbnail that never shows an ugly broken-image + alt-text spill.
- * Uses Next.js image optimization (AVIF/WebP + responsive sizing) with a
- * synchronous onError fallback to a branded tile.
+ * Serves the pre-generated 640w WebP thumb, falls back to the original on
+ * error, then to a branded tile.
  */
 export function ProductThumb({
   src,
@@ -83,6 +103,7 @@ export function ProductThumb({
   className?: string;
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [useOriginal, setUseOriginal] = useState(false);
 
   if (!src || failedSrc === src) {
     return (
@@ -96,9 +117,10 @@ export function ProductThumb({
     );
   }
 
+  const effectiveSrc = useOriginal ? src : thumbUrl(src);
   return (
     <Image
-      src={src}
+      src={effectiveSrc}
       alt={alt}
       width={128}
       height={128}
@@ -106,7 +128,10 @@ export function ProductThumb({
       quality={75}
       loading="eager"
       decoding="async"
-      onError={() => setFailedSrc(src)}
+      onError={() => {
+        if (!useOriginal && effectiveSrc !== src) setUseOriginal(true);
+        else setFailedSrc(src);
+      }}
       className={className}
       draggable={false}
     />

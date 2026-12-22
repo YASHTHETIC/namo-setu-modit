@@ -247,7 +247,7 @@ function mapApiCategoryToFrontend(c: any): any {
   };
 }
 
-export function useProducts(params?: { search?: string; category_id?: string; brand_id?: string; category_slug?: string; brand_slug?: string; page?: number; page_size?: number }) {
+export function useProducts(params?: { search?: string; category_id?: string; brand_id?: string; category_slug?: string; brand_slug?: string; page?: number; page_size?: number; slim?: boolean }) {
   const apiQuery = useApiProducts(params);
   const lookups = useCatalogLookups();
   const raw = apiQuery.data as Product[] | { items?: unknown[]; did_you_mean?: string | null } | undefined;

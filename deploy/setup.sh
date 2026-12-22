@@ -332,10 +332,10 @@ server {
         expires 1y;
         add_header Cache-Control "public, immutable";
     }
-    location ~* ^/products/.+\.(png|jpe?g|webp|svg|gif|ico|avif)$ {
-        # Serve catalog images straight from disk — proxying them through
-        # Next starved the app process under image load (blank tiles,
-        # 15s+ favicon stalls). Optimizer URLs (/_next/image) unchanged.
+    location ~* ^/(products|thumbs)/.+\.(png|jpe?g|webp|svg|gif|ico|avif)$ {
+        # Serve catalog images + thumbs straight from disk — proxying them
+        # through Next starved the app process under image load (blank
+        # tiles, 15s+ favicon stalls). Optimizer URLs (/_next/image) unchanged.
         root ${APP_DIR}/apps/modit/web/public;
         expires 7d;
         add_header Cache-Control "public, max-age=604800";
@@ -403,10 +403,10 @@ server {
         expires 1y;
         add_header Cache-Control "public, immutable";
     }
-    location ~* ^/products/.+\.(png|jpe?g|webp|svg|gif|ico|avif)$ {
-        # Serve catalog images straight from disk — proxying them through
-        # Next starved the app process under image load (blank tiles,
-        # 15s+ favicon stalls). Optimizer URLs (/_next/image) unchanged.
+    location ~* ^/(products|thumbs)/.+\.(png|jpe?g|webp|svg|gif|ico|avif)$ {
+        # Serve catalog images + thumbs straight from disk — proxying them
+        # through Next starved the app process under image load (blank
+        # tiles, 15s+ favicon stalls). Optimizer URLs (/_next/image) unchanged.
         root ${APP_DIR}/apps/modit/web/public;
         expires 7d;
         add_header Cache-Control "public, max-age=604800";
