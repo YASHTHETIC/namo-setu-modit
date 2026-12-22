@@ -1037,6 +1037,17 @@ input:focus:not(:focus-visible) {
   text-wrap: balance;
 }
 
+/* Peach sunset signature bar under storefront section titles */
+.section-header h2::after {
+  content: "";
+  display: block;
+  width: 34px;
+  height: 3px;
+  margin-top: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #FF8F57 0%, #F8CB46 100%);
+}
+
 
 
 

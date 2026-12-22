@@ -511,7 +511,7 @@ export default function HomeClient() {
       </div>
       <div
         ref={promoRef}
-        className="flex gap-2.5 sm:gap-3 overflow-x-auto scrollbar-hide snap-x pb-1 scroll-smooth"
+        className="flex gap-2.5 sm:gap-3 overflow-x-auto scrollbar-hide snap-x pb-1 scroll-smooth [mask-image:linear-gradient(to_right,black_calc(100%-44px),transparent_100%)] lg:[mask-image:none]"
       >
         {[
           { title: "Bulk Cement, Site Rates", sub: "Truck-load deals from top brands", tag: "BULK RATES", img: "/products/cement/Ambuja Cement.png", alt: "Cement", href: "/products?category=cement", bg: "#7CB518", dark: false, cta: "Order Now" },

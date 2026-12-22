@@ -27,6 +27,9 @@ export function BottomNav() {
   // Buyer nav on all screens (desktop included) — never inside staff panel or supplier hub.
   const currentPath = pathname ?? "";
   if (currentPath.startsWith("/admin") || currentPath.startsWith("/supplier")) return null;
+  // Product detail: the sticky buy dock is the bottom action surface there —
+  // stacking the tab island under it wastes ~76px of mobile viewport.
+  if (/^\/products\/.+/.test(currentPath)) return null;
 
   return (
     <nav

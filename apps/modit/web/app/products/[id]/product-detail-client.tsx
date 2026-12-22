@@ -894,7 +894,7 @@ export default function ProductDetailPage({
       </div>
 
       {/* Mobile sticky add-to-cart bar — 2028 Cyber Glass dock */}
-      <div className="dock-bar fixed left-0 right-0 z-40 glass-cyber-light border-t border-white/40 px-4 py-3 flex items-center gap-3 lg:hidden shadow-[0_-12px_32px_rgba(21,7,38,0.14)] backdrop-blur-xl">
+      <div className="dock-bar fixed left-0 right-0 z-40 glass-cyber-light border-t border-white/40 px-4 py-3 flex items-center gap-3 lg:hidden shadow-[0_-12px_32px_rgba(21,7,38,0.14)] backdrop-blur-xl" style={{ bottom: "max(12px, env(safe-area-inset-bottom))" }}>
         <div className="flex-1 min-w-0">
           <p className="text-micro font-bold text-[#6B5B83] uppercase tracking-wider">Total ({quantity} {quantity === 1 ? "item" : "items"})</p>
           <p className="text-body-lg font-black text-[#150726] tabular-nums leading-tight whitespace-nowrap">{formatINR(displayPrice * quantity)}</p>
