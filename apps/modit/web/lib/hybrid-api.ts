@@ -158,6 +158,7 @@ export async function placeOrder(orderData: {
   gstin?: string;
   notes?: string;
   clientReference?: string;
+  deliverySlot?: string;
 }): Promise<CheckoutResult> {
   // Real checkout — the server validates SKUs, computes totals from the
   // synced catalog and creates Order + items + payment. NEVER invent an
@@ -172,6 +173,7 @@ export async function placeOrder(orderData: {
     gstin: orderData.gstin ?? null,
     notes: orderData.notes ?? null,
     client_reference: orderData.clientReference ?? null,
+    delivery_slot: orderData.deliverySlot ?? null,
   });
   const attempt = async () =>
     fetch(`${API_BASE}/modit/checkout`, {
@@ -259,5 +261,9 @@ export function verifyRazorpayPayment(input: {
     razorpay_payment_id: input.razorpayPaymentId,
     razorpay_signature: input.razorpaySignature,
   });
+}
+
+export function switchOrderToCod(orderId: string): Promise<{ id: string; order_number?: string; status: string }> {
+  return postPayments(`/modit/orders/${encodeURIComponent(orderId)}/switch-to-cod`, {});
 }
 

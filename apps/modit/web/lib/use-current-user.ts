@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { createApiClient } from "@foundation/api-client";
+import { ApiClientError, createApiClient } from "@foundation/api-client";
 
-import { getAccessToken } from "./auth";
+import { clearAccessToken, getAccessToken } from "./auth";
 import { useAuthReady } from "./use-auth";
 import { env } from "./env";
 
@@ -31,7 +31,14 @@ export function useCurrentUser() {
         baseUrl: env.NEXT_PUBLIC_API_BASE_URL,
         accessToken: getAccessToken(),
       });
-      return client.request<MeResponse>("/auth/me");
+      try {
+        return await client.request<MeResponse>("/auth/me");
+      } catch (err) {
+        if (err instanceof ApiClientError && err.status === 401) {
+          clearAccessToken();
+        }
+        throw err;
+      }
     },
     enabled: loggedIn,
     retry: false,

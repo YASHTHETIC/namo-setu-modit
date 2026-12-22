@@ -43,7 +43,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     let last = "";
     const unsub = useCartStore.subscribe((s) => {
       const sig = s.items
-        .map((i) => `${i.product.id}:${i.variantId ?? ""}:${i.quantity}`)
+        .map((i) => `${i.product.id}:${i.variantId ?? ""}:${i.shade ?? ""}:${i.quantity}`)
         .join("|");
       if (sig !== last) {
         last = sig;

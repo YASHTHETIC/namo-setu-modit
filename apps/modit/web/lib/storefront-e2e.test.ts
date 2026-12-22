@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { products, COMMON_EMULSION_SHADES } from "./product-data.ts";
 import { resolveProduct, isPaintProduct } from "./pricing.ts";
-import { useCartStore } from "./cart-store.ts";
+import { useCartStore, getBulkUnitPrice } from "./cart-store.ts";
 import { useCouponStore } from "./coupon-store.ts";
 import { PROJECT_KITS, resolveKit, findKitsByQuery } from "./ai-kits.ts";
 import { isStandalone, isAppInstalled, markAppInstalled } from "./pwa.ts";
@@ -263,6 +263,72 @@ describe("MODIT Storefront End-to-End Flow & Functionality", () => {
       const expRes = coupons.applyCoupon("YESTEXP", 500);
       assert.equal(expRes.success, false);
       assert.match(expRes.message, /expired/i);
+      coupons.resetCoupons();
+    });
+  });
+
+  describe("7. Pricing, Stock Clamping & Coupon Matching Guards", () => {
+    it("does not leak default-variant bulkPrice to a non-default variant", () => {
+      const synthetic = {
+        ...products[0],
+        id: "syn-bulk-test",
+        sku: "SYN-BULK-01",
+        price: 1700,
+        bulkPrice: 1500,
+        bulkMinQty: 5,
+        defaultVariantId: "v-20l",
+        stockLevel: 100,
+        variants: [
+          { id: "v-20l", label: "20L Bucket", price: 1700, mrp: 2000, stockLevel: 50, bulkPrice: 1500, bulkMinQty: 5 },
+          { id: "v-1l", label: "1L Can", price: 220, mrp: 260, stockLevel: 50 },
+        ],
+      };
+      const nonDefaultPrice = getBulkUnitPrice({
+        product: synthetic as any,
+        quantity: 10,
+        addedAt: Date.now(),
+        variantId: "v-1l",
+      });
+      const defaultPrice = getBulkUnitPrice({
+        product: synthetic as any,
+        quantity: 10,
+        addedAt: Date.now(),
+        variantId: "v-20l",
+      });
+      assert.equal(nonDefaultPrice, 220, "1L can must NOT inherit 20L bulkPrice");
+      assert.equal(defaultPrice, 1500, "20L default variant keeps its bulkPrice");
+    });
+
+    it("clamps initial addItem quantity to stock and rejects zero-stock items", () => {
+      const store = useCartStore.getState();
+      const limited = { ...products[0], id: "syn-stock-cap", sku: "SYN-STOCK-01", stockLevel: 3, variants: undefined };
+      store.addItem(limited as any, 9);
+      assert.equal(useCartStore.getState().items[0]?.quantity, 3);
+
+      store.clearCart();
+      const oos = { ...products[0], id: "syn-oos", sku: "SYN-OOS-01", stockLevel: 0, variants: undefined };
+      store.addItem(oos as any, 2);
+      assert.equal(useCartStore.getState().items.length, 0);
+    });
+
+    it("enforces coupon category when cart categories are supplied and values FREESHIP below ₹5000", () => {
+      const coupons = useCouponStore.getState();
+      coupons.resetCoupons();
+
+      const wrongCat = coupons.applyCoupon("CEMENT50", 2500, ["painting"]);
+      assert.equal(wrongCat.success, false);
+      assert.match(wrongCat.message, /cement/i);
+
+      const rightCat = coupons.applyCoupon("CEMENT50", 2500, ["cement"]);
+      assert.equal(rightCat.success, true);
+
+      // Below ₹5000, FIRST100 saves ₹100 while FREESHIP saves ₹250 shipping
+      const bestLow = coupons.getBestCoupon(1500);
+      assert.equal(bestLow?.code, "FREESHIP");
+
+      // Above ₹5000, shipping is already free so BULK10 beats FREESHIP
+      const bestHigh = coupons.getBestCoupon(6000);
+      assert.equal(bestHigh?.code, "BULK10");
       coupons.resetCoupons();
     });
   });

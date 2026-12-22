@@ -234,7 +234,7 @@ export function DeliveryRadar3D({
                   <Truck className="h-4 w-4" />
                 </div>
               </div>
-              <span className="mt-1 px-1.5 py-0.2 rounded text-micro font-black bg-[#7CB518] text-white shadow-xs whitespace-nowrap">
+              <span className="mt-1 px-1.5 py-px rounded text-micro font-black bg-[#7CB518] text-white shadow-xs whitespace-nowrap">
                 {distanceKm ? `${distanceKm} km` : "En Route"}
               </span>
             </div>

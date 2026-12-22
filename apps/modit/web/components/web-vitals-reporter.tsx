@@ -13,7 +13,7 @@ function send(metric: "lcp" | "cls" | "inp", value: number) {
     void fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ properties: { value: Math.round(value) } }),
+      body: JSON.stringify({ value: Math.round(value) }),
       keepalive: true,
     }).catch(() => {});
   } catch {
@@ -77,9 +77,10 @@ export function WebVitalsReporter() {
       return;
     }
 
-    document.addEventListener("visibilitychange", () => {
+    const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") flush();
-    });
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("pagehide", flush);
     return () => {
       observers.forEach((o) => {
@@ -87,6 +88,7 @@ export function WebVitalsReporter() {
           o.disconnect();
         } catch {}
       });
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("pagehide", flush);
     };
   }, []);

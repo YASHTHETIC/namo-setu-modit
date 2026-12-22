@@ -665,7 +665,7 @@ export function createModitApi(client: ApiClient) {
     },
 
     listSubCategories(categoryId?: string) {
-      const qs = categoryId ? `?category_id=${categoryId}` : "";
+      const qs = categoryId ? `?category_id=${encodeURIComponent(categoryId)}` : "";
       return client.request<SubCategoryRead[]>(`${base}/subcategories${qs}`);
     },
 
@@ -703,7 +703,7 @@ export function createModitApi(client: ApiClient) {
     },
 
     listWarehouses(organizationId?: string) {
-      const qs = organizationId ? `?organization_id=${organizationId}` : "";
+      const qs = organizationId ? `?organization_id=${encodeURIComponent(organizationId)}` : "";
       return client.request<WarehouseRead[]>(`${base}/warehouses${qs}`);
     },
 
@@ -762,6 +762,12 @@ export function createModitApi(client: ApiClient) {
       );
     },
 
+    supplierRfqDetail(rfqId: string) {
+      return client.request<RFQDetailRead>(
+        `/supplier/rfq/${encodeURIComponent(rfqId)}`,
+      );
+    },
+
     quoteRFQ(rfqId: string, payload: {
       lines: Array<{ product_id: string; quantity: number; unit_price: number }>;
       valid_until?: string | null; terms_and_conditions?: string | null;
@@ -788,7 +794,7 @@ export function createModitApi(client: ApiClient) {
     },
 
     listSupplierApplications(status?: string) {
-      const qs = status ? `?status=${status}` : "";
+      const qs = status ? `?status=${encodeURIComponent(status)}` : "";
       return client.request<Array<{
         supplier_id: string; supplier_code: string; business_name: string; contact_name: string;
         email: string; phone: string; gstin: string; pan: string; city: string; pincode: string;
@@ -809,7 +815,7 @@ export function createModitApi(client: ApiClient) {
 
     // RFQ / Quotation
     listRFQs(organizationId?: string) {
-      const qs = organizationId ? `?organization_id=${organizationId}` : "";
+      const qs = organizationId ? `?organization_id=${encodeURIComponent(organizationId)}` : "";
       return client.request<RFQRead[]>(`${base}/rfq${qs}`);
     },
 
@@ -848,7 +854,7 @@ export function createModitApi(client: ApiClient) {
     },
 
     listOrders(organizationId?: string) {
-      const qs = organizationId ? `?organization_id=${organizationId}` : "";
+      const qs = organizationId ? `?organization_id=${encodeURIComponent(organizationId)}` : "";
       return client.request<OrderRead[]>(`${base}/orders${qs}`);
     },
 
@@ -861,7 +867,7 @@ export function createModitApi(client: ApiClient) {
     },
 
     listPurchaseOrders(organizationId?: string) {
-      const qs = organizationId ? `?organization_id=${organizationId}` : "";
+      const qs = organizationId ? `?organization_id=${encodeURIComponent(organizationId)}` : "";
       return client.request<PurchaseOrderRead[]>(`${base}/purchase-orders${qs}`);
     },
 
@@ -870,7 +876,7 @@ export function createModitApi(client: ApiClient) {
     },
 
     listInvoices(organizationId?: string) {
-      const qs = organizationId ? `?organization_id=${organizationId}` : "";
+      const qs = organizationId ? `?organization_id=${encodeURIComponent(organizationId)}` : "";
       return client.request<InvoiceRead[]>(`${base}/invoices${qs}`);
     },
 
@@ -924,12 +930,12 @@ export function createModitApi(client: ApiClient) {
     },
 
     getInventoryAlerts(organizationId?: string) {
-      const qs = organizationId ? `?organization_id=${organizationId}` : "";
+      const qs = organizationId ? `?organization_id=${encodeURIComponent(organizationId)}` : "";
       return client.request<InventoryAlert[]>(`${base}/inventory/alerts${qs}`);
     },
 
     getInventoryAnalytics(organizationId?: string) {
-      const qs = organizationId ? `?organization_id=${organizationId}` : "";
+      const qs = organizationId ? `?organization_id=${encodeURIComponent(organizationId)}` : "";
       return client.request<InventoryAnalytics>(`${base}/inventory/analytics${qs}`);
     },
 
@@ -960,7 +966,7 @@ export function createModitApi(client: ApiClient) {
 
     // Delivery
     listDeliveries(purchaseOrderId?: string) {
-      const qs = purchaseOrderId ? `?purchase_order_id=${purchaseOrderId}` : "";
+      const qs = purchaseOrderId ? `?purchase_order_id=${encodeURIComponent(purchaseOrderId)}` : "";
       return client.request<DeliveryRead[]>(`${base}/deliveries${qs}`);
     },
 
@@ -1011,7 +1017,7 @@ export function createModitApi(client: ApiClient) {
     },
 
     listDrivers(organizationId?: string) {
-      const qs = organizationId ? `?organization_id=${organizationId}` : "";
+      const qs = organizationId ? `?organization_id=${encodeURIComponent(organizationId)}` : "";
       return client.request<DriverRead[]>(`${base}/drivers${qs}`);
     },
 
@@ -1020,7 +1026,7 @@ export function createModitApi(client: ApiClient) {
     },
 
     listVehicles(organizationId?: string) {
-      const qs = organizationId ? `?organization_id=${organizationId}` : "";
+      const qs = organizationId ? `?organization_id=${encodeURIComponent(organizationId)}` : "";
       return client.request<VehicleRead[]>(`${base}/vehicles${qs}`);
     },
 
@@ -1030,7 +1036,7 @@ export function createModitApi(client: ApiClient) {
 
     // Projects
     listProjects(organizationId?: string) {
-      const qs = organizationId ? `?organization_id=${organizationId}` : "";
+      const qs = organizationId ? `?organization_id=${encodeURIComponent(organizationId)}` : "";
       return client.request<ProjectRead[]>(`${base}/projects${qs}`);
     },
 
@@ -1068,7 +1074,7 @@ export function createModitApi(client: ApiClient) {
     },
 
     aiQuoteComparison(rfqId: string) {
-      return client.request<AIQuoteComparisonResponse>(`${base}/ai/quote-comparison?rfq_id=${rfqId}`, { method: "POST" });
+      return client.request<AIQuoteComparisonResponse>(`${base}/ai/quote-comparison?rfq_id=${encodeURIComponent(rfqId)}`, { method: "POST" });
     },
 
     aiVendorMatching(payload: Record<string, unknown>) {
@@ -1093,7 +1099,7 @@ export function createModitApi(client: ApiClient) {
     },
 
     trackEvent(eventName: string, properties?: Record<string, unknown>) {
-      return client.request<{ message: string; data: string }>(`${base}/analytics/events?event_name=${eventName}`, {
+      return client.request<{ message: string; data: string }>(`${base}/analytics/events?event_name=${encodeURIComponent(eventName)}`, {
         method: "POST",
         body: JSON.stringify({ properties }),
       });
@@ -1101,11 +1107,11 @@ export function createModitApi(client: ApiClient) {
 
     // Notifications
     listNotifications(organizationId: string) {
-      return client.request(`${base}/notifications?organization_id=${organizationId}`);
+      return client.request(`${base}/notifications?organization_id=${encodeURIComponent(organizationId)}`);
     },
 
     createNotification(organizationId: string, title: string, body: string) {
-      return client.request(`${base}/notifications?organization_id=${organizationId}&title=${title}&body=${body}`, { method: "POST" });
+      return client.request(`${base}/notifications?organization_id=${encodeURIComponent(organizationId)}&title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`, { method: "POST" });
     },
 
     // Layout (Server-Driven UI)

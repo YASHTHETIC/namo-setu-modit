@@ -731,7 +731,7 @@ function ProductsContent() {
           {/* Sort Bar */}
           <Reveal direction="none">
           <div
-            className="mb-4 flex flex-wrap items-center justify-between gap-y-2 rounded-2xl border px-4 py-3 sm:px-5 sm:py-3.5"
+            className="mb-2.5 flex flex-wrap items-center justify-between gap-y-1.5 rounded-2xl border px-3 py-2 sm:px-4 sm:py-2.5"
             style={{
               borderColor: catColor?.border || '#E5DCF3',
               background: 'white',
@@ -806,7 +806,7 @@ function ProductsContent() {
           {/* Subcategory pills — only for the active category, and only
               when live rows actually carry sub-categories */}
           {selectedCategory && activeHasSubs && subList.length > 0 && (
-            <div className="mb-4 flex gap-2 overflow-x-auto scrollbar-hide pb-1">
+            <div className="mb-2.5 flex gap-1.5 overflow-x-auto scrollbar-hide pb-1">
               <button
                 onClick={() => setSelectedSub("")}
                 className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border transition-all ${
@@ -835,7 +835,7 @@ function ProductsContent() {
 
           {/* Active Filters */}
           {hasActiveFilters && (
-            <div className="mb-4 flex flex-wrap gap-2">
+            <div className="mb-2.5 flex flex-wrap gap-1.5">
               {selectedCategory && (
                 <span
                   className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold border shadow-sm"
@@ -951,7 +951,7 @@ function ProductsContent() {
           ) : (
             <>
               {/* Mobile: Blinkit-style compact 2-column grid */}
-              <div className="product-grid grid grid-cols-2 gap-2.5 sm:hidden">
+              <div className="product-grid grid grid-cols-2 min-[500px]:grid-cols-3 gap-2 sm:hidden">
                 {visibleProducts.map((product, idx) => (
                   <MobileProductCard key={product.id} product={product} eager={idx < 4} />
                 ))}
@@ -959,7 +959,7 @@ function ProductsContent() {
               {/* Tablet / desktop: respects grid/list view mode */}
               <div className="hidden sm:block">
                 {viewMode === "grid" ? (
-                  <div className="product-grid grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                  <div className="product-grid grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 sm:gap-3">
                     {visibleProducts.map((product, idx) => (
                       <ProductCard key={product.id} product={product} onAddToCart={addItem} eager={idx < 4} />
                     ))}
@@ -1221,7 +1221,7 @@ function GridCompareButton({ product }: { product: Product }) {
     <button
       onClick={handleCompare}
       disabled={!comparing && !canAdd}
-      className="touch-target absolute top-2 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-full transition-all disabled:opacity-40"
+      className="absolute top-1.5 right-1.5 z-20 flex h-7 w-7 items-center justify-center rounded-full transition-all disabled:opacity-40"
       style={{
         background: comparing ? '#2D1B69' : 'rgba(255,255,255,0.92)',
         boxShadow: '0 1px 4px rgba(0,0,0,0.14)',
@@ -1287,11 +1287,11 @@ function ProductCard({ product, onAddToCart, eager = false }: { product: Product
 
       {/* Image — studio animated showcase sized proportionally to card */}
       <div
-        className="product-image-wrap aspect-square w-full"
+        className="product-image-wrap aspect-[5/4] w-full"
         style={{ "--cat-accent": catColor.accent, background: catColor.bg } as React.CSSProperties}
       >
         <div className="product-image-ring" />
-        <div className="product-image-enhanced p-2.5">
+        <div className="product-image-enhanced p-1.5">
           <div className="product-image-glow" />
           <div className="product-image-shine" />
           <Link href={productLink(product)} className="relative block h-full w-full">
@@ -1300,11 +1300,11 @@ function ProductCard({ product, onAddToCart, eager = false }: { product: Product
                 src={product.images[0]}
                 alt={product.name}
                 fill
-                sizes="(max-width: 640px) 46vw, (max-width: 1280px) 28vw, 260px"
+                sizes="(max-width: 500px) 46vw, (max-width: 768px) 31vw, (max-width: 1280px) 23vw, 210px"
                 loading={eager ? "eager" : "lazy"}
                 quality={85}
                 draggable={false}
-                className="object-contain p-2 card3d-img"
+                className="object-contain p-1 card3d-img"
               />
             ) : (
               <div className="product-image-placeholder h-full w-full rounded-xl">
@@ -1319,23 +1319,23 @@ function ProductCard({ product, onAddToCart, eager = false }: { product: Product
 
         {/* Discount badge — premium modern corner tag */}
         {savingsPercent > 0 && (
-          <span className="layer-3d-badge absolute top-2 left-2 z-20 inline-flex items-center rounded-md bg-[#047857] px-1.5 py-0.5 text-tiny font-black tracking-tight text-white shadow-xs border border-emerald-400/30">
+          <span className="layer-3d-badge absolute top-1.5 left-1.5 z-20 inline-flex items-center rounded-md bg-[#047857] px-1.5 py-0.5 text-tiny font-black tracking-tight text-white shadow-xs border border-emerald-400/30">
             {savingsPercent}% OFF
           </span>
         )}
 
         {/* Delivery time pill — bottom-left of image stage */}
-        <div className="absolute bottom-2.5 left-2.5 z-20 bg-white/95 rounded-full px-2 py-0.5 shadow-sm border border-[#E8E0F7]">
+        <div className="absolute bottom-1.5 left-1.5 z-20 bg-white/95 rounded-full px-1.5 py-0.5 shadow-sm border border-[#E8E0F7]">
           <span className="text-tiny font-bold text-[#00BCD4]">60 MINS</span>
         </div>
         <GridCompareButton product={product} />
       </div>
 
       {/* Info — Blinkit anatomy: name, unit, bottom price+ADD row */}
-      <div className="p-3 sm:p-3.5 flex-1 flex flex-col">
+      <div className="p-2 sm:p-2.5 flex-1 flex flex-col">
         <Link href={productLink(product)}>
-          <div className="min-h-[38px]">
-            <h3 className="text-sm font-medium text-[#150726] line-clamp-2 leading-snug hover:text-[#2D1B69] transition-colors cursor-pointer">
+          <div className="min-h-[30px]">
+            <h3 className="text-caption sm:text-body-sm font-semibold text-[#150726] line-clamp-2 leading-tight hover:text-[#2D1B69] transition-colors cursor-pointer">
               {product.name}
             </h3>
           </div>
@@ -1359,9 +1359,9 @@ function ProductCard({ product, onAddToCart, eager = false }: { product: Product
         </div>
 
         {/* Bottom row — aligned single-row price left, ADD button right */}
-        <div className="mt-auto flex items-center justify-between gap-1.5 pt-2 min-w-0 w-full">
-          <div className="min-w-0 min-h-[38px] flex flex-col justify-start">
-            <span className="text-body-md sm:text-body-lg font-extrabold text-[#150726] tabular-nums leading-tight whitespace-nowrap">
+        <div className="mt-auto flex items-center justify-between gap-1 pt-1.5 min-w-0 w-full">
+          <div className="min-w-0 min-h-[32px] flex flex-col justify-start">
+            <span className="text-body-sm sm:text-body-md font-extrabold text-[#150726] tabular-nums leading-tight whitespace-nowrap">
               {formatINR(product.price)}
             </span>
             {product.mrp > product.price && (
@@ -1375,7 +1375,7 @@ function ProductCard({ product, onAddToCart, eager = false }: { product: Product
               onClick={handleAdd}
               disabled={blocked}
               title={blocked ? "Not serving your pincode yet" : undefined}
-              className={`btn-add btn-add-enhanced cursor-pointer whitespace-nowrap !min-w-0 !px-2.5 lg:!px-3 !py-1.5 gap-1 ${added ? "added" : ""}`}
+              className={`btn-add btn-add-enhanced cursor-pointer whitespace-nowrap !min-w-0 !px-2 sm:!px-2.5 !py-1 !text-micro sm:!text-caption gap-1 ${added ? "added" : ""}`}
             >
               {added ? (
                 <><CheckCircle2 className="h-3.5 w-3.5" /> Added</>

@@ -7,7 +7,6 @@ import { useOrders, useUpdateOrderStatus, useCreateDelivery } from "@/lib/modit-
 import { ORDER_STATUSES } from "@/lib/admin-store";
 import { notifyOrderEvent } from "@/lib/order-notifications";
 import { logAdminActivity } from "@/lib/admin-activity";
-import { broadcastPush } from "@/lib/pwa";
 
 const STATUS_LABEL: Record<string, string> = {
   placed: "Placed",
@@ -46,11 +45,6 @@ export default function AdminOrdersPage() {
       return;
     }
     logAdminActivity("order.status", `Order ${order.order_number || order.id} → ${STATUS_LABEL[status] ?? status}`);
-    broadcastPush(
-      `Order ${STATUS_LABEL[status] ?? status}`,
-      `Order ${order.order_number || order.id} is now ${STATUS_LABEL[status] ?? status}. Tap to track.`,
-      `/orders/${order.id}`
-    );
     notifyOrderEvent({
       title: `Order ${STATUS_LABEL[status] ?? status}`,
       body: `Order ${order.order_number || order.id} is now ${STATUS_LABEL[status] ?? status}.`,

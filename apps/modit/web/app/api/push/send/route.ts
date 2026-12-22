@@ -57,7 +57,7 @@ export async function POST(req: Request) {
     if (!title || !message) {
       return NextResponse.json({ error: "title and body are required" }, { status: 400 });
     }
-    if (!url.startsWith("/")) {
+    if (!url.startsWith("/") || url.startsWith("//")) {
       return NextResponse.json({ error: "url must be a site path" }, { status: 400 });
     }
     const result = await broadcastPush({ title, body: message, url });

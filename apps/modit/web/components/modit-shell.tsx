@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { clearAccessToken } from "@/lib/auth";
+import { useCurrentUser } from "@/lib/use-current-user";
 import { ImageGuard } from "@/components/product-thumb";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -18,6 +21,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   Lightbulb,
+  LogOut,
   Menu,
   Package,
   Paintbrush,
@@ -104,6 +108,15 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
   });
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const queryClient = useQueryClient();
+  const { data: me, loggedIn, isStaff, isSupplier } = useCurrentUser();
+  const handleSignOut = () => {
+    clearAccessToken();
+    queryClient.removeQueries({ queryKey: ["modit", "me"] });
+    setShowUserMenu(false);
+    setShowMobileMenu(false);
+    router.push("/");
+  };
 
   const { data: apiSearchResults = [] } = useSearchProducts(searchQuery);
   const searchResults = useDisplayProducts(apiSearchResults as Product[]);
@@ -151,9 +164,27 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
       if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) setShowUserMenu(false);
     }
 
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setShowSearch(false);
+        setShowUserMenu(false);
+        setShowMobileMenu(false);
+      }
+    }
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey);
+    };
   }, []);
+
+  useEffect(() => {
+    setShowUserMenu(false);
+    setShowMobileMenu(false);
+    setShowSearch(false);
+    setShowMobileSearch(false);
+  }, [currentPath]);
 
   const submitSearch = (term?: string) => {
     const query = (term ?? searchQuery).trim();
@@ -196,8 +227,8 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
 
           <div className="hidden flex-1 items-center md:flex">
             <div ref={searchRef} className="relative w-full">
-              <div className="flex h-11 md:h-12 lg:h-13 items-center overflow-hidden rounded-2xl border border-white/20 bg-white/95 backdrop-blur-md shadow-sm transition-all focus-within:shadow-[0_0_25px_rgba(124,181,24,0.3)] focus-within:border-[#7CB518]">
-                <div className="pl-4.5 flex items-center pointer-events-none flex-shrink-0">
+              <div className="flex h-11 md:h-12 lg:h-[52px] items-center overflow-hidden rounded-2xl border border-white/20 bg-white/95 backdrop-blur-md shadow-sm transition-all focus-within:shadow-[0_0_25px_rgba(124,181,24,0.3)] focus-within:border-[#7CB518]">
+                <div className="pl-[18px] flex items-center pointer-events-none flex-shrink-0">
                   <Search className="h-[18px] w-[18px] text-[#9B8CB5]" />
                 </div>
                 <input
@@ -360,52 +391,78 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
             <div ref={userMenuRef} className="relative">
               <button
                 type="button"
+                aria-expanded={showUserMenu}
+                aria-haspopup="menu"
                 onClick={() => setShowUserMenu((value) => !value)}
                 className="inline-flex items-center gap-2 rounded-full bg-gradient-to-br from-[var(--brand)] to-[var(--brand-hover)] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_4px_12px_rgba(194,65,12,0.25)] transition-all hover:shadow-[0_6px_16px_rgba(45,27,105,0.3)]"
               >
                 <User className="h-4 w-4" />
-                Account
-                <ChevronDown className="h-4 w-4" />
+                {loggedIn && me?.full_name ? me.full_name.split(" ")[0] : "Account"}
+                <ChevronDown className={`h-4 w-4 transition-transform ${showUserMenu ? "rotate-180" : ""}`} />
               </button>
               {showUserMenu && (
-                <div className="absolute right-0 top-full z-50 mt-3 w-64 overflow-hidden rounded-[24px] border border-[var(--border)] bg-white shadow-[var(--shadow-xl)] animate-slide-down"
-                >
-                    <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-4">
-                      <p className="text-sm font-semibold text-[var(--text)]">Welcome back</p>
-                      <p className="text-xs text-[var(--text-muted)]">Access orders, invoices, and saved projects</p>
+                <div role="menu" className="absolute right-0 top-full z-50 mt-3 w-64 overflow-hidden rounded-[24px] border border-[var(--border)] bg-white shadow-[var(--shadow-xl)] animate-slide-down">
+                    <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-3.5">
+                      <p className="truncate text-sm font-semibold text-[var(--text)]">
+                        {loggedIn ? (me?.full_name || "Your Account") : "Welcome to MODIT"}
+                      </p>
+                      <p className="truncate text-xs text-[var(--text-muted)]">
+                        {loggedIn && me?.email ? me.email : "Sign in for orders, invoices & saved lists"}
+                      </p>
                     </div>
                     <div className="p-2">
-                      <Link href="/auth" className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm font-semibold text-[var(--text)] transition-colors hover:bg-[var(--brand-50)]">
-                        <User className="h-4 w-4 text-[var(--brand)]" /> Sign in
-                      </Link>
-                      <Link href="/auth/register" className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]">
-                        Create account
-                      </Link>
-                      <div className="my-2 border-t border-[var(--border-subtle)]" />
-                      <Link href="/dashboard" className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]">
-                        <LayoutDashboard className="h-4 w-4" /> Buyer dashboard
-                      </Link>
-                      <Link href="/orders" className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]">
+                      {!loggedIn ? (
+                        <>
+                          <Link role="menuitem" href="/auth" onClick={() => setShowUserMenu(false)} className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm font-semibold text-[var(--text)] transition-colors hover:bg-[var(--brand-50)]">
+                            <User className="h-4 w-4 text-[var(--brand)]" /> Sign in
+                          </Link>
+                          <Link role="menuitem" href="/auth/register" onClick={() => setShowUserMenu(false)} className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]">
+                            Create account
+                          </Link>
+                          <div className="my-2 border-t border-[var(--border-subtle)]" />
+                        </>
+                      ) : (
+                        <>
+                          <Link role="menuitem" href="/dashboard" onClick={() => setShowUserMenu(false)} className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm font-medium text-[var(--text)] transition-colors hover:bg-[var(--bg-subtle)]">
+                            <LayoutDashboard className="h-4 w-4" /> Buyer dashboard
+                          </Link>
+                          <Link role="menuitem" href="/notifications" onClick={() => setShowUserMenu(false)} className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]">
+                            <Bell className="h-4 w-4" /> Notifications
+                          </Link>
+                        </>
+                      )}
+                      <Link role="menuitem" href="/orders" onClick={() => setShowUserMenu(false)} className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]">
                         <Package className="h-4 w-4" /> Orders
                       </Link>
-                      <Link href="/wishlist" className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]">
+                      <Link role="menuitem" href="/wishlist" onClick={() => setShowUserMenu(false)} className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]">
                         <Heart className="h-4 w-4" /> Wishlist
                       </Link>
-                      <Link href="/compare" className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]">
+                      <Link role="menuitem" href="/compare" onClick={() => setShowUserMenu(false)} className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]">
                         <GitCompare className="h-4 w-4" /> Compare
                       </Link>
-                      <Link href="/notifications" className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]">
-                        <Bell className="h-4 w-4" /> Notifications
-                      </Link>
                       <div className="my-2 border-t border-[var(--border-subtle)]" />
-                      <Link href="/supplier" className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]">
-                        <Store className="h-4 w-4" /> Supplier Hub
-                      </Link>
-                      <div className="my-2 border-t border-[var(--border-subtle)]" />
-                      <Link href="/admin" onClick={() => setShowUserMenu(false)} className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm font-semibold text-[#150726] transition-colors hover:bg-[var(--brand-50)]">
-                        <ShieldCheck className="h-4 w-4 text-[#E91E63]" /> Staff Admin Panel
-                      </Link>
-
+                      {loggedIn && (isSupplier || isStaff) ? (
+                        <Link role="menuitem" href="/supplier" onClick={() => setShowUserMenu(false)} className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]">
+                          <Store className="h-4 w-4" /> Supplier Hub
+                        </Link>
+                      ) : (
+                        <Link role="menuitem" href="/supplier/apply" onClick={() => setShowUserMenu(false)} className="flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]">
+                          <Store className="h-4 w-4" /> Sell on MODIT
+                        </Link>
+                      )}
+                      {loggedIn && isStaff && (
+                        <Link role="menuitem" href="/admin" onClick={() => setShowUserMenu(false)} className="mt-1 flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm font-semibold text-[#150726] transition-colors hover:bg-[var(--brand-50)]">
+                          <ShieldCheck className="h-4 w-4 text-[#E91E63]" /> Staff Admin Panel
+                        </Link>
+                      )}
+                      {loggedIn && (
+                        <>
+                          <div className="my-2 border-t border-[var(--border-subtle)]" />
+                          <button role="menuitem" type="button" onClick={handleSignOut} className="flex w-full items-center gap-2 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-[#C2185B] transition-colors hover:bg-[#FCE4EC]">
+                            <LogOut className="h-4 w-4" /> Sign out
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
               )}
@@ -477,10 +534,21 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
                 <div className="mt-6 rounded-[24px] bg-[var(--brand-50)] p-4">
                   <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)]">Quick access</p>
                   <div className="mt-3 grid gap-2">
-                    <Link href="/dashboard" className="rounded-2xl bg-white px-3 py-2 text-sm font-medium text-[var(--text)]">Dashboard</Link>
-                    <Link href="/orders" className="rounded-2xl bg-white px-3 py-2 text-sm font-medium text-[var(--text)]">Orders</Link>
-                    <Link href="/notifications" className="rounded-2xl bg-white px-3 py-2 text-sm font-medium text-[var(--text)]">Notifications</Link>
-                    <Link href="/supplier" className="rounded-2xl bg-white px-3 py-2 text-sm font-medium text-[var(--text)]">Supplier Hub</Link>
+                    <Link href={loggedIn ? "/dashboard" : "/auth"} onClick={() => setShowMobileMenu(false)} className="rounded-2xl bg-white px-3 py-2 text-sm font-medium text-[var(--text)]">{loggedIn ? "Dashboard" : "Sign in"}</Link>
+                    <Link href="/orders" onClick={() => setShowMobileMenu(false)} className="rounded-2xl bg-white px-3 py-2 text-sm font-medium text-[var(--text)]">Orders</Link>
+                    <Link href="/wishlist" onClick={() => setShowMobileMenu(false)} className="rounded-2xl bg-white px-3 py-2 text-sm font-medium text-[var(--text)]">Wishlist</Link>
+                    {loggedIn && <Link href="/notifications" onClick={() => setShowMobileMenu(false)} className="rounded-2xl bg-white px-3 py-2 text-sm font-medium text-[var(--text)]">Notifications</Link>}
+                    {loggedIn && (isSupplier || isStaff) ? (
+                      <Link href="/supplier" onClick={() => setShowMobileMenu(false)} className="rounded-2xl bg-white px-3 py-2 text-sm font-medium text-[var(--text)]">Supplier Hub</Link>
+                    ) : (
+                      <Link href="/supplier/apply" onClick={() => setShowMobileMenu(false)} className="rounded-2xl bg-white px-3 py-2 text-sm font-medium text-[var(--text)]">Sell on MODIT</Link>
+                    )}
+                    {loggedIn && isStaff && (
+                      <Link href="/admin" onClick={() => setShowMobileMenu(false)} className="rounded-2xl bg-white px-3 py-2 text-sm font-semibold text-[#C2185B]">Staff Admin Panel</Link>
+                    )}
+                    {loggedIn && (
+                      <button type="button" onClick={handleSignOut} className="rounded-2xl bg-white px-3 py-2 text-left text-sm font-medium text-[#C2185B]">Sign out</button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -517,8 +585,8 @@ className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-wh
                   {searchResults.map((product) => (
                     <Link
                       key={product.id}
-                      href={`/products/${product.id}`}
-                      onClick={() => { setShowSearch(false); setSearchQuery(""); }}
+                      href={`/products/${product.slug || product.id}`}
+                      onClick={() => { setShowSearch(false); setShowMobileSearch(false); setSearchQuery(""); }}
                       className="flex items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-white/5"
                     >
                       <div className="product-thumb-blend relative h-10 w-10 overflow-hidden rounded-lg bg-[#F8F6FC] p-0.5 flex-shrink-0 flex items-center justify-center">

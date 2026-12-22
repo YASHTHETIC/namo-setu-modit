@@ -27,7 +27,7 @@ export function ReferralModal({ open, onClose }: ReferralModalProps) {
     if (navigator.share) {
       navigator.share({ title: "Join MODIT", text, url }).catch(() => {});
     } else {
-      window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank");
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener,noreferrer");
     }
   };
 

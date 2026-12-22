@@ -137,8 +137,9 @@ export default function CartPage() {
     }
   }, [serverCoupons.data]);
 
+  const cartCategorySlugs = items.map((i) => i.product.category).filter(Boolean);
   const handleApplyCoupon = () => {
-    applyCoupon(couponCode.trim(), getCartTotal());
+    applyCoupon(couponCode.trim(), getCartTotal(), cartCategorySlugs);
   };
 
   // Shared bill math (mirrors the server: FREESHIP zeroes delivery, etc.)
@@ -349,7 +350,7 @@ export default function CartPage() {
                           <Clock className="h-3 w-3 text-[#7CB518]" />
                           <span className="font-bold text-[#150726]">Tomorrow</span>
                           {item.product.freeDelivery && (
-                            <span className="ml-1 px-1.5 py-0.2 rounded bg-[#7CB518]/20 text-tiny font-black text-[#7CB518]">FREE</span>
+                            <span className="ml-1 px-1.5 py-px rounded bg-[#7CB518]/20 text-tiny font-black text-[#7CB518]">FREE</span>
                           )}
                         </div>
                       </div>

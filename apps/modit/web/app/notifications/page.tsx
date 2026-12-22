@@ -61,8 +61,16 @@ export default function NotificationsPage() {
     queryKey: ["modit", "notifications", "all", filter],
     queryFn: async () => {
       const client = getClient();
-      const res = await client.request<{ items: Notification[] }>("/notifications?page=1&page_size=100");
-      const all = res.items ?? [];
+      const res = await client.request<{ items: Array<Record<string, unknown>> }>("/notifications?page=1&page_size=100");
+      const all: Notification[] = (res.items ?? []).map((raw) => ({
+        id: String(raw.id ?? ""),
+        title: String(raw.title ?? ""),
+        body: String(raw.body ?? raw.message ?? ""),
+        read: typeof raw.read === "boolean" ? raw.read : Boolean(raw.read_at || raw.status === "read"),
+        created_at: String(raw.created_at ?? raw.sent_at ?? raw.scheduled_at ?? new Date().toISOString()),
+        type: raw.type ? String(raw.type) : undefined,
+        orderId: raw.orderId ? String(raw.orderId) : undefined,
+      }));
       return filter === "unread" ? all.filter((n) => !n.read) : all;
     },
   });

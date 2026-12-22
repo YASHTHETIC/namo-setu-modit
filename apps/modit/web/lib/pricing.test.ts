@@ -116,7 +116,7 @@ test("product cards never apply CSS truncate to prices and give image wraps expl
       }
       if (line.includes("product-image-wrap") && !line.includes("relative h-40")) {
         assert.ok(
-          line.includes("aspect-square") || line.includes("h-"),
+          /aspect-(square|\[\d+\/\d+\]|\d+\/\d+)/.test(line) || line.includes("h-"),
           `${path.basename(file)}:${idx + 1} product-image-wrap must have explicit aspect/height sizing`
         );
       }

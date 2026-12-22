@@ -29,7 +29,7 @@ export default function RegisterPage() {
       const client = createApiClient({ baseUrl: env.NEXT_PUBLIC_API_BASE_URL });
       const res = await client.request("/auth/register", {
         method: "POST",
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ full_name: name, email, password }),
       });
       return res as { access_token?: string; message?: string };
     },

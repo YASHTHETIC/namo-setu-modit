@@ -807,7 +807,7 @@ export default function ProductDetailPage({
                 </span>
                 <div className="stepper">
                   <button
-                    onClick={() => product && stepDown(product.id, activeVariantId ?? undefined)}
+                    onClick={() => product && stepDown(product.id, activeVariantId ?? undefined, chosenShadeColor)}
                     aria-label="Decrease quantity"
                   >
                     −
@@ -969,12 +969,12 @@ export default function ProductDetailPage({
             <p className="text-caption font-bold text-white truncate">{product.name}</p>
             <div className="flex items-center gap-1.5 mt-0.5">
               {activeVariant && (
-                <span className="text-tiny font-semibold text-white/70 bg-white/10 px-1.5 py-0.2 rounded">
+                <span className="text-tiny font-semibold text-white/70 bg-white/10 px-1.5 py-px rounded">
                   {activeVariant.label}
                 </span>
               )}
               {selectedShade && product.hasShades && (
-                <span className="text-tiny font-bold text-[#F8CB46] bg-[#F8CB46]/10 px-1.5 py-0.2 rounded border border-[#F8CB46]/20 truncate">
+                <span className="text-tiny font-bold text-[#F8CB46] bg-[#F8CB46]/10 px-1.5 py-px rounded border border-[#F8CB46]/20 truncate">
                   {selectedShade}
                 </span>
               )}
@@ -998,7 +998,7 @@ export default function ProductDetailPage({
               <span className="w-8 text-center text-caption font-bold text-white tabular-nums">{quantity}</span>
               <button
                 type="button"
-                onClick={() => setQuantity((q) => q + 1)}
+                onClick={() => setQuantity((q) => (displayStock > 0 ? Math.min(q + 1, displayStock) : q))}
                 className="h-8 w-8 rounded-lg flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors"
                 aria-label="Increase quantity"
               >
@@ -1247,7 +1247,7 @@ export default function ProductDetailPage({
         open={rfqOpen}
         onClose={() => setRfqOpen(false)}
         productName={product.name}
-        sku={product.id}
+        sku={product.sku || product.id}
       />
 
       <AiRoomVisualizer

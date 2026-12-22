@@ -93,9 +93,10 @@ export default function CheckoutPage() {
   const selectedAddr = getSelected();
   const addrServiceable = !selectedAddr || isServiceablePin(selectedAddr.pincode);
 
+  const cartCategorySlugs = items.map((i) => i.product.category).filter(Boolean);
   const handleApplyCoupon = () => {
     if (couponInput.trim()) {
-      const result = applyCoupon(couponInput.trim().toUpperCase(), subtotal);
+      const result = applyCoupon(couponInput.trim().toUpperCase(), subtotal, cartCategorySlugs);
       if (result.success) {
         toast.success("Coupon applied!", result.message);
       } else {
@@ -482,7 +483,7 @@ export default function CheckoutPage() {
                       </div>
                       {couponError && <p className="text-micro text-red-500 mt-2 font-medium">{couponError}</p>}
                       {bestCoupon && (
-                        <button onClick={() => { applyCoupon(bestCoupon.code, subtotal); toast.success("Coupon applied!", `Best offer ${bestCoupon.code} applied`); }} className="mt-2.5 w-full flex items-center gap-2 p-2.5 rounded-xl bg-[#FFF6DE] border border-[#F8CB46] text-left hover:bg-[#F8CB46]/20 transition-all">
+                        <button onClick={() => { const res = applyCoupon(bestCoupon.code, subtotal, cartCategorySlugs); if (res.success) toast.success("Coupon applied!", `Best offer ${bestCoupon.code} applied`); else toast.error("Coupon not applicable", res.message); }} className="mt-2.5 w-full flex items-center gap-2 p-2.5 rounded-xl bg-[#FFF6DE] border border-[#F8CB46] text-left hover:bg-[#F8CB46]/20 transition-all">
                           <Gift className="h-4 w-4 text-[#150726]" />
                           <div>
                             <span className="text-micro font-bold text-[#150726]">Best offer: {bestCoupon.code}</span>
@@ -496,7 +497,7 @@ export default function CheckoutPage() {
                           <button
                             key={c.code}
                             onClick={() => {
-                              const res = applyCoupon(c.code, subtotal);
+                              const res = applyCoupon(c.code, subtotal, cartCategorySlugs);
                               if (res.success) toast.success("Coupon applied!", `${c.code} applied to your order`);
                               else toast.error("Coupon not applicable", res.message);
                             }}
@@ -621,6 +622,7 @@ export default function CheckoutPage() {
                 gstinError={gstinError}
                 shippingAddress={(selectedAddr ?? null) as Record<string, unknown> | null}
                 couponCode={appliedCoupon?.code}
+                deliverySlot={slot?.id}
                 clientReference={attemptKeyRef.current ?? undefined}
               />
               {!selectedAddr && (

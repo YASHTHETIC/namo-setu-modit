@@ -312,7 +312,7 @@ export function Truckload3DSimulator({
                 <div className="flex items-center justify-between gap-1 mb-1">
                   <span className="text-tiny font-black text-white truncate">{tier.name}</span>
                   {tier.id === autoTier.id && (
-                    <span className="text-tiny font-black bg-[#7CB518] text-white px-1.5 py-0.2 rounded shadow-xs">
+                    <span className="text-tiny font-black bg-[#7CB518] text-white px-1.5 py-px rounded shadow-xs">
                       Best Fit
                     </span>
                   )}

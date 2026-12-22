@@ -72,11 +72,11 @@ export function MobileProductCard({ product, eager = false }: { product: Display
 
       {/* Image zone — full animated showcase sized to card */}
       <div
-        className="product-image-wrap aspect-square w-full"
+        className="product-image-wrap aspect-[5/4] w-full"
         style={{ "--cat-accent": catColor.accent } as React.CSSProperties}
       >
         <div className="product-image-ring" />
-        <div className="product-image-enhanced p-2">
+        <div className="product-image-enhanced p-1.5">
           <div className="product-image-glow" />
           <div className="product-image-shine" />
           <Link href={productLink(product)} className="relative block h-full w-full layer-3d-pop">
@@ -85,11 +85,11 @@ export function MobileProductCard({ product, eager = false }: { product: Display
                 src={product.images?.[0]}
                 alt={product.name}
                 fill
-                sizes="(max-width: 640px) 46vw, 240px"
+                sizes="(max-width: 500px) 46vw, 31vw"
                 loading={eager ? "eager" : "lazy"}
                 quality={85}
                 draggable={false}
-                className="object-contain p-1.5 card3d-img"
+                className="object-contain p-1 card3d-img"
               />
             ) : (
               <div className="product-image-placeholder h-full w-full rounded-xl">
@@ -100,21 +100,21 @@ export function MobileProductCard({ product, eager = false }: { product: Display
         </div>
         <div className="product-image-reflection" />
         {discountPct > 0 && (
-          <span className="layer-3d-badge absolute top-2 left-2 z-20 inline-flex items-center rounded-md bg-[#047857] px-1.5 py-0.5 text-tiny font-black tracking-tight text-white shadow-xs">
+          <span className="layer-3d-badge absolute top-1.5 left-1.5 z-20 inline-flex items-center rounded-md bg-[#047857] px-1.5 py-0.5 text-tiny font-black tracking-tight text-white shadow-xs">
             {discountPct}% OFF
           </span>
         )}
         <button
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWishlist(); }}
-          className="touch-target absolute top-2 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-sm"
+          className="absolute top-1.5 right-1.5 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 shadow-sm"
           aria-label="Wishlist"
         >
-          <Heart className={`h-4 w-4 ${wishlisted ? "fill-[#E91E63] text-[#E91E63]" : "text-[#9B8CB5]"}`} />
+          <Heart className={`h-3.5 w-3.5 ${wishlisted ? "fill-[#E91E63] text-[#E91E63]" : "text-[#9B8CB5]"}`} />
         </button>
       </div>
 
       {/* Info zone — Blinkit layout: ETA, Name, Unit, Bottom Price+ADD Row */}
-      <div className="p-2 sm:p-2.5 flex flex-col flex-1 gap-1">
+      <div className="p-1.5 sm:p-2 flex flex-col flex-1 gap-0.5">
         <div className="flex items-center justify-between gap-1 text-tiny">
           <span className="flex items-center gap-0.5 font-bold text-[#2D1B69] bg-[#F0ECF9] px-1.5 py-0.5 rounded">
             <Clock className="h-2.5 w-2.5 text-[#7CB518]" /> 60 MINS
@@ -135,8 +135,8 @@ export function MobileProductCard({ product, eager = false }: { product: Display
         </div>
 
         <Link href={productLink(product)}>
-          <div className="min-h-[32px]">
-            <h3 className="text-body-sm font-semibold text-[#150726] leading-tight line-clamp-2 hover:text-[#2D1B69] transition-colors">
+          <div className="min-h-[28px]">
+            <h3 className="text-caption font-semibold text-[#150726] leading-tight line-clamp-2 hover:text-[#2D1B69] transition-colors">
               {product.name}
             </h3>
           </div>
@@ -192,7 +192,7 @@ export function MobileProductCard({ product, eager = false }: { product: Display
                   }
                 }}
                 disabled={blocked}
-                className="btn-shine btn-add-enhanced rounded-lg bg-white px-2.5 min-[390px]:px-3 py-1 text-caption font-black text-[#2D7B2D] shadow-xs border border-[#2D7B2D]/50 hover:bg-[#2D7B2D] hover:text-white active:scale-95 transition-all disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                className="btn-shine btn-add-enhanced rounded-lg bg-white px-2 min-[390px]:px-2.5 py-0.5 text-micro font-black text-[#2D7B2D] shadow-xs border border-[#2D7B2D]/50 hover:bg-[#2D7B2D] hover:text-white active:scale-95 transition-all disabled:opacity-40 cursor-pointer whitespace-nowrap"
               >
                 {blocked ? "N/A" : "ADD"}
               </button>

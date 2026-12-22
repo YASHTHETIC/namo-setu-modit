@@ -143,20 +143,20 @@ export default function WishlistPage() {
       )}
 
       {/* Mobile: Blinkit-style compact 2-column grid */}
-      <div className="product-grid grid grid-cols-2 gap-2 sm:hidden">
+      <div className="product-grid grid grid-cols-2 min-[500px]:grid-cols-3 gap-2 sm:hidden">
         {items.map((product) => (
           <MobileProductCard key={product.id} product={product} />
         ))}
       </div>
 
-      <div className="product-grid hidden gap-4 sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+      <div className="product-grid hidden gap-3 sm:grid sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {items.map((product) => (
           <div
             key={product.id}
             className="group rounded-xl border border-[#DDD6EE] bg-white transition-all hover:-translate-y-0.5 hover:shadow-lg overflow-hidden flex flex-col"
           >
             {/* Image */}
-            <div className="product-image-wrap aspect-square w-full">
+            <div className="product-image-wrap aspect-[5/4] w-full">
               <div className="product-image-ring" />
               <div className="product-image-enhanced p-2">
                 <div className="product-image-glow" />

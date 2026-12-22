@@ -104,7 +104,7 @@ export function FlashDeals() {
         <div className="px-4 sm:p-5 py-3.5 sm:py-4 flex items-center justify-between border-b border-white/10 relative z-10 bg-black/30 backdrop-blur-md">
           <div className="flex items-center gap-2.5 sm:gap-3.5">
             <div className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-2xl bg-gradient-to-br from-[#F8CB46]/25 via-[#E91E63]/25 to-[#7CB518]/20 border border-[#F8CB46]/40 flex items-center justify-center shadow-[0_0_16px_rgba(248,203,70,0.3)]">
-              <Flame className="h-5 w-5 sm:h-5.5 sm:w-5.5 text-[#F8CB46]" />
+              <Flame className="h-5 w-5 sm:h-[22px] sm:w-[22px] text-[#F8CB46]" />
               <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#E91E63] shadow-[0_0_8px_#E91E63]" />
               </span>
@@ -167,12 +167,12 @@ export function FlashDeals() {
             return (
               <div
                 key={product.id}
-                className="w-[168px] sm:w-[204px] md:w-[220px] xl:w-[232px] flex-shrink-0 flex flex-col snap-start bg-[#0b0318]/85 backdrop-blur-xl border border-white/15 rounded-2xl overflow-hidden hover:border-[#F8CB46]/80 hover:shadow-[0_20px_40px_-6px_rgba(0,0,0,0.6)] hover:-translate-y-1.5 transition-all duration-300 group specular-sheen"
+                className="w-[144px] sm:w-[168px] md:w-[180px] xl:w-[196px] flex-shrink-0 flex flex-col snap-start bg-[#0b0318]/85 backdrop-blur-xl border border-white/15 rounded-2xl overflow-hidden hover:border-[#F8CB46]/80 hover:shadow-[0_20px_40px_-6px_rgba(0,0,0,0.6)] hover:-translate-y-1.5 transition-all duration-300 group specular-sheen"
               >
                 {/* Elevated Uniform Frosted Studio Showcase Pad */}
                 <Link
                   href={productLink(product)}
-                  className="product-thumb-blend block relative aspect-square m-2 sm:m-2.5 rounded-xl bg-[#F8F6FC] p-2 sm:p-2.5 shadow-sm overflow-hidden group/thumb"
+                  className="product-thumb-blend block relative aspect-[5/4] m-1.5 sm:m-2 rounded-xl bg-[#F8F6FC] p-1.5 sm:p-2 shadow-sm overflow-hidden group/thumb"
                 >
                   <div className="product-image-shine" />
                   {product.images[0] ? (
@@ -206,7 +206,7 @@ export function FlashDeals() {
                     <span className="text-tiny font-black text-[#7CB518] uppercase tracking-wider truncate">
                       {product.brand}
                     </span>
-                    <span className="inline-flex items-center gap-0.5 text-tiny font-bold text-[#F8CB46] bg-[#F8CB46]/10 px-1.5 py-0.2 rounded border border-[#F8CB46]/25 shrink-0">
+                    <span className="inline-flex items-center gap-0.5 text-tiny font-bold text-[#F8CB46] bg-[#F8CB46]/10 px-1.5 py-px rounded border border-[#F8CB46]/25 shrink-0">
                       ⚡ DROP
                     </span>
                   </div>

@@ -30,7 +30,10 @@ const PRIVATE_PREFIXES = [
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const isPrivate = PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const isPublicSupplierApply = pathname === "/supplier/apply" || pathname.startsWith("/supplier/apply/");
+  const isPrivate =
+    !isPublicSupplierApply &&
+    PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   const response = NextResponse.next();
   if (isPrivate) {

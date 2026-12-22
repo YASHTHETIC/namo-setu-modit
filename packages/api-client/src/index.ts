@@ -112,9 +112,29 @@ export class ApiClient {
   private extractErrorInfo(payload: unknown): { message: string; code?: string; field?: string } {
     if (typeof payload === "object" && payload !== null) {
       const p = payload as Record<string, unknown>;
+
+      // Surface specific FastAPI/Pydantic field validation errors instead of
+      // stopping at the generic wrapper string ("Validation failed").
+      if (Array.isArray(p.errors) && p.errors.length > 0) {
+        const first = p.errors[0] as Record<string, unknown>;
+        const field = typeof first?.field === "string" && first.field ? first.field : undefined;
+        const msg =
+          typeof first?.message === "string" && first.message
+            ? first.message
+            : typeof first?.msg === "string" && first.msg
+              ? first.msg
+              : undefined;
+        if (msg) {
+          return {
+            message: field ? `${field}: ${msg}` : msg,
+            code: typeof p.code === "string" ? p.code : undefined,
+            field,
+          };
+        }
+      }
       
       if (typeof p.detail === "string") {
-        return { message: p.detail };
+        return { message: p.detail, code: typeof p.code === "string" ? p.code : undefined };
       }
       
       if (Array.isArray(p.detail) && p.detail.length > 0) {
@@ -174,12 +194,16 @@ export class ApiClient {
     init: RequestInit,
     retryCount = 0
   ): Promise<T> {
+    const method = (init.method ?? "GET").toUpperCase();
+    const isIdempotent = method === "GET" || method === "HEAD" || method === "OPTIONS" || method === "PUT";
     try {
       return await this.executeRequest<T>(path, init);
     } catch (error) {
       if (error instanceof ApiClientError) {
-        // Retry on network errors or 5xx server errors
+        // Only retry safe/idempotent methods on network errors or 5xx so
+        // mutations (POST/PATCH/DELETE) never duplicate orders or side effects.
         if (
+          isIdempotent &&
           retryCount < this.maxRetries &&
           (error.isNetworkError() || error.isServerError())
         ) {
@@ -188,8 +212,8 @@ export class ApiClient {
           return this.requestWithRetry<T>(path, init, retryCount + 1);
         }
 
-        // Handle auth errors with token refresh
-        if (error.isAuthError() && retryCount === 0) {
+        // Refresh only on 401 (expired/invalid token), never on 403 (forbidden).
+        if (error.status === 401 && retryCount === 0) {
           const newToken = await this.refreshAccessToken();
           if (newToken) {
             this.options.accessToken = newToken;

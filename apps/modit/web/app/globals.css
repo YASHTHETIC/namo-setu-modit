@@ -251,25 +251,33 @@
 
 
 
+/* Separate root scale per device class (prevents "zoomed in" look on phones/tablets) */
 html {
   scroll-behavior: smooth;
-  font-size: 14.5px;
+  font-size: 13.5px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
+/* Standard Android / iOS phones (390px–639px) */
 @media (min-width: 390px) {
-  html { font-size: 15.5px; }
+  html { font-size: 14px; }
 }
+/* Tablets / iPad (640px–1023px) */
 @media (min-width: 640px) {
-  html { font-size: 16px; }
+  html { font-size: 15px; }
 }
+/* Small laptop (1024px–1279px) */
 @media (min-width: 1024px) and (max-width: 1279px) {
+  html { font-size: 15px; }
+}
+/* Desktop (1280px–1599px) */
+@media (min-width: 1280px) {
   html { font-size: 15.5px; }
 }
-@media (min-width: 1280px) {
-  html { font-size: 16px; }
-}
+/* Wide desktop / 2K+ (1600px+) */
 @media (min-width: 1600px) {
-  html { font-size: 16.5px; }
+  html { font-size: 16px; }
 }
 
 @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
@@ -2496,6 +2504,14 @@ body {
   100% { transform: scale(1); }
 }
 
+/* Click ripple: single steady expand+fade run (no looping pulse). */
+@keyframes btnRippleRing {
+  from { transform: scale(0.35); opacity: 0.55; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+.btn-ripple-ring { animation: btnRippleRing 0.55s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .btn-ripple-ring { animation: none; } }
+
 
 
 
@@ -2707,11 +2723,11 @@ body {
   }
 }
 
-/* Responsive scroll rail — card widths keep price + ADD aligned on one line across viewports */
+/* Responsive scroll rail — Blinkit/Zepto card density: 3 on phone, 4–5 on tablet, 6+ on desktop */
 .scroll-rail > * {
   flex: 0 0 auto;
   display: flex;
-  width: clamp(164px, 44vw, 196px);
+  width: clamp(132px, 31vw, 152px);
 }
 .scroll-rail > * > * {
   width: 100%;
@@ -2719,13 +2735,13 @@ body {
 
 @media (min-width: 640px) {
   .scroll-rail > * {
-    width: clamp(188px, 27vw, 222px);
+    width: clamp(144px, 21vw, 168px);
   }
 }
 
 @media (min-width: 1024px) {
   .scroll-rail > * {
-    width: clamp(206px, 16vw, 244px);
+    width: clamp(168px, 14.5vw, 198px);
   }
 }
 
@@ -4797,10 +4813,10 @@ html {
   scrollbar-gutter: stable;
 }
 
-/* iOS Safari auto-zooms when a focused input's font-size is < 16px — the
-   classic "app feels broken" glitch. Keep form text at 16px on phones. */
-@media (max-width: 767px) {
+/* iOS Safari (iPhone & iPad) auto-zooms when a focused input's font-size is < 16px — the
+   classic "app feels broken" glitch. Keep form text at >= 16px on phones & tablets. */
+@media (max-width: 1023px) {
   input, select, textarea {
-    font-size: 16px;
+    font-size: max(16px, 1rem);
   }
 }

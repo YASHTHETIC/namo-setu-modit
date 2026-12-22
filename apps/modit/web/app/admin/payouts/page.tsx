@@ -20,7 +20,7 @@ export default function AdminPayoutsPage() {
   }, [apiOrders]);
 
   const openReturns = (serverReturns as any[]).filter(
-    (r) => !["refunded", "rejected"].includes(r.status)
+    (r) => !["received", "rejected"].includes(r.status)
   );
 
   const totals = useMemo(() => ({

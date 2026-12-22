@@ -101,7 +101,7 @@ export function AppDownloadSection() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="text-body-sm sm:text-body-md font-black text-white">MODIT App</span>
-                    <span className="rounded bg-[#7CB518] px-1.5 py-0.2 text-micro font-black text-[#150726]">PRO</span>
+                    <span className="rounded bg-[#7CB518] px-1.5 py-px text-micro font-black text-[#150726]">PRO</span>
                   </div>
                   <p className="text-micro text-white/70 line-clamp-1 mt-0.5">
                     Fast Site Delivery App

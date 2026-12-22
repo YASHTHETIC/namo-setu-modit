@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Download, ShieldCheck, Truck, RotateCcw } from "lucide-react";
+import Image from "next/image";
+import { Play, Apple, Star, CheckCircle2 } from "lucide-react";
 import { ModitLogo } from "@/components/modit-logo";
 import { ReferralModal } from "@/components/referral-modal";
-import { useIsStandalone, useIsAppInstalled, usePwaInstall } from "@/lib/pwa";
+import { useIsStandalone, useIsAppInstalled, usePwaInstall, markAppInstalled } from "@/lib/pwa";
 import { openAppSheet } from "@/components/app-install-sheet";
 
 /**
@@ -18,102 +19,136 @@ export function SiteFooter({ className = "" }: { className?: string }) {
   const isInstalled = useIsAppInstalled();
   const { canInstall, install } = usePwaInstall();
 
-  const handleInstall = async () => {
+  const handleAndroidInstall = async () => {
     if (canInstall) {
-      await install();
+      const ok = await install();
+      if (ok) markAppInstalled();
     } else {
-      openAppSheet();
+      openAppSheet("android");
     }
+  };
+
+  const handleIosInstall = () => {
+    openAppSheet("ios");
   };
 
   const showAppCta = !isApp && !isInstalled;
 
   return (
     <>
-      <footer className={`mt-0 pb-[calc(var(--chrome-nav)+12px)] lg:pb-0 border-t border-[#DDD6EE] bg-gradient-to-b from-[#F0ECF9] via-[#F5F2FC] to-[#EDE7F6] relative overflow-hidden ${className}`}>
-        {/* Futuristic Laser Top Accent */}
-        <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#7CB518]/50 via-[#00BCD4]/50 to-transparent" />
-        
-        <div className="market-container py-12">
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.3fr_0.7fr_0.7fr_0.7fr_0.7fr]">
-            <div className="sm:col-span-2 lg:col-span-1">
-              <div className="flex items-center gap-3">
-                <ModitLogo className="h-[44px] w-auto drop-shadow-sm" />
-              </div>
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-[#6B5B83]">
-                Materials on Door — cement, paint, tiles, electricals &amp; steel delivered to your site.
+      <footer className={`mt-0 pb-[calc(var(--chrome-nav)+24px)] lg:pb-0 border-t border-[#DDD6EE] bg-gradient-to-b from-[#F0ECF9] via-[#F5F2FC] to-[#EDE7F6] relative overflow-hidden ${className}`}>
+        {/* Top Gradient Hairline */}
+        <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#7CB518]/60 via-[#00BCD4]/60 to-transparent" />
+
+        <div className="market-container py-5 sm:py-7">
+          {/* Row 1 — Horizontal brand + Blinkit/Zepto-style app download strip */}
+          <div className="flex flex-col gap-3 pb-5 border-b border-[#DDD6EE]/80 md:flex-row md:items-center md:justify-between">
+            <div className="min-w-0">
+              <ModitLogo className="h-[34px] sm:h-[38px] w-auto drop-shadow-sm" />
+              <p className="mt-1.5 text-caption text-[#6B5B83]">
+                Cement, paint, tiles, electricals &amp; steel delivered to your site in 60 mins.
               </p>
-              {showAppCta && (
-                <div className="mt-5 flex flex-wrap gap-2 lg:hidden hide-in-app install-app-cta" data-hide-in-app="true">
-                  <button
-                    onClick={handleInstall}
-                    className="flex items-center gap-3 rounded-2xl border border-[#DDD6EE] bg-white px-4 py-2.5 transition-all hover:border-[#2D1B69] hover:shadow-md hover:scale-102 active:scale-95 cursor-pointer"
-                  >
-                    <Download className="h-5 w-5 text-[#7CB518]" />
-                    <span className="text-left leading-tight">
-                      <span className="block text-tiny font-black uppercase tracking-wider text-[#9B8CB5]">Download</span>
-                      <span className="block text-body-sm font-extrabold text-[#150726]">MODIT App</span>
+            </div>
+            {showAppCta && (
+              <div
+                className="inline-flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 rounded-2xl border border-[#DDD6EE] bg-white px-3 py-2 shadow-[0_2px_10px_rgba(45,27,105,0.06)] transition-all hover:border-[#C9B8E8] w-fit max-w-full hide-in-app install-app-cta"
+                data-hide-in-app="true"
+              >
+                <Image
+                  src="/icons/icon-192.png"
+                  alt="MODIT App"
+                  width={34}
+                  height={34}
+                  className="h-8 w-8 rounded-lg object-cover ring-1 ring-[#DDD6EE] shrink-0"
+                />
+                <div className="min-w-0 pr-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-caption font-black leading-none text-[#150726] whitespace-nowrap">Get MODIT App</span>
+                    <span className="rounded border border-[#C5E1A5] bg-[#F0F9E8] px-1 py-0.5 text-tiny font-black leading-none text-[#5A8010]">
+                      FREE
                     </span>
+                  </div>
+                  <p className="mt-1 flex items-center gap-1 text-tiny text-[#6B5B83] leading-none whitespace-nowrap">
+                    <Star className="h-2.5 w-2.5 fill-[#F8CB46] text-[#F8CB46] shrink-0" />
+                    <span className="font-bold text-[#150726]">4.9</span>
+                    <span>·</span>
+                    <CheckCircle2 className="h-2.5 w-2.5 text-[#7CB518] shrink-0" />
+                    <span>GST invoices</span>
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleAndroidInstall}
+                    className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#7CB518] px-3 py-1.5 text-caption font-extrabold text-white shadow-xs transition-all hover:bg-[#6A9C14] active:scale-95 cursor-pointer whitespace-nowrap"
+                  >
+                    <Play className="h-3 w-3 fill-current" /> Android
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleIosInstall}
+                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#DDD6EE] bg-[#F8F6FC] px-3 py-1.5 text-caption font-extrabold text-[#2D1B69] transition-all hover:border-[#2D1B69]/40 hover:bg-[#F0ECF9] active:scale-95 cursor-pointer whitespace-nowrap"
+                  >
+                    <Apple className="h-3 w-3 fill-current" /> iPhone
                   </button>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
+          </div>
+
+          {/* Row 2 — Horizontal 4-column compact sitemap (Blinkit/Zepto style) */}
+          <div className="grid grid-cols-2 min-[520px]:grid-cols-4 gap-x-5 gap-y-4 py-5">
             <div>
-              <h4 className="text-sm font-black uppercase tracking-wider text-[#150726]">Shop</h4>
-              <ul className="mt-4 space-y-2.5 text-sm text-[#6B5B83]">
-                <li><Link href="/products" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">All Products</Link></li>
-                <li><Link href="/rfq" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Bulk Quote (RFQ)</Link></li>
-                <li><Link href="/calculator" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Material Calculator</Link></li>
-                <li><Link href="/projects" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Projects</Link></li>
+              <h4 className="text-micro font-black uppercase tracking-wider text-[#150726]">Shop</h4>
+              <ul className="mt-2 space-y-1.5 text-caption text-[#6B5B83]">
+                <li><Link href="/products" className="transition-colors hover:text-[#2D1B69]">All Products</Link></li>
+                <li><Link href="/rfq" className="transition-colors hover:text-[#2D1B69]">Bulk Quote (RFQ)</Link></li>
+                <li><Link href="/calculator" className="transition-colors hover:text-[#2D1B69]">Material Calculator</Link></li>
+                <li><Link href="/projects" className="transition-colors hover:text-[#2D1B69]">Projects</Link></li>
               </ul>
             </div>
             <div>
-              <h4 className="text-sm font-black uppercase tracking-wider text-[#150726]">Categories</h4>
-              <ul className="mt-4 space-y-2.5 text-sm text-[#6B5B83]">
-                <li><Link href="/products?category=cement" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Cement</Link></li>
-                <li><Link href="/products?category=painting" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Paints</Link></li>
-                <li><Link href="/products?category=lighting" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Lighting</Link></li>
-                <li><Link href="/products?category=tiling" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Tiles</Link></li>
-                <li><Link href="/products?category=electrical" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Electricals</Link></li>
+              <h4 className="text-micro font-black uppercase tracking-wider text-[#150726]">Categories</h4>
+              <ul className="mt-2 space-y-1.5 text-caption text-[#6B5B83]">
+                <li><Link href="/products?category=cement" className="transition-colors hover:text-[#2D1B69]">Cement</Link></li>
+                <li><Link href="/products?category=painting" className="transition-colors hover:text-[#2D1B69]">Paints</Link></li>
+                <li><Link href="/products?category=lighting" className="transition-colors hover:text-[#2D1B69]">Lighting</Link></li>
+                <li><Link href="/products?category=tiling" className="transition-colors hover:text-[#2D1B69]">Tiles</Link></li>
+                <li><Link href="/products?category=electrical" className="transition-colors hover:text-[#2D1B69]">Electricals</Link></li>
               </ul>
             </div>
             <div>
-              <h4 className="text-sm font-black uppercase tracking-wider text-[#150726]">Account</h4>
-              <ul className="mt-4 space-y-2.5 text-sm text-[#6B5B83]">
-                <li><Link href="/dashboard" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Dashboard</Link></li>
-                <li><Link href="/orders" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Orders</Link></li>
-                <li><Link href="/cart" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Cart</Link></li>
-                <li><Link href="/wishlist" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Wishlist</Link></li>
-                <li><Link href="/notifications" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Notifications</Link></li>
+              <h4 className="text-micro font-black uppercase tracking-wider text-[#150726]">Account</h4>
+              <ul className="mt-2 space-y-1.5 text-caption text-[#6B5B83]">
+                <li><Link href="/dashboard" className="transition-colors hover:text-[#2D1B69]">Dashboard</Link></li>
+                <li><Link href="/orders" className="transition-colors hover:text-[#2D1B69]">Orders</Link></li>
+                <li><Link href="/cart" className="transition-colors hover:text-[#2D1B69]">Cart</Link></li>
+                <li><Link href="/wishlist" className="transition-colors hover:text-[#2D1B69]">Wishlist</Link></li>
+                <li><Link href="/notifications" className="transition-colors hover:text-[#2D1B69]">Notifications</Link></li>
               </ul>
             </div>
             <div>
-              <h4 className="text-sm font-black uppercase tracking-wider text-[#150726]">Support</h4>
-              <ul className="mt-4 space-y-2.5 text-sm text-[#6B5B83]">
-                <li><Link href="/auth" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Login</Link></li>
-                <li><Link href="/auth/register" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Create account</Link></li>
-                <li><Link href="/dashboard/profile" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Profile settings</Link></li>
-                <li><Link href="/payment/history" className="transition-colors hover:text-[#2D1B69] hover:translate-x-1 inline-block">Payment history</Link></li>
-                {showAppCta && (
-                  <li className="hidden sm:block hide-in-app install-app-cta" data-hide-in-app="true">
-                    <button onClick={handleInstall} className="transition-colors hover:text-[#2D1B69]">
-                      Get the app
-                    </button>
-                  </li>
-                )}
-                <li><button onClick={() => setShowReferral(true)} className="font-extrabold text-[#5A8010] transition-colors hover:text-[#2D1B69]">Refer &amp; Earn ₹200</button></li>
+              <h4 className="text-micro font-black uppercase tracking-wider text-[#150726]">Support</h4>
+              <ul className="mt-2 space-y-1.5 text-caption text-[#6B5B83]">
+                <li><Link href="/auth" className="transition-colors hover:text-[#2D1B69]">Login</Link></li>
+                <li><Link href="/auth/register" className="transition-colors hover:text-[#2D1B69]">Create account</Link></li>
+                <li><Link href="/dashboard/profile" className="transition-colors hover:text-[#2D1B69]">Profile settings</Link></li>
+                <li><Link href="/payment/history" className="transition-colors hover:text-[#2D1B69]">Payment history</Link></li>
+                <li><button type="button" onClick={() => setShowReferral(true)} className="font-extrabold text-[#5A8010] transition-colors hover:text-[#2D1B69]">Refer &amp; Earn ₹200</button></li>
               </ul>
             </div>
           </div>
-          <div className="mt-10 flex flex-col gap-3 border-t border-[#DDD6EE] pt-6 text-sm text-[#9B8CB5] md:flex-row md:items-center md:justify-between">
+
+          {/* Row 3 — Horizontal legal & copyright strip */}
+          <div className="flex flex-col gap-2 border-t border-[#DDD6EE]/80 pt-4 text-micro text-[#9B8CB5] sm:flex-row sm:items-center sm:justify-between">
             <p>&copy; 2026 MODIT. All rights reserved.</p>
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <Link href="/terms" className="transition-colors hover:text-[#2D1B69]">Terms</Link>
               <Link href="/privacy" className="transition-colors hover:text-[#2D1B69]">Privacy</Link>
               <Link href="/shipping" className="transition-colors hover:text-[#2D1B69]">Shipping</Link>
               <Link href="/returns" className="transition-colors hover:text-[#2D1B69]">Returns</Link>
               <Link href="/contact" className="transition-colors hover:text-[#2D1B69]">Contact</Link>
-              <Link href="/supplier/apply" className="transition-colors hover:text-[#2D1B69]">Sell on MODIT</Link>
+              <Link href="/supplier/apply" className="font-semibold text-[#6B5B83] transition-colors hover:text-[#2D1B69]">Sell on MODIT</Link>
             </div>
           </div>
         </div>

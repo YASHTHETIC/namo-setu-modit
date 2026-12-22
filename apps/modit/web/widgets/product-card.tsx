@@ -121,11 +121,11 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
 
       {/* Image zone — animated studio showcase sized to card */}
       <div
-        className="product-image-wrap aspect-square w-full"
+        className="product-image-wrap aspect-[5/4] w-full"
         style={{ "--cat-accent": catAccent } as React.CSSProperties}
       >
         <div className="product-image-ring" />
-        <div className="product-image-enhanced p-2">
+        <div className="product-image-enhanced p-1">
           <div className="product-image-glow" />
           <div className="product-image-shine" />
           <div className="relative h-full w-full layer-3d-pop">
@@ -137,7 +137,7 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
                 sizes="(max-width: 640px) 46vw, (max-width: 1024px) 220px, 240px"
                 quality={85}
                 draggable={false}
-                className="object-contain p-1.5 animate-fade-in card3d-img"
+                className="object-contain p-1 animate-fade-in card3d-img"
               />
             ) : (
               <div className="product-image-placeholder h-full w-full rounded-xl">
@@ -148,14 +148,14 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
         </div>
         <div className="product-image-reflection" />
         {discount > 0 && (
-          <span className="layer-3d-badge absolute top-2 left-2 z-20 inline-flex items-center rounded-lg bg-[#047857] px-2 py-0.5 text-tiny font-black tracking-tight text-white shadow-sm border border-emerald-400/40 shadow-emerald-700/20">
+          <span className="layer-3d-badge absolute top-1.5 left-1.5 z-20 inline-flex items-center rounded-md bg-[#047857] px-1.5 py-0.5 text-micro font-black tracking-tight text-white shadow-sm border border-emerald-400/40 shadow-emerald-700/20">
             {discount}% OFF
           </span>
         )}
         <button
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWishlist(); }}
           aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          className="touch-target absolute top-2 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm border border-black/5 hover:scale-115 active:scale-90 transition-all cursor-pointer backdrop-blur-xs"
+          className="absolute top-1.5 right-1.5 z-20 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-white/95 shadow-sm border border-black/5 hover:scale-110 active:scale-90 transition-all cursor-pointer backdrop-blur-xs"
         >
           <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 ${wishlisted ? "fill-[#E91E63] text-[#E91E63]" : "fill-none text-[#9B8CB5]"}`} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
@@ -164,7 +164,7 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
       </div>
 
       {/* Info zone */}
-      <div className="flex flex-col flex-1 gap-1 p-2 sm:p-3">
+      <div className="flex flex-col flex-1 gap-0.5 p-2 sm:p-2.5">
         <div className="flex items-center justify-between gap-1 text-tiny">
           <p className="flex items-center gap-1.5 font-bold text-[#5C4A7A]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#7CB518] shadow-[0_0_6px_#7CB518]" />
@@ -182,8 +182,8 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
             </div>
           )}
         </div>
-        <div className="min-h-[34px]">
-          <h3 className="text-body-sm font-semibold text-[#150726] leading-[1.3] line-clamp-2 group-hover/card:text-[#2D1B69] transition-colors">
+        <div className="min-h-[30px]">
+          <h3 className="text-caption font-semibold text-[#150726] leading-[1.25] line-clamp-2 group-hover/card:text-[#2D1B69] transition-colors">
             {product.name}
           </h3>
         </div>

@@ -9,7 +9,7 @@ import {
   Users, ShieldCheck, Tags, KeyRound, CreditCard,
 } from "lucide-react";
 import { logAdminActivity } from "@/lib/admin-activity";
-import { getAccessToken } from "@/lib/auth";
+import { clearAccessToken, getAccessToken } from "@/lib/auth";
 import { useCurrentUser } from "@/lib/use-current-user";
 import { useShowDemoTools } from "@/lib/use-demo-tools";
 import { env } from "@/lib/env";
@@ -51,7 +51,7 @@ function useStaffStatus() {
       if (res.status === 401) {
         // Dead/expired session (tokens live 60 min, no silent refresh yet):
         // drop it so the next login mints a fresh one instead of looping here.
-        try { localStorage.removeItem("modit_access_token"); } catch { /* ignore */ }
+        clearAccessToken();
         setState({ kind: "logged-out" });
         return;
       }

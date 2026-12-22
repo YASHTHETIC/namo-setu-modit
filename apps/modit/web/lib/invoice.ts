@@ -173,8 +173,9 @@ ${discount > 0 ? `<tr><td style="padding:6px;font-size:13px;color:#5a8010;">Coup
 }
 
 export function printInvoicePdf(data: InvoiceData) {
-  const w = window.open("", "_blank", "noopener,noreferrer");
+  const w = window.open("", "_blank");
   if (!w) return downloadInvoiceHtml(data);
+  w.opener = null;
   w.document.open();
   w.document.write(renderInvoiceHtml(data));
   w.document.close();
@@ -199,6 +200,7 @@ export function printInvoiceHtml(data: InvoiceData) {
   const html = renderInvoiceHtml(data);
   const win = window.open("", "_blank", "width=800,height=900");
   if (!win) return;
+  win.opener = null;
   win.document.write(html);
   win.document.close();
   win.focus();

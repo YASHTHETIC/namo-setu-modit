@@ -18,7 +18,7 @@ export default function Loading() {
         <div className="h-4 w-40 rounded bg-[#F0ECF9] animate-pulse mb-4" />
 
         {/* Product grid skeleton — 2 columns mobile, 3 tablet, 4 desktop */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
+        <div className="grid grid-cols-2 min-[500px]:grid-cols-3 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 sm:gap-3">
           {Array.from({ length: 10 }).map((_, i) => (
             <div key={i} className="skeleton-product-card">
               {/* Image skeleton */}

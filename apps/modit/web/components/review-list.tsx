@@ -170,8 +170,7 @@ function ReviewCard({
         baseUrl: env.NEXT_PUBLIC_API_BASE_URL,
         accessToken: getAccessToken(),
       });
-      const method = review.is_liked ? "DELETE" : "POST";
-      await client.request(`/reviews/${review.id}/like`, { method });
+      await client.request(`/reviews/${review.id}/like`, { method: "POST" });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["modit", "reviews", targetType, targetId] });

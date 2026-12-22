@@ -103,7 +103,7 @@ export function useSupplierRfqs(enabled = true) {
 export function useSupplierRfqDetail(rfqId: string | null, enabled = true) {
   return useQuery({
     queryKey: ["modit", "supplier", "rfq", rfqId],
-    queryFn: () => getSupplierApi().getRFQ(rfqId!),
+    queryFn: () => getSupplierApi().supplierRfqDetail(rfqId!),
     enabled: Boolean(rfqId) && enabled,
     ...opts,
   });

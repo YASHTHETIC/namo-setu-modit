@@ -24,7 +24,7 @@ interface CouponState {
 
   availableCoupons: Coupon[];
 
-  applyCoupon: (code: string, orderTotal: number) => { success: boolean; message: string };
+  applyCoupon: (code: string, orderTotal: number, cartCategorySlugs?: string[]) => { success: boolean; message: string };
   removeCoupon: () => void;
   getDiscount: (subtotal: number) => number;
   getBestCoupon: (subtotal: number) => Coupon | null;
@@ -73,7 +73,7 @@ export const useCouponStore = create<CouponState>()(
       couponError: "",
       availableCoupons: defaultCoupons,
 
-      applyCoupon: (code, orderTotal) => {
+      applyCoupon: (code, orderTotal, cartCategorySlugs) => {
         // Validate against the live list AND the baked-in defaults: the
         // persisted store may hold a server-hydrated list without the
         // built-in codes, while the backend still honours them at checkout.
@@ -93,6 +93,15 @@ export const useCouponStore = create<CouponState>()(
           const msg = `Minimum order of ₹${coupon.minOrder} required`;
           set({ couponError: msg });
           return { success: false, message: msg };
+        }
+        if (coupon.category && Array.isArray(cartCategorySlugs) && cartCategorySlugs.length > 0) {
+          const wanted = coupon.category.trim().toLowerCase();
+          const hasMatch = cartCategorySlugs.some((slug) => slug.trim().toLowerCase() === wanted);
+          if (!hasMatch) {
+            const msg = `Valid only on ${coupon.category} items`;
+            set({ couponError: msg });
+            return { success: false, message: msg };
+          }
         }
         if (coupon.usedCount >= coupon.usageLimit) {
           const msg = "Coupon usage limit reached";
@@ -140,23 +149,15 @@ export const useCouponStore = create<CouponState>()(
             !isCouponExpired(c.validTill)
         );
         if (coupons.length === 0) return null;
-        return coupons.reduce((best, c) => {
-          const bestDisc =
-            best.discountType === "flat"
-              ? best.discountValue
-              : Math.min(
-                  Math.round((subtotal * best.discountValue) / 100),
-                  best.maxDiscount ?? Infinity
-                );
-          const curDisc =
-            c.discountType === "flat"
-              ? c.discountValue
-              : Math.min(
-                  Math.round((subtotal * c.discountValue) / 100),
-                  c.maxDiscount ?? Infinity
-                );
-          return curDisc > bestDisc ? c : best;
-        });
+        const valueOf = (c: Coupon) => {
+          if (c.discountType === "flat") return Math.min(c.discountValue, subtotal);
+          if (c.discountType === "free_shipping") return subtotal < 5000 ? 250 : 0;
+          return Math.min(
+            Math.round((subtotal * c.discountValue) / 100),
+            c.maxDiscount ?? Infinity
+          );
+        };
+        return coupons.reduce((best, c) => (valueOf(c) > valueOf(best) ? c : best));
       },
 
       addCoupon: (coupon) => {
