@@ -7,6 +7,7 @@ import { Play, Apple, Star, CheckCircle2 } from "lucide-react";
 import { ModitLogo } from "@/components/modit-logo";
 import { ReferralModal } from "@/components/referral-modal";
 import { useIsStandalone, useIsAppInstalled, usePwaInstall, markAppInstalled } from "@/lib/pwa";
+import { useAuthReady } from "@/lib/use-auth";
 import { openAppSheet } from "@/components/app-install-sheet";
 
 /**
@@ -33,6 +34,7 @@ export function SiteFooter({ className = "" }: { className?: string }) {
   };
 
   const showAppCta = !isApp && !isInstalled;
+  const loggedIn = useAuthReady();
 
   return (
     <>
@@ -130,8 +132,12 @@ export function SiteFooter({ className = "" }: { className?: string }) {
             <div>
               <h4 className="text-micro font-black uppercase tracking-wider text-[#150726]">Support</h4>
               <ul className="mt-2 space-y-1.5 text-caption text-[#6B5B83]">
-                <li><Link href="/auth" className="transition-colors hover:text-[#2D1B69]">Login</Link></li>
-                <li><Link href="/auth/register" className="transition-colors hover:text-[#2D1B69]">Create account</Link></li>
+                {!loggedIn && (
+                  <>
+                    <li><Link href="/auth" className="transition-colors hover:text-[#2D1B69]">Login</Link></li>
+                    <li><Link href="/auth/register" className="transition-colors hover:text-[#2D1B69]">Create account</Link></li>
+                  </>
+                )}
                 <li><Link href="/dashboard/profile" className="transition-colors hover:text-[#2D1B69]">Profile settings</Link></li>
                 <li><Link href="/payment/history" className="transition-colors hover:text-[#2D1B69]">Payment history</Link></li>
                 <li><button type="button" onClick={() => setShowReferral(true)} className="font-extrabold text-[#5A8010] transition-colors hover:text-[#2D1B69]">Refer &amp; Earn ₹200</button></li>

@@ -2,8 +2,10 @@
  * Material math — pure functions for the MODIT calculators.
  *
  * Every formula states its assumptions (also shown in the UI and covered by
- * unit tests). Paint constants match the original paint calculator exactly —
- * do not "improve" them without updating the tests.
+ * unit tests). Paint coverage (140 sq ft/L/coat — same catalog spec the room
+ * visualizer estimator uses — and 0.3 kg putty/sq ft) is the documented
+ * assumption shown in the UI; change only with the tests. Wall geometry is
+ * perimeter x height derived from the floor area.
  */
 
 export interface PaintEstimate {
@@ -17,8 +19,13 @@ export interface PaintEstimate {
 
 export function estimatePaint(areaSqft: number, heightFt: number, coats: number, wallOnly: boolean): PaintEstimate {
   const a = Math.max(1, areaSqft);
-  const wallArea = wallOnly ? a * 2 * heightFt : a * 2 * heightFt + a;
-  const coveragePerLitre = 120; // sq ft per litre per coat
+  // Floor area -> square-room side -> wall perimeter x height.
+  // (Previously `a * 2 * height`, which treated floor area as a wall
+  // length and overestimated paintable area ~5x for a 120 sq ft room.)
+  const sideFt = Math.sqrt(a);
+  const walls = 4 * sideFt * Math.max(1, heightFt);
+  const wallArea = Math.round(wallOnly ? walls : walls + a);
+  const coveragePerLitre = 140; // sq ft per litre per coat (catalog spec, matches visualizer)
   return {
     wallArea,
     paintLitres: Math.ceil((wallArea * coats) / coveragePerLitre),

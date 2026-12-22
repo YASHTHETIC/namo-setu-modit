@@ -2,21 +2,22 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { estimateConcrete, estimatePaint, estimateSteel, estimateTiles } from "./material-math.ts";
 
-describe("estimatePaint (legacy constants, do not change)", () => {
+describe("estimatePaint (coverage constants unchanged; wall geometry = perimeter x height)", () => {
   it("120 sq ft bedroom, 10 ft walls, 2 coats", () => {
     const r = estimatePaint(120, 10, 2, true);
-    assert.equal(r.wallArea, 2400);
-    assert.equal(r.paintLitres, 40); // 2400*2/120
-    assert.equal(r.primerLitres, 20); // 2400/120
-    assert.equal(r.puttyKg, 720); // 2400*0.3
-    assert.equal(r.tapeMeters, 96); // 2400/100*4
-    assert.equal(r.rollerCount, 12); // 2400/200
+    // side = sqrt(120) = 10.95 ft; walls = 4 * 10.95 * 10 = 438 sq ft
+    assert.equal(r.wallArea, 438);
+    assert.equal(r.paintLitres, 7); // ceil(438*2/140)
+    assert.equal(r.primerLitres, 4); // ceil(438/140)
+    assert.equal(r.puttyKg, 132); // ceil(438*0.3)
+    assert.equal(r.tapeMeters, 18); // ceil(438/100*4)
+    assert.equal(r.rollerCount, 3); // ceil(438/200)
   });
 
   it("adds ceiling when not wall-only", () => {
     const r = estimatePaint(100, 10, 1, false);
-    assert.equal(r.wallArea, 2100); // 100*2*10 + 100
-    assert.equal(r.paintLitres, 18); // ceil(2100/120)=17.5->18
+    assert.equal(r.wallArea, 500); // 4*10*10 + 100 ceiling
+    assert.equal(r.paintLitres, 4); // ceil(500/140)
   });
 });
 

@@ -307,7 +307,7 @@ export default function CalculatorPage() {
                   </div>
                 ))}
               </div>
-              <p className="mt-3.5 text-tiny text-[#9B8CB5] font-medium">Standard 120 sq ft coverage per litre per coat, 0.3 kg putty per sq ft.</p>
+              <p className="mt-3.5 text-tiny text-[#9B8CB5] font-medium">Standard 140 sq ft coverage per litre per coat, 0.3 kg putty per sq ft.</p>
             </div>
           </>
         )}

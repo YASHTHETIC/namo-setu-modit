@@ -8,6 +8,9 @@
 import { products, type Product } from "./product-data.ts";
 
 export interface ExtractedMaterial {
+  /** Catalog slug (falls back to static id). The backend RFQ resolver
+   *  accepts UUID/slug/SKU — static short ids like "paint-asian-putty"
+   *  resolve nowhere and 404'd RFQ creation, hence slug here. */
   productId: string;
   name: string;
   quantity: number;
@@ -118,11 +121,12 @@ export function parsePaperMaterialList(rawText: string): ExtractedMaterial[] {
         );
       }
 
-      if (matchedProduct && !seenIds.has(matchedProduct.id)) {
-        seenIds.add(matchedProduct.id);
+      const resolvedId = matchedProduct ? matchedProduct.slug || matchedProduct.id : null;
+      if (matchedProduct && resolvedId && !seenIds.has(resolvedId)) {
+        seenIds.add(resolvedId);
         const qty = extractQuantity(line, pattern.defaultQuantity);
         results.push({
-          productId: matchedProduct.id,
+          productId: resolvedId,
           name: matchedProduct.name,
           quantity: Math.round(qty),
           unit: pattern.defaultUnit,

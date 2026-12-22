@@ -147,6 +147,11 @@ export default function CartPage() {
   const bill = computeBill();
   const couponDiscount = bill.couponDiscount;
   const couponApplied = Boolean(appliedCoupon);
+  // True coupon saving: percent/flat discount PLUS the delivery fee a
+  // free-shipping coupon actually waives (bill.shipping is post-coupon).
+  const couponSavings =
+    couponDiscount + (bill.isFreeShipping && bill.subtotal - couponDiscount < 5000 ? 250 : 0);
+  const totalSavings = getCartDiscount() + getBulkSavings() + couponSavings;
 
   const grandTotal = bill.total;
 
@@ -407,7 +412,7 @@ export default function CartPage() {
                 </div>
                 {couponApplied && appliedCoupon && (
                   <div className="mt-2.5 flex items-center justify-between gap-1.5 text-caption text-[#7CB518] font-bold bg-[#F0F9E8] px-3 py-1.5 rounded-lg border border-[#7CB518]/25">
-                    <span className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5" /> {appliedCoupon.code} applied! Save ₹{couponDiscount.toLocaleString("en-IN")}</span>
+                    <span className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5" /> {appliedCoupon.code} applied! {appliedCoupon.discountType === "free_shipping" ? "Free delivery unlocked!" : `Save ₹${couponDiscount.toLocaleString("en-IN")}`}</span>
                     <button onClick={() => { removeCoupon(); setCouponCode(""); }} className="text-micro text-[#9B8CB5] hover:text-[#E91E63] font-bold">Remove</button>
                   </div>
                 )}
@@ -428,14 +433,14 @@ export default function CartPage() {
               </div>
 
               {/* Savings pill — Blinkit bill header */}
-              {getCartDiscount() + getBulkSavings() > 0 && (
+              {totalSavings > 0 && (
                 <div className="flex items-center justify-between px-4 py-3 bg-[#FFF4EC] border border-[#FFD0AF] rounded-2xl shadow-xs">
                   <div className="flex items-center gap-2">
                     <span className="text-sm">🎉</span>
                     <p className="text-caption font-bold text-[#150726]">Total Order Savings</p>
                   </div>
                   <p className="text-caption font-black text-[#150726] tabular-nums">
-                    ₹{(getCartDiscount() + getBulkSavings()).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
+                    ₹{totalSavings.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                   </p>
                 </div>
               )}
@@ -499,9 +504,9 @@ export default function CartPage() {
                     <span className="text-body-lg font-extrabold text-[#150726]">Total</span>
                     <div className="text-right">
                       <span className="text-title-lg font-black text-[#2D1B69]">₹{grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</span>
-                      {getCartDiscount() > 0 && (
+                      {totalSavings > 0 && (
                         <p className="text-micro font-bold text-[#7CB518] mt-0.5">
-                          You save ₹{getCartDiscount().toLocaleString("en-IN", { maximumFractionDigits: 0 })}
+                          You save ₹{totalSavings.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                         </p>
                       )}
                     </div>
