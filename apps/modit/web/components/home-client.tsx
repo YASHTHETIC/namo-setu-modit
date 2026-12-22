@@ -523,7 +523,7 @@ export default function HomeClient() {
             key={p.title}
             href={p.href}
             data-promo-card
-            className="snap-start shrink-0 min-w-0 w-[192px] sm:w-[238px] lg:w-[260px] rounded-xl p-2.5 sm:p-3 flex items-center gap-2 sm:gap-2.5 transition-transform hover:scale-[1.02] active:scale-[0.99]"
+            className="snap-start shrink-0 min-w-0 w-[192px] sm:w-[238px] lg:w-auto lg:flex-1 rounded-xl p-2.5 sm:p-3 flex items-center gap-2 sm:gap-2.5 transition-transform hover:scale-[1.02] active:scale-[0.99]"
             style={{ background: p.bg }}
           >
             <div className="flex-1 min-w-0">
