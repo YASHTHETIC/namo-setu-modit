@@ -428,7 +428,7 @@ export default function HomeClient() {
       </div>
 
       {/* ═══ GLOBAL TRUST STRIP — Single horizontal row across app/mobile, tablet & web ═══ */}
-      <div className="mt-3 sm:mt-4 flex flex-nowrap items-stretch gap-2 overflow-x-auto scrollbar-hide snap-x pb-0.5 [mask-image:linear-gradient(to_right,black_88%,transparent_100%)] lg:[mask-image:none] lg:grid lg:grid-cols-4 lg:gap-3.5 lg:overflow-visible">
+      <div className="mt-3 sm:mt-4 flex flex-nowrap items-stretch gap-2 overflow-x-auto scrollbar-hide snap-x pb-0.5 [mask-image:linear-gradient(to_right,black_88%,transparent_100%)] md:[mask-image:none] md:grid md:grid-cols-2 md:gap-3 md:overflow-visible lg:grid-cols-4 lg:gap-3.5">
         {[
           {
             badge: "Express",
@@ -481,7 +481,7 @@ export default function HomeClient() {
         ].map(({ badge, title, sub, Icon, accent, softBg, labelColor, borderCls, shadowStyle, hoverBorder }) => (
           <div
             key={title}
-            className={`shrink-0 snap-start min-w-[162px] sm:min-w-[186px] lg:min-w-0 w-auto relative overflow-hidden flex items-center gap-2 sm:gap-2.5 rounded-xl bg-gradient-to-b from-white via-white to-[#F8F6FC] border border-[#DDD6EE] px-2.5 py-1.5 sm:px-3 sm:py-2 shadow-[0_2px_8px_rgba(21,7,38,0.04)] ${hoverBorder} transition-all duration-300 hover:-translate-y-0.5 group`}
+            className={`shrink-0 snap-start min-w-[162px] sm:min-w-[186px] md:min-w-0 w-auto relative overflow-hidden flex items-center gap-2 sm:gap-2.5 rounded-xl bg-gradient-to-b from-white via-white to-[#F8F6FC] border border-[#DDD6EE] px-2.5 py-1.5 sm:px-3 sm:py-2 shadow-[0_2px_8px_rgba(21,7,38,0.04)] ${hoverBorder} transition-all duration-300 hover:-translate-y-0.5 group`}
           >
             <div
               className="absolute top-0 inset-x-0 h-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
@@ -505,10 +505,10 @@ export default function HomeClient() {
               <span className="block text-tiny font-black uppercase tracking-wider leading-none" style={{ color: labelColor }}>
                 {badge}
               </span>
-              <h4 className="text-caption font-extrabold text-[#150726] leading-tight mt-0.5 whitespace-nowrap lg:truncate">
+              <h4 className="text-caption font-extrabold text-[#150726] leading-tight mt-0.5 whitespace-nowrap md:truncate">
                 {title}
               </h4>
-              <p className="text-tiny text-[#6B5B83] leading-tight mt-0.5 whitespace-nowrap lg:truncate">{sub}</p>
+              <p className="text-tiny text-[#6B5B83] leading-tight mt-0.5 whitespace-nowrap md:truncate">{sub}</p>
             </div>
           </div>
         ))}
