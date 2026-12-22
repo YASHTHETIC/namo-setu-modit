@@ -12,15 +12,30 @@ export interface PricelistRow {
   inStock: boolean;
 }
 
+function esc(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function csvCell(value: string | number | null | undefined): string {
+  const raw = value == null ? "" : String(value);
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export function renderPricelistHtml(title: string, subtitle: string, rows: PricelistRow[], generatedAt: string): string {
   const body = rows
     .map(
       (r, idx) => `<tr>
         <td style="padding:8px;border:1px solid #DDD6EE;font-size:12px;text-align:center;">${idx + 1}</td>
-        <td style="padding:8px;border:1px solid #DDD6EE;font-size:12px;">${r.name}<br/><span style="color:#9B8CB5;font-size:11px;">SKU: ${r.sku}</span></td>
-        <td style="padding:8px;border:1px solid #DDD6EE;font-size:12px;">${r.brand ?? "—"}</td>
-        <td style="padding:8px;border:1px solid #DDD6EE;font-size:12px;">${r.category}</td>
-        <td style="padding:8px;border:1px solid #DDD6EE;font-size:12px;text-align:center;">${r.unit}</td>
+        <td style="padding:8px;border:1px solid #DDD6EE;font-size:12px;">${esc(r.name)}<br/><span style="color:#9B8CB5;font-size:11px;">SKU: ${esc(r.sku)}</span></td>
+        <td style="padding:8px;border:1px solid #DDD6EE;font-size:12px;">${esc(r.brand ?? "—")}</td>
+        <td style="padding:8px;border:1px solid #DDD6EE;font-size:12px;">${esc(r.category)}</td>
+        <td style="padding:8px;border:1px solid #DDD6EE;font-size:12px;text-align:center;">${esc(r.unit)}</td>
         <td style="padding:8px;border:1px solid #DDD6EE;font-size:12px;text-align:right;">${r.price.toLocaleString("en-IN")}</td>
         <td style="padding:8px;border:1px solid #DDD6EE;font-size:12px;text-align:right;">${r.mrp != null ? r.mrp.toLocaleString("en-IN") : "—"}</td>
         <td style="padding:8px;border:1px solid #DDD6EE;font-size:12px;text-align:center;">${r.bulkPrice != null && r.bulkMinQty != null ? `₹${r.bulkPrice.toLocaleString("en-IN")} @ ${r.bulkMinQty}+` : "—"}</td>
@@ -29,10 +44,10 @@ export function renderPricelistHtml(title: string, subtitle: string, rows: Price
     )
     .join("");
 
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>${title}</title></head><body style="font-family:Arial,sans-serif;color:#150726;margin:40px;">
-<h1 style="color:#2D1B69;font-size:22px;margin-bottom:4px;">${title}</h1>
-<p style="color:#9B8CB5;font-size:12px;margin:0 0 4px;">${subtitle}</p>
-<p style="color:#9B8CB5;font-size:11px;margin:0 0 20px;">Generated on ${generatedAt} • Prices in INR • GST extra as applicable • Contact support@modit.in for volume pricing</p>
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>${esc(title)}</title></head><body style="font-family:Arial,sans-serif;color:#150726;margin:40px;">
+<h1 style="color:#2D1B69;font-size:22px;margin-bottom:4px;">${esc(title)}</h1>
+<p style="color:#9B8CB5;font-size:12px;margin:0 0 4px;">${esc(subtitle)}</p>
+<p style="color:#9B8CB5;font-size:11px;margin:0 0 20px;">Generated on ${esc(generatedAt)} • Prices in INR • GST extra as applicable • Contact support@modit.in for volume pricing</p>
 <table style="border-collapse:collapse;width:100%;">
 <thead><tr style="background:#2D1B69;color:white;">
 <th style="padding:8px;border:1px solid #150726;font-size:11px;">#</th>
@@ -70,16 +85,16 @@ export function downloadPricelistCsv(title: string, rows: PricelistRow[]) {
     header.join(","),
     ...rows.map((r) =>
       [
-        r.sku,
-        `"${r.name.replace(/"/g, '""')}"`,
-        `"${r.brand ?? ""}"`,
-        `"${r.category.replace(/"/g, '""')}"`,
-        r.unit,
+        csvCell(r.sku),
+        csvCell(r.name),
+        csvCell(r.brand ?? ""),
+        csvCell(r.category),
+        csvCell(r.unit),
         r.price,
         r.mrp ?? "",
         r.bulkPrice ?? "",
         r.bulkMinQty ?? "",
-        r.inStock ? "In Stock" : "Sold Out",
+        csvCell(r.inStock ? "In Stock" : "Sold Out"),
       ].join(",")
     ),
   ];
@@ -98,6 +113,7 @@ export function printPricelist(title: string, subtitle: string, rows: PricelistR
   const html = renderPricelistHtml(title, subtitle, rows, new Date().toLocaleDateString("en-IN"));
   const win = window.open("", "_blank", "width=900,height=900");
   if (!win) return;
+  win.opener = null;
   win.document.write(html);
   win.document.close();
   win.focus();

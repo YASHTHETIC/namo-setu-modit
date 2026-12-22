@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-import sys
+import logging
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
@@ -17,6 +17,7 @@ from backend.app.core.middleware import (
 )
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -25,7 +26,6 @@ async def lifespan(app: FastAPI):
     from backend.app.core.redis import get_redis_client
 
     configure_logging(settings.log_level)
-    logger = __import__("logging").getLogger(__name__)
     logger.info("Starting MODIT backend...")
     logger.info(f"Environment: {settings.environment}")
 
@@ -96,6 +96,7 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
 
     @app.get("/healthz")
+    @app.get("/health")
     @app.get("/api/v1/healthz")
     async def healthz():
         import asyncio
@@ -140,7 +141,8 @@ def create_app() -> FastAPI:
     # serving an app with zero API routes.
     from backend.app.api.v1.router import api_router
     app.include_router(api_router, prefix=settings.api_v1_prefix)
-    print(f"[startup] Router loaded. Total routes: {len(app.routes)}", file=sys.stderr)
+    configure_logging(settings.log_level)
+    logger.info("Router loaded. Total routes: %d", len(app.routes))
 
     return app
 

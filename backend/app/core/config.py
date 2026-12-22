@@ -10,7 +10,7 @@ _ROOT_ENV = Path(__file__).resolve().parents[3] / ".env"
 
 
 class Settings(BaseSettings):
-    app_name: str = "Foundation API"
+    app_name: str = "MODIT"
     environment: str = "development"
     log_level: str = "INFO"
     api_v1_prefix: str = "/api/v1"

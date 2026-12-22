@@ -342,6 +342,14 @@ server {
         expires 7d;
         add_header Cache-Control "public, max-age=604800";
     }
+    location /api/push/ {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
     location /api/ {
         proxy_pass http://127.0.0.1:8000;
         proxy_http_version 1.1;
@@ -365,6 +373,7 @@ server {
     server_tokens off;
     client_max_body_size 50m;
     add_header X-Content-Type-Options "nosniff" always;
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
     gzip on;
     gzip_types text/css application/javascript application/json;
     location / {
@@ -403,6 +412,14 @@ server {
         proxy_set_header X-Forwarded-Proto \$scheme;
         expires 7d;
         add_header Cache-Control "public, max-age=604800";
+    }
+    location /api/push/ {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
     }
     location /api/ {
         proxy_pass http://127.0.0.1:8000;

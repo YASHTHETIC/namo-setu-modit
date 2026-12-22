@@ -36,6 +36,7 @@ class RequestTimingMiddleware(BaseHTTPMiddleware):
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["X-XSS-Protection"] = "1; mode=block"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
         response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
         return response
 
@@ -48,7 +49,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     unavailable Redis never adds latency to requests.
     """
 
-    _SKIP_PATHS = frozenset(("/healthz", "/api/v1/healthz", "/readyz", "/api/v1/readyz"))
+    _SKIP_PATHS = frozenset(("/healthz", "/health", "/api/v1/healthz", "/readyz", "/api/v1/readyz"))
     # Credential flows get their own tighter window so token spray attacks
     # are throttled independently of normal browsing traffic. Values are
     # route paths under the API prefix (see bucket_for).

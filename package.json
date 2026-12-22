@@ -17,8 +17,11 @@
     "check:ui": "node scripts/check-ui.js"
   },
   "dependencies": {
-    "react": "19.0.0",
-    "react-dom": "19.0.0",
-    "motion": "^14.14.0"
+    "motion": "^14.14.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "overrides": {
+    "postcss": "^8.5.35"
   }
 }
