@@ -169,7 +169,6 @@ from backend.app.services.modit import (
     get_smart_reorder_suggestions,
     get_product_or_404,
     product_to_detail,
-    to_slim_row,
     product_to_read,
     project_to_detail,
     rfq_to_detail,
@@ -227,7 +226,7 @@ async def list_products(
         db, query=search, category_id=category_id, brand_id=brand_id,
         page=page, page_size=page_size,
         category_slug=eff_category_slug, brand_slug=brand_slug,
-        include_inactive=allow_inactive, supplier_id=supplier_id,
+        include_inactive=allow_inactive, supplier_id=supplier_id, slim=slim,
     )
     did_you_mean: str | None = None
     if total == 0 and search:
@@ -242,14 +241,15 @@ async def list_products(
                 db, query=corrected, category_id=category_id, brand_id=brand_id,
                 page=page, page_size=page_size,
                 category_slug=eff_category_slug, brand_slug=brand_slug,
-                include_inactive=allow_inactive, supplier_id=supplier_id,
+                include_inactive=allow_inactive, supplier_id=supplier_id, slim=slim,
             )
     if slim:
-        # Card-only projection (see to_slim_row): same envelope, ~4-5x
-        # smaller items so full-catalog screens ship ~0.5MB not ~2MB.
+        # Card-only rows built directly in the service (see _slim_row_from_orm):
+        # same envelope, ~2-4x smaller items so full-catalog screens ship
+        # well under the full-detail payload.
         return JSONResponse(
             content={
-                "items": [to_slim_row(item) for item in items],
+                "items": items,
                 "page": page,
                 "page_size": page_size,
                 "total": total,

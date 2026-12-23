@@ -119,47 +119,6 @@ async def product_to_detail(session: AsyncSession, product: Product) -> ProductD
     )
 
 
-def to_slim_row(detail: ProductDetailRead) -> dict:
-    """Card-only projection of a product row for list screens.
-
-    Keeps exactly what storefront cards/filters read (mapper is tolerant:
-    nested name/slug objects, image url+order, price/mrp, stock) and drops
-    descriptions, spec JSON, UUID refs and nested-object metadata. The full
-    catalog payload shrinks ~4-5x (365KB -> ~80KB per 200 rows) so home and
-    explorer first-loads stop transferring 2MB of JSON they never render.
-    Detail/PDP endpoints keep the full shape.
-    """
-    brand = detail.brand
-    category = detail.category
-    sub_category = detail.sub_category
-    unit = detail.unit
-    gst = detail.gst
-    return {
-        "id": detail.id,
-        "sku": detail.sku,
-        "slug": detail.slug,
-        "name": detail.name,
-        "description": detail.description,
-        "list_price": detail.list_price,
-        "mrp": detail.mrp,
-        "is_active": detail.is_active,
-        "stock_units": detail.stock_units,
-        "brand": {"name": brand.name, "slug": brand.slug} if brand else None,
-        "category": {"name": category.name, "slug": category.slug} if category else None,
-        "sub_category": {"name": sub_category.name, "slug": sub_category.slug} if sub_category else None,
-        "unit": {"name": unit.name, "code": unit.code, "symbol": unit.symbol} if unit else None,
-        "gst": {"rate_percent": gst.rate_percent, "code": gst.code} if gst else None,
-        "images": [
-            {
-                "url": img.get("url", ""),
-                "is_primary": img.get("is_primary", False),
-                "sort_order": img.get("sort_order", 0),
-            }
-            for img in (detail.images or [])
-        ],
-    }
-
-
 async def _resolve_category_id(session: AsyncSession, category_id: str | None, category_slug: str | None) -> str | None:
     """Resolve a category filter to a category UUID.
 
@@ -221,6 +180,41 @@ async def _resolve_brand_id(session: AsyncSession, brand_id: str | None, brand_s
     return brand_id
 
 
+def _slim_row_from_orm(product) -> dict:
+    """Card-only row straight from eager-loaded relations (no full detail
+    serialization). Same keys the storefront mapper reads."""
+    brand = getattr(product, "brand", None)
+    category = getattr(product, "category", None)
+    sub_category = getattr(product, "sub_category", None)
+    unit = getattr(product, "unit", None)
+    gst = getattr(product, "gst", None)
+    inventory = getattr(product, "inventory", None) or []
+    return {
+        "id": product.id,
+        "sku": product.sku,
+        "slug": product.slug,
+        "name": product.name,
+        "description": product.description,
+        "list_price": float(product.list_price or 0),
+        "mrp": float(product.mrp) if product.mrp is not None else None,
+        "is_active": product.is_active,
+        "stock_units": float(sum(float(getattr(inv, "quantity_on_hand", 0) or 0) for inv in inventory)),
+        "brand": {"name": brand.name, "slug": brand.slug} if brand else None,
+        "category": {"name": category.name, "slug": category.slug} if category else None,
+        "sub_category": {"name": sub_category.name, "slug": sub_category.slug} if sub_category else None,
+        "unit": {"name": unit.name, "code": unit.code, "symbol": unit.symbol} if unit else None,
+        "gst": {"rate_percent": float(gst.rate_percent), "code": gst.code} if gst else None,
+        "images": [
+            {
+                "url": getattr(getattr(img, "media", None), "url", "") or "",
+                "is_primary": bool(getattr(img, "is_primary", False)),
+                "sort_order": getattr(img, "sort_order", 0) or 0,
+            }
+            for img in (getattr(product, "images", None) or [])
+        ],
+    }
+
+
 async def search_products(
     session: AsyncSession,
     query: str | None = None,
@@ -232,7 +226,8 @@ async def search_products(
     brand_slug: str | None = None,
     include_inactive: bool = False,
     supplier_id: str | None = None,
-) -> tuple[list[ProductDetailRead], int, list[str]]:
+    slim: bool = False,
+) -> tuple[list, int, list[str]]:
     """Search products with filters.
 
     Returns enriched ProductDetailRead (brand/category/unit/gst/images)
@@ -289,8 +284,13 @@ async def search_products(
     result = await session.execute(stmt)
     products = result.scalars().all()
 
-    items = [await product_to_detail(session, p) for p in products]
-    
+    if slim:
+        # Skip full ProductDetailRead construction (nested model_validate
+        # per row) — build card rows directly from eager relations.
+        items = [_slim_row_from_orm(p) for p in products]
+    else:
+        items = [await product_to_detail(session, p) for p in products]
+
     # Generate suggestions
     suggestions = []
     if query and len(items) < 5:

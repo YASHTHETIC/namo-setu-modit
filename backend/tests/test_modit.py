@@ -188,34 +188,59 @@ def test_smart_reorder_suggestions_logic():
     assert result["urgency_levels"] == ["critical", "high"]
 
 
-def test_to_slim_row_strips_heavy_fields():
+def test_search_products_slim_rows_strip_heavy_fields():
     """Slim rows keep exactly what card mapping reads and drop the weight:
-    no description/spec/UUID refs, nested brand/category/unit/gst reduced
-    to name/slug/code/rate, images reduced to url+order flags."""
-    from backend.app.services.modit import to_slim_row
+    no spec JSON/UUID refs, nested brand/category/unit/gst reduced to
+    name/slug/code/rate, images reduced to url+order flags."""
+    import asyncio
 
-    detail = type(
-        "D",
-        (),
-        {
-            "id": "p1",
-            "sku": "CEM-ACC-50",
-            "slug": "acc-cement-50kg",
-            "name": "ACC Cement 50kg",
-            "description": "x" * 500,
-            "list_price": 370.0,
-            "mrp": 400.0,
-            "is_active": True,
-            "stock_units": 4999.0,
-            "brand": type("B", (), {"name": "ACC", "slug": "acc"})(),
-            "category": type("C", (), {"name": "Cement", "slug": "cement"})(),
-            "sub_category": None,
-            "unit": type("U", (), {"name": "Bag (50 kg)", "code": "BAG", "symbol": None})(),
-            "gst": type("G", (), {"rate_percent": 28.0, "code": "GST 28%"})(),
-            "images": [{"url": "/products/cement/ACC Cement.png", "is_primary": True, "sort_order": 0, "id": "img-1", "media_id": "m1", "caption": "front"}],
-        },
-    )()
-    row = to_slim_row(detail)
+    from backend.app.services.modit import search_products
+
+    def obj(**kw):
+        return type("O", (), kw)()
+
+    product = obj(
+        id="p1",
+        sku="CEM-ACC-50",
+        slug="acc-cement-50kg",
+        name="ACC Cement 50kg",
+        description="x" * 500,
+        list_price=370.0,
+        mrp=400.0,
+        is_active=True,
+        brand=obj(name="ACC", slug="acc"),
+        category=obj(name="Cement", slug="cement"),
+        sub_category=None,
+        unit=obj(name="Bag (50 kg)", code="BAG", symbol=None),
+        gst=obj(rate_percent=28.0, code="GST 28%"),
+        images=[obj(is_primary=True, sort_order=0, media=obj(url="/products/cement/ACC Cement.png"))],
+        inventory=[obj(quantity_on_hand=4999)],
+    )
+
+    class _Result:
+        def __init__(self, kind):
+            self._kind = kind
+
+        def scalar(self):
+            return 1
+
+        def scalars(self):
+            return self
+
+        def all(self):
+            return [product] if self._kind == "main" else []
+
+    class _Session:
+        def __init__(self):
+            self.calls = 0
+
+        async def execute(self, stmt):
+            self.calls += 1
+            return _Result("count" if self.calls == 1 else "main")
+
+    items, total, _ = asyncio.run(search_products(_Session(), slim=True))
+    assert total == 1
+    row = items[0]
     assert set(row.keys()) == {
         "id", "sku", "slug", "name", "description", "list_price", "mrp",
         "is_active", "stock_units", "brand", "category", "sub_category",
@@ -226,6 +251,7 @@ def test_to_slim_row_strips_heavy_fields():
     assert row["gst"] == {"rate_percent": 28.0, "code": "GST 28%"}
     assert row["images"] == [{"url": "/products/cement/ACC Cement.png", "is_primary": True, "sort_order": 0}]
     assert row["sub_category"] is None
+    assert row["stock_units"] == 4999
 
 
 def test_analytics_summary(client):
