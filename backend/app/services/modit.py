@@ -180,15 +180,16 @@ async def _resolve_brand_id(session: AsyncSession, brand_id: str | None, brand_s
     return brand_id
 
 
-def _slim_row_from_orm(product) -> dict:
+def _slim_row_from_orm(product, stock_units: float = 0.0) -> dict:
     """Card-only row straight from eager-loaded relations (no full detail
-    serialization). Same keys the storefront mapper reads."""
+    serialization). Same keys the storefront mapper reads. Stock comes from
+    one grouped SUM query (see search_products) instead of eager-loading
+    every inventory row per product."""
     brand = getattr(product, "brand", None)
     category = getattr(product, "category", None)
     sub_category = getattr(product, "sub_category", None)
     unit = getattr(product, "unit", None)
     gst = getattr(product, "gst", None)
-    inventory = getattr(product, "inventory", None) or []
     return {
         "id": product.id,
         "sku": product.sku,
@@ -198,7 +199,7 @@ def _slim_row_from_orm(product) -> dict:
         "list_price": float(product.list_price or 0),
         "mrp": float(product.mrp) if product.mrp is not None else None,
         "is_active": product.is_active,
-        "stock_units": float(sum(float(getattr(inv, "quantity_on_hand", 0) or 0) for inv in inventory)),
+        "stock_units": float(stock_units or 0),
         "brand": {"name": brand.name, "slug": brand.slug} if brand else None,
         "category": {"name": category.name, "slug": category.slug} if category else None,
         "sub_category": {"name": sub_category.name, "slug": sub_category.slug} if sub_category else None,
@@ -239,18 +240,19 @@ async def search_products(
     resolved_category_id = await _resolve_category_id(session, category_id, category_slug)
     resolved_brand_id = await _resolve_brand_id(session, brand_id, brand_slug)
 
-    stmt = (
-        select(Product)
-        .options(
-            selectinload(Product.brand),
-            selectinload(Product.category),
-            selectinload(Product.sub_category),
-            selectinload(Product.unit),
-            selectinload(Product.gst),
-            selectinload(Product.images).selectinload(ProductImage.media),
-            selectinload(Product.inventory),
-        )
-    )
+    eager = [
+        selectinload(Product.brand),
+        selectinload(Product.category),
+        selectinload(Product.sub_category),
+        selectinload(Product.unit),
+        selectinload(Product.gst),
+        selectinload(Product.images).selectinload(ProductImage.media),
+    ]
+    if not slim:
+        # Slim rows sum stock via one grouped query below — loading every
+        # inventory row per product on a 2-vCPU box was the slow path.
+        eager.append(selectinload(Product.inventory))
+    stmt = select(Product).options(*eager)
     if include_inactive:
         stmt = stmt.where(Product.deleted_at.is_(None))
     else:
@@ -286,8 +288,17 @@ async def search_products(
 
     if slim:
         # Skip full ProductDetailRead construction (nested model_validate
-        # per row) — build card rows directly from eager relations.
-        items = [_slim_row_from_orm(p) for p in products]
+        # per row) — build card rows directly from eager relations, with
+        # stock summed in ONE grouped query for the page's product ids.
+        stock_map: dict[str, float] = {}
+        if products:
+            stock_result = await session.execute(
+                select(Inventory.product_id, func.sum(Inventory.quantity_on_hand))
+                .where(Inventory.product_id.in_([p.id for p in products]))
+                .group_by(Inventory.product_id)
+            )
+            stock_map = {str(row[0]): float(row[1] or 0) for row in stock_result.all()}
+        items = [_slim_row_from_orm(p, stock_map.get(str(p.id), 0.0)) for p in products]
     else:
         items = [await product_to_detail(session, p) for p in products]
 

@@ -228,7 +228,11 @@ def test_search_products_slim_rows_strip_heavy_fields():
             return self
 
         def all(self):
-            return [product] if self._kind == "main" else []
+            if self._kind == "main":
+                return [product]
+            if self._kind == "agg":
+                return [("p1", 4999)]
+            return []
 
     class _Session:
         def __init__(self):
@@ -236,7 +240,8 @@ def test_search_products_slim_rows_strip_heavy_fields():
 
         async def execute(self, stmt):
             self.calls += 1
-            return _Result("count" if self.calls == 1 else "main")
+            kind = {1: "count", 2: "main"}.get(self.calls, "agg")
+            return _Result(kind)
 
     items, total, _ = asyncio.run(search_products(_Session(), slim=True))
     assert total == 1
