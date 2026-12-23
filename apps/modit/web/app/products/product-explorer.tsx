@@ -273,11 +273,8 @@ function ProductsContent() {
   const showMoreProducts = useCallback(() => {
     if (isLoadingBatch) return;
     setIsLoadingBatch(true);
-    // Yield to the main thread briefly so UI spinner renders and DOM updates smoothly
-    setTimeout(() => {
-      setVisibleCount((c) => Math.min(c + PAGE_SIZE, filteredProducts.length));
-      setIsLoadingBatch(false);
-    }, 100);
+    setVisibleCount((c) => Math.min(c + PAGE_SIZE, filteredProducts.length));
+    setIsLoadingBatch(false);
   }, [filteredProducts.length, isLoadingBatch]);
 
   useEffect(() => {
@@ -290,7 +287,7 @@ function ProductsContent() {
           showMoreProducts();
         }
       },
-      { rootMargin: "500px 0px" }
+      { rootMargin: "900px 0px" }
     );
     io.observe(el);
     return () => io.disconnect();
@@ -932,7 +929,7 @@ function ProductsContent() {
               {/* Mobile: Blinkit-style compact 2-column grid */}
               <div className="product-grid grid grid-cols-2 min-[500px]:grid-cols-3 gap-2 sm:hidden">
                 {visibleProducts.map((product, idx) => (
-                  <MobileProductCard key={product.id} product={product} eager={idx < 4} />
+                  <MobileProductCard key={product.id} product={product} eager={idx < 12} />
                 ))}
               </div>
               {/* Tablet / desktop: respects grid/list view mode */}
@@ -940,13 +937,13 @@ function ProductsContent() {
                 {viewMode === "grid" ? (
                   <div className="product-grid grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 sm:gap-3">
                     {visibleProducts.map((product, idx) => (
-                      <ProductCard key={product.id} product={product} onAddToCart={addItem} eager={idx < 4} />
+                      <ProductCard key={product.id} product={product} onAddToCart={addItem} eager={idx < 12} />
                     ))}
                   </div>
                 ) : (
                   <div className="space-y-4">
                     {visibleProducts.map((product, idx) => (
-                      <ProductListCard key={product.id} product={product} onAddToCart={addItem} eager={idx < 4} />
+                      <ProductListCard key={product.id} product={product} onAddToCart={addItem} eager={idx < 12} />
                     ))}
                   </div>
                 )}

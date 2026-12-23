@@ -766,7 +766,7 @@ export default function HomeClient() {
                     alt={brand.name}
                     width={48}
                     height={48}
-                    loading="eager"
+                    loading="lazy"
                     decoding="async"
                     draggable={false}
                     className="h-full w-full object-contain"

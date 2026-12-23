@@ -794,7 +794,7 @@ img { display: block; max-width: 100%; }
 
 .product-grid > *:nth-child(-n+36) {
   opacity: 0;
-  animation: gridRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: gridRise 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 
@@ -821,7 +821,7 @@ img { display: block; max-width: 100%; }
 
 
 
-.product-grid > *:nth-child(2) { animation-delay: 50ms; }
+.product-grid > *:nth-child(2) { animation-delay: 40ms; }
 
 
 
@@ -834,7 +834,7 @@ img { display: block; max-width: 100%; }
 
 
 
-.product-grid > *:nth-child(3) { animation-delay: 100ms; }
+.product-grid > *:nth-child(3) { animation-delay: 40ms; }
 
 
 
@@ -847,7 +847,7 @@ img { display: block; max-width: 100%; }
 
 
 
-.product-grid > *:nth-child(4) { animation-delay: 150ms; }
+.product-grid > *:nth-child(4) { animation-delay: 40ms; }
 
 
 
@@ -860,7 +860,7 @@ img { display: block; max-width: 100%; }
 
 
 
-.product-grid > *:nth-child(5) { animation-delay: 200ms; }
+.product-grid > *:nth-child(5) { animation-delay: 40ms; }
 
 
 
@@ -873,7 +873,7 @@ img { display: block; max-width: 100%; }
 
 
 
-.product-grid > *:nth-child(6) { animation-delay: 250ms; }
+.product-grid > *:nth-child(6) { animation-delay: 40ms; }
 
 
 
@@ -886,26 +886,26 @@ img { display: block; max-width: 100%; }
 
 
 
-.product-grid > *:nth-child(7) { animation-delay: 300ms; }
-.product-grid > *:nth-child(8) { animation-delay: 350ms; }
-.product-grid > *:nth-child(9) { animation-delay: 400ms; }
-.product-grid > *:nth-child(10) { animation-delay: 450ms; }
-.product-grid > *:nth-child(11) { animation-delay: 500ms; }
-.product-grid > *:nth-child(12) { animation-delay: 550ms; }
-.product-grid > *:nth-child(13) { animation-delay: 600ms; }
-.product-grid > *:nth-child(14) { animation-delay: 650ms; }
-.product-grid > *:nth-child(15) { animation-delay: 700ms; }
-.product-grid > *:nth-child(16) { animation-delay: 750ms; }
-.product-grid > *:nth-child(17) { animation-delay: 800ms; }
-.product-grid > *:nth-child(18) { animation-delay: 850ms; }
-.product-grid > *:nth-child(19) { animation-delay: 900ms; }
-.product-grid > *:nth-child(20) { animation-delay: 950ms; }
-.product-grid > *:nth-child(21) { animation-delay: 1000ms; }
-.product-grid > *:nth-child(22) { animation-delay: 1050ms; }
-.product-grid > *:nth-child(23) { animation-delay: 1100ms; }
-.product-grid > *:nth-child(24) { animation-delay: 1150ms; }
+.product-grid > *:nth-child(7) { animation-delay: 40ms; }
+.product-grid > *:nth-child(8) { animation-delay: 40ms; }
+.product-grid > *:nth-child(9) { animation-delay: 40ms; }
+.product-grid > *:nth-child(10) { animation-delay: 40ms; }
+.product-grid > *:nth-child(11) { animation-delay: 40ms; }
+.product-grid > *:nth-child(12) { animation-delay: 40ms; }
+.product-grid > *:nth-child(13) { animation-delay: 40ms; }
+.product-grid > *:nth-child(14) { animation-delay: 40ms; }
+.product-grid > *:nth-child(15) { animation-delay: 40ms; }
+.product-grid > *:nth-child(16) { animation-delay: 40ms; }
+.product-grid > *:nth-child(17) { animation-delay: 40ms; }
+.product-grid > *:nth-child(18) { animation-delay: 40ms; }
+.product-grid > *:nth-child(19) { animation-delay: 40ms; }
+.product-grid > *:nth-child(20) { animation-delay: 40ms; }
+.product-grid > *:nth-child(21) { animation-delay: 40ms; }
+.product-grid > *:nth-child(22) { animation-delay: 40ms; }
+.product-grid > *:nth-child(23) { animation-delay: 40ms; }
+.product-grid > *:nth-child(24) { animation-delay: 40ms; }
 /* Cap cascade: children past the first dozen land together (no long flicker trail) */
-.product-grid > *:nth-child(n+13) { animation-delay: 300ms; }
+.product-grid > *:nth-child(n+13) { animation-delay: 40ms; }
 
 
 
@@ -918,7 +918,7 @@ img { display: block; max-width: 100%; }
 
 
 
-.product-grid > *:nth-child(8) { animation-delay: 350ms; }
+.product-grid > *:nth-child(8) { animation-delay: 40ms; }
 
 
 
@@ -931,7 +931,7 @@ img { display: block; max-width: 100%; }
 
 
 
-.product-grid > *:nth-child(n+9) { animation-delay: 400ms; }
+.product-grid > *:nth-child(n+9) { animation-delay: 40ms; }
 
 
 
@@ -3328,7 +3328,7 @@ body {
    positions against the tall <main> instead of the viewport (overlay only,
    sheet pushed thousands of px below the fold). Backwards keeps the same
    slide-in, and after 0.45s computed transform returns to none. */
-.fx-page { animation: fx-page-in 0.45s ease-out backwards; }
+.fx-page { animation: fx-page-in 0.16s ease-out backwards; }
 
 
 
@@ -3344,7 +3344,7 @@ body {
 
 /* Product grids cascade in on mount / filter change (first batch only —
    later infinite-scroll batches must not re-animate/flicker) */
-.product-grid > *:nth-child(-n+36) { animation: fx-card-in 0.5s var(--motion-spring) both; }
+.product-grid > *:nth-child(-n+36) { animation: fx-card-in 0.18s ease-out both; }
 
 
 
@@ -3357,7 +3357,7 @@ body {
 
 
 
-.product-grid > *:nth-child(2) { animation-delay: 0.05s; }
+.product-grid > *:nth-child(2) { animation-delay: 40ms; }
 
 
 
@@ -3370,7 +3370,7 @@ body {
 
 
 
-.product-grid > *:nth-child(3) { animation-delay: 0.1s; }
+.product-grid > *:nth-child(3) { animation-delay: 40ms; }
 
 
 
@@ -3383,7 +3383,7 @@ body {
 
 
 
-.product-grid > *:nth-child(4) { animation-delay: 0.15s; }
+.product-grid > *:nth-child(4) { animation-delay: 40ms; }
 
 
 
@@ -3396,7 +3396,7 @@ body {
 
 
 
-.product-grid > *:nth-child(5) { animation-delay: 0.2s; }
+.product-grid > *:nth-child(5) { animation-delay: 40ms; }
 
 
 
@@ -3409,7 +3409,7 @@ body {
 
 
 
-.product-grid > *:nth-child(6) { animation-delay: 0.25s; }
+.product-grid > *:nth-child(6) { animation-delay: 40ms; }
 
 
 
@@ -3422,7 +3422,7 @@ body {
 
 
 
-.product-grid > *:nth-child(7) { animation-delay: 0.3s; }
+.product-grid > *:nth-child(7) { animation-delay: 40ms; }
 
 
 
@@ -3435,7 +3435,7 @@ body {
 
 
 
-.product-grid > *:nth-child(8) { animation-delay: 0.35s; }
+.product-grid > *:nth-child(8) { animation-delay: 40ms; }
 
 
 
@@ -3448,7 +3448,7 @@ body {
 
 
 
-.product-grid > *:nth-child(9) { animation-delay: 0.4s; }
+.product-grid > *:nth-child(9) { animation-delay: 40ms; }
 
 
 
@@ -3461,7 +3461,7 @@ body {
 
 
 
-.product-grid > *:nth-child(10) { animation-delay: 0.45s; }
+.product-grid > *:nth-child(10) { animation-delay: 40ms; }
 
 
 
@@ -3474,7 +3474,7 @@ body {
 
 
 
-.product-grid > *:nth-child(n+11) { animation-delay: 0.5s; }
+.product-grid > *:nth-child(n+11) { animation-delay: 40ms; }
 
 
 

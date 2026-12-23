@@ -1,9 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ImageGuard } from "@/components/product-thumb";
 import { AlertTriangle } from "lucide-react";
-import { products, type Product } from "@/lib/product-data";
+import { preloadStaticCatalog, type Product } from "@/lib/api-hooks";
 import { useAddToCart } from "@/lib/use-add-to-cart";
 
 interface OutOfStockSubstitutesProps {
@@ -12,11 +13,27 @@ interface OutOfStockSubstitutesProps {
 
 export function OutOfStockSubstitutes({ product }: OutOfStockSubstitutesProps) {
   const tryAdd = useAddToCart();
-  if (product.inStock) return null;
+  const [substitutes, setSubstitutes] = useState<Product[]>([]);
 
-  const substitutes = (product.substitutes || [])
-    .map((id) => products.find((p) => p.id === id))
-    .filter((p): p is Product => !!p && p.inStock);
+  useEffect(() => {
+    if (product.inStock || !product.substitutes?.length) {
+      setSubstitutes([]);
+      return;
+    }
+    let alive = true;
+    void preloadStaticCatalog().then((m) => {
+      if (!alive) return;
+      const list = (product.substitutes || [])
+        .map((id) => m.products.find((p) => p.id === id))
+        .filter((p): p is Product => !!p && p.inStock);
+      setSubstitutes(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [product.inStock, product.substitutes]);
+
+  if (product.inStock) return null;
 
   if (substitutes.length === 0) {
     return (
@@ -43,12 +60,12 @@ export function OutOfStockSubstitutes({ product }: OutOfStockSubstitutesProps) {
             key={sub.id}
             className="flex items-center gap-3 p-2.5 bg-white rounded-xl border border-[#DDD6EE] hover:border-[#7CB518] transition-all"
           >
-            <Link href={`/products/${sub.id}`} className="relative h-12 w-12 rounded-lg bg-[#F8F6FC] flex-shrink-0 overflow-hidden">
+            <Link href={`/products/${sub.slug || sub.id}`} className="relative h-12 w-12 rounded-lg bg-[#F8F6FC] flex-shrink-0 overflow-hidden">
               <ImageGuard src={sub.images?.[0]} alt={sub.name} fill sizes="48px" draggable={false} className="object-contain" />
             </Link>
             <div className="flex-1 min-w-0">
               <p className="text-micro font-bold text-[#7CB518]">{sub.brand}</p>
-              <Link href={`/products/${sub.id}`}>
+              <Link href={`/products/${sub.slug || sub.id}`}>
                 <p className="text-caption font-semibold text-[#150726] truncate hover:text-[#2D1B69]">{sub.name}</p>
               </Link>
               <p className="text-body-md font-extrabold text-[#2D1B69]">₹{sub.price.toLocaleString("en-IN")}</p>

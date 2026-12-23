@@ -34,7 +34,7 @@ export function Reveal({ children, delay = 0, direction = "up", variant = "defau
           obs.disconnect();
         }
       },
-      { threshold: 0.01, rootMargin: "120px 0px 120px 0px" }
+      { threshold: 0.01, rootMargin: "240px 0px 240px 0px" }
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -54,7 +54,7 @@ export function Reveal({ children, delay = 0, direction = "up", variant = "defau
   return (
     <div
       ref={ref}
-      className={`transition-all duration-700 ease-out motion-reduce:transition-none ${className} ${
+      className={`transition-all duration-200 ease-out motion-reduce:transition-none ${className} ${
         visible ? "opacity-100 translate-x-0 translate-y-0 scale-100 blur-0" : `opacity-0 ${offset} ${hiddenFx}`
       }`}
       style={{ transitionDelay: `${delay}ms` }}
