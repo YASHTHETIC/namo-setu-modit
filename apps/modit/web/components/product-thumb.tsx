@@ -12,6 +12,8 @@ import { Package } from "lucide-react";
  */
 export function thumbUrl(src: string): string {
   if (!src.startsWith("/products/")) return src;
+  // Only png/jpg/webp have generated thumbs; avif/svg/etc. serve originals.
+  if (!/\.(png|jpe?g|webp)$/i.test(src)) return src;
   return "/thumbs" + src.replace(/\.(png|jpe?g|webp)$/i, ".webp");
 }
 

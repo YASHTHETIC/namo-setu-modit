@@ -1,5 +1,13 @@
-import { searchProducts as staticSearch, getProductById as staticGetById, fallbackImageFor } from "./product-data";
 import { env } from "./env";
+
+// Static catalog (1.45MB) loads lazily — these fallbacks only fire when the
+// API is unreachable/empty and must not weigh down every page bundle.
+type StaticCatalogModule = typeof import("./product-data");
+let staticModCache: StaticCatalogModule | null = null;
+async function loadStatic(): Promise<StaticCatalogModule> {
+  staticModCache ??= await import("./product-data");
+  return staticModCache;
+}
 
 // Single source of truth for the API base (production-first default lives
 // in ./env). Never read process.env directly here — Vercel builds without
@@ -116,7 +124,7 @@ function mapApiProduct(p: any): HybridProduct {
         : [];
       return urls.length > 0
         ? urls
-        : fallbackImageFor(p.name || p.slug || "", p.slug || "", p.category?.slug || "");
+        : (staticModCache?.fallbackImageFor(p.name || p.slug || "", p.slug || "", p.category?.slug || "") ?? []);
     })(),
     specifications: p.specification_json ? JSON.parse(p.specification_json) : {},
     features: [],
@@ -127,13 +135,13 @@ function mapApiProduct(p: any): HybridProduct {
 export async function fetchProductById(id: string): Promise<HybridProduct | null> {
   const apiData = await apiFetch<any>(`/modit/products/${encodeURIComponent(id)}`);
   if (apiData?.id) return mapApiProduct(apiData);
-  return staticGetById(id) || null;
+  return (await loadStatic()).getProductById(id) || null;
 }
 
 export async function searchProducts(query: string): Promise<HybridProduct[]> {
   const apiData = await apiFetch<any>(`/modit/products?search=${encodeURIComponent(query)}`);
   if (apiData?.items) return apiData.items.map(mapApiProduct);
-  return staticSearch(query);
+  return (await loadStatic()).searchProducts(query);
 }
 
 export interface CheckoutResult {

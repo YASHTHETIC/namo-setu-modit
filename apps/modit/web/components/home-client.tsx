@@ -30,11 +30,18 @@ import { useCartUi } from "@/lib/cart-ui";
 import { useProducts, useSearchProducts, type Product } from "@/lib/api-hooks";
 import { useNearestWarehouse } from "@/lib/modit-api";
 import { ActiveOrderBanner } from "@/components/active-order-banner";
-import { categories as allCategories } from "@/lib/product-data";
+import { categories as allCategories } from "@/lib/catalog-categories";
 import { CategoryTileIcon } from "@/components/modit-shell";
 import { SiteFooter } from "@/components/site-footer";
 import { BottomNav } from "@/components/bottom-nav";
-import { AiProjectKitsSection } from "@/components/ai-project-kits";
+import dynamic from "next/dynamic";
+
+// Below-fold section: lazy chunk (its catalog dependency must not weigh
+// down home's initial JS). Skeleton reserves height to avoid layout shift.
+const AiProjectKitsSection = dynamic(() => import("@/components/ai-project-kits").then((m) => m.AiProjectKitsSection), {
+  ssr: false,
+  loading: () => <div className="min-h-[320px] rounded-3xl bg-[#F0ECF9] animate-pulse" aria-hidden="true" />,
+});
 
 
 import { Magnetic } from "@/components/magnetic";

@@ -4,7 +4,51 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useProducts as useApiProducts, useProduct as useApiProduct, useCategories as useApiCategories, useBrands as useApiBrands, useUnits as useApiUnits } from "./modit-api";
 import { resolveProduct } from "./pricing";
-import { products as staticProducts, categories as staticCategories, getProductById, searchProducts, fallbackImageFor, type Product, type Category } from "./product-data";
+import type { Product, Category } from "./product-data";
+
+// The 1.45MB static catalog used to ride in every page's JS bundle via this
+// module. It now loads lazily (dynamic import) only as an offline/low-data
+// fallback — live API rows carry everything rendering needs. Hooks call
+// useStaticReady() so fallback-dependent renders refresh once it lands.
+type StaticCatalogModule = typeof import("./product-data");
+let staticModCache: StaticCatalogModule | null = null;
+let staticLoadPromise: Promise<StaticCatalogModule> | null = null;
+
+export function preloadStaticCatalog(): Promise<StaticCatalogModule> {
+  if (staticModCache) return Promise.resolve(staticModCache);
+  staticLoadPromise ??= import("./product-data").then((m) => {
+    staticModCache = m;
+    return m;
+  });
+  return staticLoadPromise;
+}
+
+const dynStatic = () => staticModCache;
+const dynProducts = (): Product[] => staticModCache?.products ?? [];
+const dynCategories = (): Category[] => (staticModCache?.categories ?? []) as Category[];
+
+function useStaticReady(): boolean {
+  const [ready, setReady] = useState(() => staticModCache !== null);
+  useEffect(() => {
+    if (staticModCache) {
+      setReady(true);
+      return;
+    }
+    let live = true;
+    // Deferred: live API rows render first paint; the static fallback
+    // catalog (offline/low-data insurance) arrives on idle, off-cycle.
+    const t = setTimeout(() => {
+      void preloadStaticCatalog().then(() => {
+        if (live) setReady(true);
+      });
+    }, 2500);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, []);
+  return ready;
+}
 
 const fastQueryOpts = { retry: false, staleTime: 30_000, gcTime: 60_000 } as const;
 
@@ -118,8 +162,8 @@ export function mapApiProductToFrontend(p: any, lookups?: CatalogLookups): Produ
   // counts and filters never silently go empty for real products.
   if (!categorySlug || !subSlug) {
     const staticMatch =
-      staticProducts.find((s) => p.sku && s.sku === p.sku) ??
-      staticProducts.find((s) => s.slug === p.slug);
+      dynProducts().find((s) => p.sku && s.sku === p.sku) ??
+      dynProducts().find((s) => s.slug === p.slug);
     if (staticMatch) {
       if (!categorySlug) {
         categorySlug = staticMatch.categorySlug;
@@ -142,9 +186,9 @@ export function mapApiProductToFrontend(p: any, lookups?: CatalogLookups): Produ
 
   const name = cleanName(String(p.name));
   const staticMatch =
-    staticProducts.find((s) => p.slug && s.slug === p.slug) ??
-    staticProducts.find((s) => p.sku && s.sku === p.sku) ??
-    staticProducts.find((s) => s.name && cleanName(s.name).toLowerCase() === name.toLowerCase());
+    dynProducts().find((s) => p.slug && s.slug === p.slug) ??
+    dynProducts().find((s) => p.sku && s.sku === p.sku) ??
+    dynProducts().find((s) => s.name && cleanName(s.name).toLowerCase() === name.toLowerCase());
 
   let images: string[] = [];
   if (Array.isArray(p.images) && p.images.length > 0) {
@@ -173,7 +217,7 @@ export function mapApiProductToFrontend(p: any, lookups?: CatalogLookups): Produ
     if (staticMatch && Array.isArray(staticMatch.images) && staticMatch.images.length > 0) {
       images = [...staticMatch.images];
     } else {
-      images = fallbackImageFor(name, String(p.slug ?? p.id ?? ""), categorySlug);
+      images = dynStatic()?.fallbackImageFor(name, String(p.slug ?? p.id ?? ""), categorySlug) ?? [];
     }
   }
 
@@ -235,7 +279,7 @@ export function mapApiProductToFrontend(p: any, lookups?: CatalogLookups): Produ
 
 function mapApiCategoryToFrontend(c: any): any {
   if (!c || typeof c !== "object" || !c.slug) return null;
-  const staticMatch = staticCategories.find((s) => s.slug === c.slug);
+  const staticMatch = dynCategories().find((s) => s.slug === c.slug);
   return {
     id: c.id,
     name: c.name ?? c.slug,
@@ -248,6 +292,7 @@ function mapApiCategoryToFrontend(c: any): any {
 }
 
 export function useProducts(params?: { search?: string; category_id?: string; brand_id?: string; category_slug?: string; brand_slug?: string; page?: number; page_size?: number; slim?: boolean }) {
+  const staticReady = useStaticReady();
   const apiQuery = useApiProducts(params);
   const lookups = useCatalogLookups();
   const raw = apiQuery.data as Product[] | { items?: unknown[]; did_you_mean?: string | null } | undefined;
@@ -259,12 +304,13 @@ export function useProducts(params?: { search?: string; category_id?: string; br
   const apiProducts = useMemo(
     () => rawItems.map((p) => mapApiProductToFrontend(p, lookups)).filter((p): p is Product => p !== null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [apiQuery.data, lookups]
+    [apiQuery.data, lookups, staticReady]
   );
 
   // Seamlessly merge live API products with the full 1,120-product static catalog
   // so buyers can always browse the entire catalog even while seeder syncs.
   const mergedProducts = useMemo(() => {
+    void staticReady; // re-merge when the lazy static catalog lands
     const apiMap = new Map<string, Product>();
     for (const p of apiProducts) {
       if (p.slug) apiMap.set(p.slug.toLowerCase(), p);
@@ -276,7 +322,7 @@ export function useProducts(params?: { search?: string; category_id?: string; br
     const combined: Product[] = [];
 
     // Walk full catalog: enriched live API data wins if present, otherwise catalog item
-    for (const sp of staticProducts) {
+    for (const sp of dynProducts()) {
       const match =
         (sp.slug && apiMap.get(sp.slug.toLowerCase())) ||
         (sp.sku && apiMap.get(sp.sku.toLowerCase())) ||
@@ -323,7 +369,7 @@ export function useProducts(params?: { search?: string; category_id?: string; br
     }
 
     return result;
-  }, [apiProducts, params?.search, params?.category_slug, params?.category_id, params?.brand_slug, params?.brand_id]);
+  }, [apiProducts, params?.search, params?.category_slug, params?.category_id, params?.brand_slug, params?.brand_id, staticReady]);
 
   const fallbackQuery = useQuery({
     queryKey: ["fallback", "products", params],
@@ -342,6 +388,7 @@ export function useProducts(params?: { search?: string; category_id?: string; br
 }
 
 export function useProduct(productId: string | undefined) {
+  useStaticReady();
   const apiQuery = useApiProduct(productId);
   const lookups = useCatalogLookups();
   const rawProduct = apiQuery.data as unknown;
@@ -350,7 +397,7 @@ export function useProduct(productId: string | undefined) {
 
   const findStatic = (id: string | undefined) => {
     if (!id) return null;
-    const s = getProductById(id) ?? staticProducts.find((p) => p.slug === id);
+    const s = dynStatic()?.getProductById(id) ?? dynProducts().find((p) => p.slug === id);
     return s ? resolveProduct(s) : null;
   };
   const fallbackQuery = useQuery({
@@ -370,6 +417,7 @@ export function useProduct(productId: string | undefined) {
 }
 
 export function useCategories() {
+  useStaticReady();
   const apiQuery = useApiCategories();
   const rawCategories = isArray(apiQuery.data) ? (apiQuery.data as unknown[]) : [];
   const apiCategories = rawCategories
@@ -381,7 +429,7 @@ export function useCategories() {
   // mismatch. Rank live categories into the curated order (new/unknown ones
   // appended, slug-sorted) so both sources render identically.
   if (apiCategories.length > 0) {
-    const rank = new Map(staticCategories.map((c, i) => [c.slug, i]));
+    const rank = new Map(dynCategories().map((c, i) => [c.slug, i]));
     apiCategories.sort((a, b) => {
       const ra = rank.get(a.slug) ?? Number.MAX_SAFE_INTEGER;
       const rb = rank.get(b.slug) ?? Number.MAX_SAFE_INTEGER;
@@ -391,7 +439,7 @@ export function useCategories() {
 
   const fallbackQuery = useQuery({
     queryKey: ["fallback", "categories"],
-    queryFn: () => staticCategories,
+    queryFn: async () => (await preloadStaticCatalog()).categories as unknown as Category[],
     ...fastQueryOpts,
     enabled: apiQuery.isError || (apiQuery.isSuccess && apiCategories.length === 0),
   });
@@ -402,10 +450,11 @@ export function useCategories() {
   if (fallbackQuery.isSuccess) {
     return { ...apiQuery, data: fallbackQuery.data, isFromApi: false, isSuccess: true, isPending: false };
   }
-  return { ...apiQuery, data: staticCategories, isFromApi: false };
+  return { ...apiQuery, data: dynCategories(), isFromApi: false };
 }
 
 export function useSearchProducts(query: string) {
+  useStaticReady();
   // Debounce network search: instant local results while typing,
   // one API request 150ms after the user pauses.
   const [debounced, setDebounced] = useState(query);
@@ -421,7 +470,7 @@ export function useSearchProducts(query: string) {
     .map((p) => mapApiProductToFrontend(p, lookups))
     .filter((p): p is Product => p !== null);
 
-  const fallbackResults = query.length >= 2 ? searchProducts(query) : [];
+  const fallbackResults = query.length >= 2 ? (dynStatic()?.searchProducts(query) ?? []) : [];
 
   if (apiQuery.isSuccess && apiResults.length > 0) {
     return { data: apiResults.slice(0, 8), isFromApi: true };
@@ -429,5 +478,4 @@ export function useSearchProducts(query: string) {
   return { data: fallbackResults.slice(0, 8), isFromApi: false };
 }
 
-export { staticProducts, staticCategories, searchProducts };
 export type { Product, Category };

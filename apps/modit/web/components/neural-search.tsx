@@ -5,7 +5,8 @@ import Image from "next/image";
 import { Search, X, ChevronRight, Sparkles, Truck, Package, Clock, TrendingUp } from "lucide-react";
 
 import { getSearchSuggestions, type SearchSuggestion } from "@/lib/search-suggestions";
-import { products } from "@/lib/product-data";
+import type { Product } from "@/lib/product-data";
+import { preloadStaticCatalog } from "@/lib/api-hooks";
 import { haptic } from "@/lib/haptics";
 
 /**
@@ -32,6 +33,9 @@ export function NeuralSearch({ className = "", placeholder = "Search materials, 
 
   // Recent searches (shared key with the classic search box) + trending.
   const [recents, setRecents] = useState<string[]>([]);
+  // Static catalog loads lazily on first focus (keeps 1.45MB out of the
+  // every-page bundle); suggestions light up as soon as it lands.
+  const [staticProducts, setStaticProducts] = useState<Product[] | null>(null);
   useEffect(() => {
     if (!focused) return;
     try {
@@ -40,6 +44,13 @@ export function NeuralSearch({ className = "", placeholder = "Search materials, 
     } catch {
       setRecents([]);
     }
+    let live = true;
+    void preloadStaticCatalog().then((m) => {
+      if (live) setStaticProducts(m.products as Product[]);
+    });
+    return () => {
+      live = false;
+    };
   }, [focused]);
 
   const saveRecent = useCallback((term: string) => {
@@ -60,7 +71,10 @@ export function NeuralSearch({ className = "", placeholder = "Search materials, 
     setRecents([]);
   }, []);
 
-  const suggestions = useMemo(() => getSearchSuggestions(query, products, 8), [query]);
+  const suggestions = useMemo(
+    () => (staticProducts ? getSearchSuggestions(query, staticProducts, 8) : []),
+    [query, staticProducts]
+  );
 
   const open = focused && suggestions.length > 0;
 

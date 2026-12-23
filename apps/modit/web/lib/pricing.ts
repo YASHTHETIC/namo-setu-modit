@@ -2,8 +2,36 @@
 
 import { useMemo } from "react";
 import type { Product, ProductVariant } from "./product-data.ts";
-import { getProductById, COMMON_EMULSION_SHADES } from "./product-data.ts";
 import type { Sale } from "./admin-store.ts";
+
+/** Shared Asian-Paints-style shade card applied to every tintable emulsion.
+ *  (Relocated from product-data.ts so pricing — imported by every card —
+ *  no longer drags the 1.45MB static catalog into the initial bundle.) */
+export const COMMON_EMULSION_SHADES: { name: string; code: string; family: string }[] = [
+  { name: "Soft Lilac", code: "#8A6FA0", family: "Purple" },
+  { name: "Off White", code: "#F4EEDB", family: "White" },
+  { name: "Sky Mist", code: "#D6E4F0", family: "Blue" },
+  { name: "White", code: "#FFFFFF", family: "White" },
+  { name: "Decimal White", code: "#F5F2EB", family: "White" },
+  { name: "Soft Cream", code: "#F5E6C8", family: "Cream" },
+  { name: "Lemon Chiffon", code: "#FFF44F", family: "Yellow" },
+  { name: "Sunbeam", code: "#F4C430", family: "Yellow" },
+  { name: "Sky Blue", code: "#87CEEB", family: "Blue" },
+  { name: "Ocean Blue", code: "#0077BE", family: "Blue" },
+  { name: "Navy Blue", code: "#000080", family: "Blue" },
+  { name: "Sea Green", code: "#2E8B57", family: "Green" },
+  { name: "Mint Green", code: "#98FF98", family: "Green" },
+  { name: "Bottle Green", code: "#006A4E", family: "Green" },
+  { name: "Rose Pink", code: "#FF007F", family: "Pink" },
+  { name: "Blush", code: "#DE5D83", family: "Pink" },
+  { name: "Peach", code: "#FFE5B4", family: "Pink" },
+  { name: "Light Grey", code: "#D3D3D3", family: "Grey" },
+  { name: "Ash Grey", code: "#B2BEB5", family: "Grey" },
+  { name: "Dark Grey", code: "#A9A9A9", family: "Grey" },
+  { name: "Terracotta", code: "#E2725B", family: "Earth" },
+  { name: "Walnut Brown", code: "#5C4033", family: "Earth" },
+  { name: "Beige", code: "#F5F5DC", family: "Earth" },
+];
 
 export interface DisplayProduct extends Product {
   onSale: boolean;
@@ -12,13 +40,6 @@ export interface DisplayProduct extends Product {
   hidden: boolean;
   defaultVariantId?: string;
   defaultVariant?: ProductVariant;
-}
-
-export function saleAppliesTo(sale: Sale, product: Product): boolean {
-  if (sale.scope === "all") return true;
-  if (sale.scope === "category") return sale.categorySlugs.includes(product.categorySlug);
-  if (sale.scope === "products") return sale.productIds.includes(product.id);
-  return false;
 }
 
 const PAINT_SUNDRY_RE = /\b(roller|brush|blades?|board|plaster|masking|tape|mixer|sanding\s*paper|sandpaper|thinner|turpentine|cloth|saree|dhoti|screws?|putty|white\s*cement|crack|filler|preservative)\b|^birla\s+white$/i;
@@ -375,59 +396,11 @@ export function useDisplayProducts(products: Product[]): DisplayProduct[] {
 
 /**
  * Current active sale — server-side sales engine is not launched yet, so
- * there is never a client-visible sale. Kept for the future integration point.
+ * there is never a client-visible sale. Kept for the future integration point
+ * (admin SaleBannerPreview reads it; always null until a sale is live).
  */
 export function useActiveSale(): Sale | null {
   return null;
-}
-
-export interface LiveSummary {
-  price: number;
-  mrp: number;
-  discount: number;
-  onSale: boolean;
-  saleName: string | null;
-  hidden: boolean;
-}
-
-/**
- * Live pricing for lightweight summary cards (home rails) that only carry
- * id + fallback price/mrp/discount. Falls back to the baked-in values when
- * the full product is unavailable.
- */
-export function useLiveSummary(
-  id: string,
-  fallback: { price: number; mrp: number; discount: number }
-): LiveSummary {
-  const full = getProductById(id);
-  if (!full) return { ...fallback, onSale: false, saleName: null, hidden: false };
-  const r = resolveProduct(full);
-  return {
-    price: r.price,
-    mrp: r.mrp,
-    discount: r.discount,
-    onSale: r.onSale,
-    saleName: r.saleName,
-    hidden: r.hidden,
-  };
-}
-
-/** Non-reactive version for event handlers. */
-export function getLiveSummary(
-  id: string,
-  fallback: { price: number; mrp: number; discount: number }
-): LiveSummary {
-  const full = getProductById(id);
-  if (!full) return { ...fallback, onSale: false, saleName: null, hidden: false };
-  const r = resolveProduct(full);
-  return {
-    price: r.price,
-    mrp: r.mrp,
-    discount: r.discount,
-    onSale: r.onSale,
-    saleName: r.saleName,
-    hidden: r.hidden,
-  };
 }
 
 /** Label + count for the card button, e.g. "4 Options" / "20 Colours". */

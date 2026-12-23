@@ -11,8 +11,9 @@ import { Bath, Bell, ChevronDown, ChevronRight, Droplets, GitCompare, Hammer, He
 
 import { useCartStore } from "@/lib/cart-store";
 
-import { categories, products, type Product } from "@/lib/product-data";
-import { useSearchProducts, useCategories } from "@/lib/api-hooks";
+import { categories } from "@/lib/catalog-categories";
+import type { Product } from "@/lib/product-data";
+import { useSearchProducts, useCategories, preloadStaticCatalog } from "@/lib/api-hooks";
 import { useDisplayProducts } from "@/lib/pricing";
 import { useRotatingText, SEARCH_HINTS } from "@/lib/use-rotating-text";
 import { ModitLogo } from "@/components/modit-logo";
@@ -93,9 +94,26 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
   const { data: apiCategories = [] } = useCategories();
   const categoriesList = (apiCategories.length > 0 ? apiCategories : categories) as typeof categories;
 
+  // Instant local suggestions: lazy static catalog on first search intent,
+  // live API results until/if it lands. Keeps the 1.45MB catalog out of the
+  // every-page bundle (shell previously imported it statically).
+  const [staticForSuggestions, setStaticForSuggestions] = useState<Product[] | null>(null);
+  useEffect(() => {
+    if (searchQuery.trim().length < 1 || staticForSuggestions) return;
+    let live = true;
+    void preloadStaticCatalog().then((m) => {
+      if (live) setStaticForSuggestions(m.products as Product[]);
+    });
+    return () => {
+      live = false;
+    };
+  }, [searchQuery, staticForSuggestions]);
   const suggestions = useMemo(
-    () => (searchQuery.trim().length >= 1 ? getSearchSuggestions(searchQuery, products, 6) : []),
-    [searchQuery]
+    () =>
+      searchQuery.trim().length >= 1
+        ? getSearchSuggestions(searchQuery, staticForSuggestions ?? (apiSearchResults as Product[]), 6)
+        : [],
+    [searchQuery, staticForSuggestions, apiSearchResults]
   );
 
   const searchRef = useRef<HTMLDivElement>(null);
