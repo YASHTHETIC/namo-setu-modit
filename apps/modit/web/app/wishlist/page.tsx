@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { thumbUrl } from "@/components/product-thumb";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@foundation/ui";
@@ -164,12 +165,13 @@ export default function WishlistPage() {
                 <Link href={productLink(product)} className="relative block h-full w-full z-10">
                   {product.images[0] ? (
                     <Image
-                      src={product.images[0]}
+                      src={thumbUrl(product.images[0])}
                       alt={product.name}
                       fill
-                      sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                      quality={85}
+                      sizes="(max-width: 500px) 46vw, (max-width: 768px) 31vw, 20vw"
+                      quality={75}
                       loading="lazy"
+                      decoding="async"
                       draggable={false}
                       className="object-contain p-2"
                     />

@@ -9,6 +9,7 @@ import { useCartStore } from "@/lib/cart-store";
 import { useAddToCart } from "@/lib/use-add-to-cart";
 import { useDisplayProducts } from "@/lib/pricing";
 import { formatINR, productLink } from "@/lib/utils";
+import { thumbUrl } from "@/components/product-thumb";
 import { VariantOptionsModal, optionsLabel } from "@/components/variant-options-modal";
 import { Particles3DVfx } from "@/components/particles-3d-vfx";
 
@@ -167,7 +168,7 @@ export function FlashDeals() {
             return (
               <div
                 key={product.id}
-                className="w-[144px] sm:w-[168px] md:w-[180px] xl:w-[196px] flex-shrink-0 flex flex-col snap-start bg-[#0b0318]/85 backdrop-blur-xl border border-white/15 rounded-2xl overflow-hidden hover:border-[#F8CB46]/80 hover:shadow-[0_20px_40px_-6px_rgba(0,0,0,0.6)] hover:-translate-y-1.5 transition-all duration-300 group specular-sheen"
+                className="w-[144px] sm:w-[168px] md:w-[180px] xl:w-[196px] flex-shrink-0 flex flex-col snap-start bg-[#0b0318]/95 border border-white/15 rounded-2xl overflow-hidden hover:border-[#F8CB46]/80 hover:shadow-[0_20px_40px_-6px_rgba(0,0,0,0.6)] hover:-translate-y-1.5 transition-all duration-300 group specular-sheen"
               >
                 {/* Elevated Uniform Frosted Studio Showcase Pad */}
                 <Link
@@ -178,12 +179,13 @@ export function FlashDeals() {
                   {product.images[0] ? (
                     <div className="relative h-full w-full flex items-center justify-center">
                       <Image
-                        src={product.images[0]}
+                        src={thumbUrl(product.images[0])}
                         alt={product.name}
                         fill
-                        sizes="(max-width: 640px) 172px, 232px"
-                        quality={85}
+                        sizes="(max-width: 640px) 144px, 196px"
+                        quality={75}
                         loading="lazy"
+                        decoding="async"
                         draggable={false}
                         className="object-contain p-1.5 transition-transform duration-300 group-hover/thumb:scale-105"
                       />

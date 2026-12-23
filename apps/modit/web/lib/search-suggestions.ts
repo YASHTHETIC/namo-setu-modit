@@ -1,4 +1,5 @@
-import { products, categories, type Product } from "./product-data.ts";
+import { categories } from "./catalog-categories.ts";
+import type { Product } from "./product-data.ts";
 
 export interface SearchSuggestion {
   text: string;
@@ -47,7 +48,7 @@ const POPULAR_QUERY_PRESETS: { keyword: string; text: string; query: string; ima
  * Each suggestion contains a thumbnail image, clean query text,
  * and high relevance.
  */
-export function getSearchSuggestions(rawQuery: string, catalog: Product[] = products, limit = 6): SearchSuggestion[] {
+export function getSearchSuggestions(rawQuery: string, catalog: Product[] = [], limit = 6): SearchSuggestion[] {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return [];
 

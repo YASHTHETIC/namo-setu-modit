@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import Image from "next/image";
+import { thumbUrl } from "@/components/product-thumb";
 import { Search, X, ChevronRight, Sparkles, Truck, Package, Clock, TrendingUp } from "lucide-react";
 
 import { getSearchSuggestions, type SearchSuggestion } from "@/lib/search-suggestions";
@@ -220,7 +221,7 @@ export function NeuralSearch({ className = "", placeholder = "Search materials, 
               <div className="flex items-center gap-3">
                 {s.image ? (
                   <div className="product-thumb-blend relative h-10 w-10 flex-shrink-0 rounded-lg overflow-hidden border border-[#EDE7F6] bg-[#F8F6FC] flex items-center justify-center">
-                    <Image src={s.image} alt={s.text} width={40} height={40} sizes="48px" className="h-full w-full object-contain p-0.5" loading="eager" />
+                    <Image src={thumbUrl(s.image)} alt={s.text} width={40} height={40} sizes="48px" className="h-full w-full object-contain p-0.5" loading="eager" decoding="async" />
                   </div>
                 ) : (
                   <div className="h-10 w-10 flex-shrink-0 rounded-lg flex items-center justify-center border border-[#EDE7F6] bg-[#F0ECF9] text-[#7CB518] font-black">

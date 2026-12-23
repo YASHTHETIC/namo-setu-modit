@@ -1,14 +1,16 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
+import { thumbUrl } from "@/components/product-thumb";
 import { Sparkles, Droplets, Paintbrush, Lightbulb, Grid3X3, Layers, Check, ShoppingCart, ArrowRight, X, CheckCircle2, ShieldCheck } from "lucide-react";
 import { useCartStore } from "@/lib/cart-store";
 import { useToast } from "@foundation/ui";
 import { formatINR2 } from "@/lib/utils";
 import { isPaintProduct } from "@/lib/pricing";
 
-import { resolveKit, findKitsByQuery, type ProjectKit, type ResolvedKit } from "@/lib/ai-kits";
+import { useProducts, preloadStaticCatalog, type Product } from "@/lib/api-hooks";
+import { resolveKitFromCatalog, findKitsByQuery, type ProjectKit, type ResolvedKit } from "@/lib/ai-kits-core";
 
 const ICON_MAP = {
   Droplets,
@@ -29,6 +31,26 @@ const PROMPT_CHIPS = [
 export function AiProjectKitsSection() {
   const toast = useToast();
   const addItem = useCartStore((s) => s.addItem);
+  const { data: liveProducts = [] } = useProducts({ page_size: 2000, slim: true });
+  const [staticProducts, setStaticProducts] = useState<Product[]>([]);
+  const catalog = useMemo(() => {
+    const live = liveProducts as Product[];
+    return staticProducts.length > 0 ? [...live, ...staticProducts] : live;
+  }, [liveProducts, staticProducts]);
+  useEffect(() => {
+    let alive = true;
+    const ric = typeof window !== "undefined"
+      ? (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback
+      : undefined;
+    const load = () => {
+      void preloadStaticCatalog().then((m) => {
+        if (alive) setStaticProducts(m.products);
+      });
+    };
+    if (typeof ric === "function") ric(load, { timeout: 6000 });
+    else setTimeout(load, 4000);
+    return () => { alive = false; };
+  }, []);
 
   const [activeQuery, setActiveQuery] = useState("");
   const [selectedKit, setSelectedKit] = useState<ProjectKit | null>(null);
@@ -45,12 +67,12 @@ export function AiProjectKitsSection() {
   // When a kit is selected for modal customization
   const activeResolved = useMemo<ResolvedKit | null>(() => {
     if (!selectedKit) return null;
-    return resolveKit(selectedKit);
-  }, [selectedKit]);
+    return resolveKitFromCatalog(selectedKit, catalog);
+  }, [selectedKit, catalog]);
 
   // Open modal and initialize checked states & default quantities
   const handleOpenKit = (kit: ProjectKit) => {
-    const resolved = resolveKit(kit);
+    const resolved = resolveKitFromCatalog(kit, catalog);
     const initialChecked: Record<string, boolean> = {};
     const initialQty: Record<string, number> = {};
 
@@ -178,7 +200,7 @@ export function AiProjectKitsSection() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {visibleKits.map((kit) => {
             const Icon = ICON_MAP[kit.iconName] ?? Sparkles;
-            const resolved = resolveKit(kit);
+            const resolved = resolveKitFromCatalog(kit, catalog);
 
             return (
               <div
@@ -221,10 +243,12 @@ export function AiProjectKitsSection() {
                       >
                         {item.product.images?.[0] ? (
                           <Image
-                            src={item.product.images[0]}
+                            src={thumbUrl(item.product.images[0])}
                             alt={item.product.name}
                             fill
-                            sizes="36px"
+                            sizes="44px"
+                            loading="lazy"
+                            decoding="async"
                             className="object-contain p-0.5"
                           />
                         ) : (
@@ -373,10 +397,12 @@ export function AiProjectKitsSection() {
                     <div className="product-thumb-blend relative h-12 w-12 rounded-lg bg-[#F8F6FC] border border-[#DDD6EE] p-1 flex-shrink-0 overflow-hidden">
                       {item.product.images?.[0] ? (
                         <Image
-                          src={item.product.images[0]}
+                          src={thumbUrl(item.product.images[0])}
                           alt={item.product.name}
                           fill
                           sizes="48px"
+                          loading="lazy"
+                          decoding="async"
                           className="object-contain p-0.5"
                         />
                       ) : (

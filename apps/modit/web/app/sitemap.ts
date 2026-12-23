@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { categories } from "@/lib/product-data";
+import { categories } from "@/lib/catalog-categories";
 import { indexableProducts } from "@/lib/seo-product";
 
 const SITE_URL =

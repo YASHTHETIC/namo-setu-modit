@@ -326,16 +326,24 @@ server {
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
     gzip on;
+    gzip_min_length 1024;
+    gzip_comp_level 5;
     gzip_types text/css application/javascript application/json image/svg+xml;
     location /_next/static/ {
         alias ${APP_DIR}/apps/modit/web/.next/static/;
         expires 1y;
         add_header Cache-Control "public, immutable";
     }
-    location ~* ^/(products|thumbs)/.+\.(png|jpe?g|webp|svg|gif|ico|avif)$ {
-        # Serve catalog images + thumbs straight from disk — proxying them
-        # through Next starved the app process under image load (blank
-        # tiles, 15s+ favicon stalls). Optimizer URLs (/_next/image) unchanged.
+    location ~* ^/thumbs/.+\.webp$ {
+        root ${APP_DIR}/apps/modit/web/public;
+        expires 30d;
+        add_header Cache-Control "public, max-age=2592000, stale-while-revalidate=86400";
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files \$uri =404;
+    }
+    location ~* ^/products/.+\.(png|jpe?g|webp|svg|gif|ico|avif)$ {
+        # Serve catalog images straight from disk — proxying them through Next
+        # starved the app process under image load (blank tiles, 15s+ stalls).
         root ${APP_DIR}/apps/modit/web/public;
         expires 7d;
         add_header Cache-Control "public, max-age=604800";
@@ -397,16 +405,24 @@ server {
     add_header X-Frame-Options "SAMEORIGIN" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     gzip on;
+    gzip_min_length 1024;
+    gzip_comp_level 5;
     gzip_types text/css application/javascript application/json image/svg+xml;
     location /_next/static/ {
         alias ${APP_DIR}/apps/modit/web/.next/static/;
         expires 1y;
         add_header Cache-Control "public, immutable";
     }
-    location ~* ^/(products|thumbs)/.+\.(png|jpe?g|webp|svg|gif|ico|avif)$ {
-        # Serve catalog images + thumbs straight from disk — proxying them
-        # through Next starved the app process under image load (blank
-        # tiles, 15s+ favicon stalls). Optimizer URLs (/_next/image) unchanged.
+    location ~* ^/thumbs/.+\.webp$ {
+        root ${APP_DIR}/apps/modit/web/public;
+        expires 30d;
+        add_header Cache-Control "public, max-age=2592000, stale-while-revalidate=86400";
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files \$uri =404;
+    }
+    location ~* ^/products/.+\.(png|jpe?g|webp|svg|gif|ico|avif)$ {
+        # Serve catalog images straight from disk — proxying them through Next
+        # starved the app process under image load (blank tiles, 15s+ stalls).
         root ${APP_DIR}/apps/modit/web/public;
         expires 7d;
         add_header Cache-Control "public, max-age=604800";

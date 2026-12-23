@@ -1281,7 +1281,8 @@ function ProductCard({ product, eager = false }: { product: Product; onAddToCart
                 fill
                 sizes="(max-width: 500px) 46vw, (max-width: 768px) 31vw, (max-width: 1280px) 23vw, 210px"
                 loading={eager ? "eager" : "lazy"}
-                quality={85}
+                decoding="async"
+                quality={75}
                 draggable={false}
                 className="object-contain p-1 card3d-img"
               />
@@ -1438,7 +1439,8 @@ function ProductListCard({ product, eager = false }: { product: Product; onAddTo
                 fill
                 sizes="(max-width: 640px) 144px, 176px"
                 loading={eager ? "eager" : "lazy"}
-                quality={85}
+                decoding="async"
+                quality={75}
                 draggable={false}
                 className="object-contain p-1.5"
               />

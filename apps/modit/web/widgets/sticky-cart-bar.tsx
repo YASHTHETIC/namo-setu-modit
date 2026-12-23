@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { thumbUrl } from "@/components/product-thumb";
 import { X, ArrowRight } from "lucide-react";
 import { useCartStore } from "@/lib/cart-store";
 import { useCartUi } from "@/lib/cart-ui";
@@ -53,7 +54,7 @@ export function StickyCartBar({ itemCount, total }: StickyCartBarProps) {
         {lastItem && (
           <div className="product-thumb-blend h-11 w-11 rounded-xl bg-[#F8F6FC] border border-white/25 overflow-hidden p-0.5 flex items-center justify-center flex-shrink-0 group-hover/cart:scale-105 transition-transform duration-300 shadow-inner">
             {lastItem.product.images?.[0] ? (
-              <Image src={lastItem.product.images[0]} alt="" width={44} height={44} loading="lazy" className="h-full w-full object-contain" />
+              <Image src={thumbUrl(lastItem.product.images[0])} alt="" width={44} height={44} loading="lazy" decoding="async" className="h-full w-full object-contain" />
             ) : (
               <div className="h-full w-full flex items-center justify-center text-tiny text-white/40">📦</div>
             )}

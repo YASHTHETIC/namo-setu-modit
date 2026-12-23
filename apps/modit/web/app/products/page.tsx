@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { categories } from "@/lib/product-data";
+import { categories } from "@/lib/catalog-categories";
 
 import ProductsPageClient from "./products-page-client";
 

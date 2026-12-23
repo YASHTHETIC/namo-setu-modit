@@ -26,6 +26,7 @@ export function fetchOrderDetail(orderId: string) {
 }
 
 const fastQueryOpts = { retry: false, staleTime: 30_000, gcTime: 60_000 } as const;
+const catalogQueryOpts = { retry: false, staleTime: 5 * 60_000, gcTime: 15 * 60_000 } as const;
 
 export const moditKeys = {
   all: ["modit"] as const,
@@ -108,7 +109,7 @@ export function useProducts(params?: { search?: string; category_id?: string; br
     queryKey: moditKeys.products(params),
     // react-query aborts the in-flight request on key change/unmount via signal.
     queryFn: ({ signal }) => listProductsPaged(params, signal),
-    ...fastQueryOpts,
+    ...catalogQueryOpts,
   });
 }
 

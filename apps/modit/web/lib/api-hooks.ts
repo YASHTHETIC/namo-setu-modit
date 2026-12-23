@@ -37,11 +37,20 @@ function useStaticReady(): boolean {
     let live = true;
     // Deferred: live API rows render first paint; the static fallback
     // catalog (offline/low-data insurance) arrives on idle, off-cycle.
-    const t = setTimeout(() => {
+    const load = () => {
       void preloadStaticCatalog().then(() => {
         if (live) setReady(true);
       });
-    }, 2500);
+    };
+    const ric = typeof window !== "undefined" ? (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }).requestIdleCallback : undefined;
+    if (typeof ric === "function") {
+      const id = ric(load, { timeout: 10000 });
+      return () => {
+        live = false;
+        (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(id);
+      };
+    }
+    const t = setTimeout(load, 8000);
     return () => {
       live = false;
       clearTimeout(t);

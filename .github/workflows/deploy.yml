@@ -43,6 +43,7 @@ jobs:
             cd /opt/modit
             git pull --ff-only
             npm install --legacy-peer-deps --no-audit --no-fund
+            rm -rf apps/modit/web/.next
             npm run build --workspace=@modit/web
             .venv/bin/pip install -q -r backend/requirements.txt
             .venv/bin/python -m alembic -c backend/alembic.ini upgrade head
