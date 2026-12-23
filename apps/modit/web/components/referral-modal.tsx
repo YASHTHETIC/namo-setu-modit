@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Gift, Copy, Check, Share2, X } from "lucide-react";
 import { useWalletStore } from "@/lib/wallet-store";
+import { useModalBehavior } from "@/lib/use-modal-behavior";
 
 interface ReferralModalProps {
   open: boolean;
@@ -12,6 +13,7 @@ interface ReferralModalProps {
 export function ReferralModal({ open, onClose }: ReferralModalProps) {
   const { referralCode } = useWalletStore();
   const [copied, setCopied] = useState(false);
+  useModalBehavior(open, onClose);
 
   if (!open) return null;
 

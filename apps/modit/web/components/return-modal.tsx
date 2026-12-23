@@ -5,6 +5,7 @@ import { X, Check, RotateCcw, Minus, Plus } from "lucide-react";
 import { useReturnStore, RETURN_REASONS, type ReturnItem } from "@/lib/return-store";
 import { useCreateReturn } from "@/lib/modit-api";
 import { notifyOrderEvent } from "@/lib/order-notifications";
+import { useModalBehavior } from "@/lib/use-modal-behavior";
 import { onlyDigits } from "@/lib/utils";
 
 export interface ReturnableItem {
@@ -39,6 +40,7 @@ export function ReturnModal({ open, onClose, orderId, purchaseOrderId, items, on
 
   const createReturnLocal = useReturnStore((s) => s.createReturn);
   const createReturnApi = useCreateReturn();
+  useModalBehavior(open, onClose);
 
   if (!open) return null;
 

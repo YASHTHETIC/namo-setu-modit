@@ -6,10 +6,12 @@ import { useRequireLogin } from "@/lib/use-auth";
 import { FolderOpen, Plus, X, Calendar, IndianRupee } from "lucide-react";
 import { Button, Input, Textarea, Card, EmptyState, FormRow, StatusPill } from "@/lib/modit-ui";
 import { useToast } from "@foundation/ui";
+import { useModalBehavior } from "@/lib/use-modal-behavior";
 
 export default function ProjectsPage() {
   const toast = useToast();
   const [showCreateModal, setShowCreateModal] = useState(false);
+  useModalBehavior(showCreateModal, () => setShowCreateModal(false));
   const [newProject, setNewProject] = useState({ name: "", notes: "", budget_amount: "" });
   const { data: projects } = useProjects();
   const createProject = useCreateProject();

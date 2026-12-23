@@ -17,6 +17,7 @@ import { ProductThumb } from "@/components/product-thumb";
 import { resolveProduct, isPaintProduct, type DisplayProduct } from "@/lib/pricing";
 import { VariantOptionsModal } from "@/components/variant-options-modal";
 import { BorderBeam } from "@/components/border-beam";
+import { useModalBehavior } from "@/lib/use-modal-behavior";
 
 /**
  * Blinkit-style quick cart drawer (DisplayCartItem architecture, MODIT theme):
@@ -69,18 +70,7 @@ export function CartDrawer() {
     }
   };
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeDrawer();
-    };
-    document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [open, closeDrawer]);
+  useModalBehavior(open, closeDrawer);
 
   if (!open) return null;
 

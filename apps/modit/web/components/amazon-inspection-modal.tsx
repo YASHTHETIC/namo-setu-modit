@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, MouseEvent, TouchEvent } from "react";
 import Image from "next/image";
 import { X, ZoomIn, ZoomOut, Box, Check, ShoppingCart, Package } from "lucide-react";
 import { formatINR2 } from "@/lib/utils";
+import { useModalBehavior } from "@/lib/use-modal-behavior";
 
 interface AmazonInspectionModalProps {
   open: boolean;
@@ -66,15 +67,8 @@ export function AmazonInspectionModal({
     setActiveIndex(initialImageIndex);
   }, [initialImageIndex]);
 
-  // Handle keyboard ESC to close
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
+  // Lock background scroll and close on Escape
+  useModalBehavior(open, onClose);
 
   if (!open) return null;
 

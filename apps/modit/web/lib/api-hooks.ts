@@ -300,9 +300,13 @@ function mapApiCategoryToFrontend(c: any): any {
   };
 }
 
-export function useProducts(params?: { search?: string; category_id?: string; brand_id?: string; category_slug?: string; brand_slug?: string; page?: number; page_size?: number; slim?: boolean }) {
+export function useProducts(
+  params?: { search?: string; category_id?: string; brand_id?: string; category_slug?: string; brand_slug?: string; page?: number; page_size?: number; slim?: boolean },
+  options?: { enabled?: boolean },
+) {
+  const enabled = options?.enabled ?? true;
   const staticReady = useStaticReady();
-  const apiQuery = useApiProducts(params);
+  const apiQuery = useApiProducts(params, { enabled });
   const lookups = useCatalogLookups();
   const raw = apiQuery.data as Product[] | { items?: unknown[]; did_you_mean?: string | null } | undefined;
   const rawItems = isArray(raw) ? raw : (raw?.items ?? []);
@@ -384,7 +388,7 @@ export function useProducts(params?: { search?: string; category_id?: string; br
     queryKey: ["fallback", "products", params],
     queryFn: () => mergedProducts,
     ...fastQueryOpts,
-    enabled: apiQuery.isError || (apiQuery.isSuccess && apiProducts.length === 0),
+    enabled: enabled && (apiQuery.isError || (apiQuery.isSuccess && apiProducts.length === 0)),
   });
 
   if (apiQuery.isSuccess) {

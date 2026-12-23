@@ -88,6 +88,7 @@ export default function HomeClient() {
   useModalBehavior(showPincodeModal, () => setShowPincodeModal(false));
   useModalBehavior(showSearch, () => { setShowSearch(false); setSearchQuery(""); setHighlightIdx(-1); });
   const [showMenu, setShowMenu] = useState(false);
+  useModalBehavior(showMenu, () => setShowMenu(false));
   const [searchQuery, setSearchQuery] = useState("");
   const { pincode: ctxPincode, setPincode: setContextPincode, coords } = usePincode();
   const { data: nearest } = useNearestWarehouse(coords?.lat, coords?.lng);

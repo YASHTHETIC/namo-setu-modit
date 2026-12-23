@@ -28,6 +28,7 @@ import { getSearchSuggestions } from "@/lib/search-suggestions";
 import { SiteFooter } from "@/components/site-footer";
 import { useHideOnScroll } from "@/lib/use-hide-on-scroll";
 import { SaleBanner } from "@/components/sale-banner";
+import { useModalBehavior } from "@/lib/use-modal-behavior";
 
 
 /** Trade icon per category slug (mega menu + mobile menu). Falls back to Package. */
@@ -156,7 +157,6 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
       if (event.key === "Escape") {
         setShowSearch(false);
         setShowUserMenu(false);
-        setShowMobileMenu(false);
       }
     }
     document.addEventListener("mousedown", handleClick);
@@ -166,6 +166,9 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
       document.removeEventListener("keydown", handleKey);
     };
   }, []);
+
+  useModalBehavior(showMobileMenu, () => setShowMobileMenu(false));
+  useModalBehavior(showMobileSearch, () => { setShowMobileSearch(false); setShowSearch(false); setSearchQuery(""); });
 
   useEffect(() => {
     setShowUserMenu(false);
@@ -502,9 +505,11 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
                 </button>
               </div>
               <div className="p-4">
-                <Link href="/auth" className="btn-gold w-full justify-center">
-                  Sign in
-                </Link>
+                {!loggedIn && (
+                  <Link href="/auth" onClick={() => setShowMobileMenu(false)} className="btn-gold w-full justify-center">
+                    Sign in
+                  </Link>
+                )}
                 <div className="mt-4 grid gap-2">
                   {megaMenuItems.map((category) => (
                     <Link
@@ -553,7 +558,7 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter") submitSearch(); else if (e.key === "Escape") { setShowMobileSearch(false); setSearchQuery(""); } }}
+                  onKeyDown={(e) => { if (e.key === "Enter") submitSearch(); else if (e.key === "Escape") { setShowMobileSearch(false); setShowSearch(false); setSearchQuery(""); } }}
                   placeholder={searchHint}
                   autoFocus
                   className="w-full h-12 rounded-xl bg-white/10 border border-white/10 pl-10 pr-10 text-body-lg text-white placeholder:text-white/40 focus:outline-none focus:border-[#7CB518] transition-colors"

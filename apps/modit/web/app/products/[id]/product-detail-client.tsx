@@ -200,7 +200,8 @@ export default function ProductDetailPage({
   // Related/bought-together rails: one small category-scoped query instead
   // of dragging the whole catalog (page_size 2000) into every PDP.
   const { data: categoryProducts = [] } = useProducts(
-    product ? { category_slug: product.categorySlug, page_size: 14, slim: true } : undefined
+    product ? { category_slug: product.categorySlug, page_size: 14, slim: true } : undefined,
+    { enabled: Boolean(product?.categorySlug) }
   );
   const categoryList = categoryProducts as Product[];
 

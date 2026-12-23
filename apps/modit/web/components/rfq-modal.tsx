@@ -6,6 +6,7 @@ import { X, Send, Check } from "lucide-react";
 import { useToast } from "@foundation/ui";
 import { notifyOrderEvent } from "@/lib/order-notifications";
 import { useRequireLogin } from "@/lib/use-auth";
+import { useModalBehavior } from "@/lib/use-modal-behavior";
 
 interface RFQModalProps {
   open: boolean;
@@ -24,6 +25,7 @@ export function RFQModal({ open, onClose, productName, sku }: RFQModalProps) {
   const [submitted, setSubmitted] = useState(false);
   const createRFQ = useCreateRFQ();
   const requireLogin = useRequireLogin();
+  useModalBehavior(open, onClose);
 
   if (!open) return null;
 

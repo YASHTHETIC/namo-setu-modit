@@ -8,6 +8,7 @@ import { useCartStore } from "@/lib/cart-store";
 import { useToast } from "@foundation/ui";
 import { formatINR2 } from "@/lib/utils";
 import { isPaintProduct } from "@/lib/pricing";
+import { useModalBehavior } from "@/lib/use-modal-behavior";
 
 import { useProducts, preloadStaticCatalog, type Product } from "@/lib/api-hooks";
 import { resolveKitFromCatalog, findKitsByQuery, type ProjectKit, type ResolvedKit } from "@/lib/ai-kits-core";
@@ -54,6 +55,7 @@ export function AiProjectKitsSection() {
 
   const [activeQuery, setActiveQuery] = useState("");
   const [selectedKit, setSelectedKit] = useState<ProjectKit | null>(null);
+  useModalBehavior(Boolean(selectedKit), () => setSelectedKit(null));
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
   const [kitQuantities, setKitQuantities] = useState<Record<string, number>>({});
   const [kitScale, setKitScale] = useState(1);

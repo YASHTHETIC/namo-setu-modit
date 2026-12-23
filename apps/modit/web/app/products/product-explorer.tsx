@@ -23,6 +23,7 @@ import { useLongPress } from "@/lib/use-long-press";
 import { haptic } from "@/lib/haptics";
 import { PullRefreshIndicator } from "@/components/pull-refresh-indicator";
 import { ProductCard3D } from "@/components/product-card-3d";
+import { useModalBehavior } from "@/lib/use-modal-behavior";
 
 type SortOption = "relevance" | "price-asc" | "price-desc" | "rating" | "discount" | "newest";
 type ViewMode = "grid" | "list";
@@ -124,7 +125,7 @@ function ProductsContent() {
     setPriceRange(min >= 0 && max > 0 && max >= min ? [min, max] : [0, 100000]);
     setMinRating(Number(searchParams.get("rating")) || 0);
     const urlSort = searchParams.get("sort") as SortOption;
-    if (urlSort) setSort(urlSort);
+    setSort(urlSort || "relevance");
   }, [searchParams]);
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [showFilters] = useState(true);
@@ -140,21 +141,8 @@ function ProductsContent() {
     prevCategory.current = selectedCategory;
   }, [selectedCategory]);
 
-  // Filter sheet behavior: lock background scroll while open (iOS scroll
-  // bleed otherwise) and close on Escape.
-  useEffect(() => {
-    if (!showMobileFilter) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowMobileFilter(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [showMobileFilter]);
+  // Filter sheet behavior: shared ref-counted scroll lock + Escape close.
+  useModalBehavior(showMobileFilter, () => setShowMobileFilter(false));
 
   // State → URL (debounced, replaceState — no router round-trip, no refresh):
   // filtered views become address-bar real and shareable.
@@ -259,23 +247,46 @@ function ProductsContent() {
   const hasMoreProducts = filteredProducts.length > visibleCount;
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
-  // Reset paging only when the actual filters change (signature string),
-  // never on array-identity churn upstream.
+  // Preserve loaded batch across Back/Return from a product page so the
+  // list height never collapses and triggers a scroll jump; still reset
+  // to PAGE_SIZE when the user actually changes filters.
   const filterSig = [
     search, effectiveSearch, selectedCategory, selectedSub,
     selectedBrands.join(","), priceRange[0], priceRange[1],
     minRating, inStockOnly, sort,
   ].join("|");
+  const lastFilterSigRef = useRef<string | null>(null);
   useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
+    const key = `modit_products_visible:${filterSig}`;
+    if (lastFilterSigRef.current === null) {
+      lastFilterSigRef.current = filterSig;
+      try {
+        const saved = Number(sessionStorage.getItem(key) || 0);
+        if (saved > PAGE_SIZE) {
+          setVisibleCount(saved);
+          return;
+        }
+      } catch { /* ignore storage errors */ }
+      setVisibleCount(PAGE_SIZE);
+      return;
+    }
+    if (lastFilterSigRef.current !== filterSig) {
+      lastFilterSigRef.current = filterSig;
+      setVisibleCount(PAGE_SIZE);
+      try { sessionStorage.removeItem(key); } catch { /* ignore */ }
+    }
   }, [filterSig]);
 
   const showMoreProducts = useCallback(() => {
     if (isLoadingBatch) return;
     setIsLoadingBatch(true);
-    setVisibleCount((c) => Math.min(c + PAGE_SIZE, filteredProducts.length));
+    setVisibleCount((c) => {
+      const next = Math.min(c + PAGE_SIZE, filteredProducts.length);
+      try { sessionStorage.setItem(`modit_products_visible:${filterSig}`, String(next)); } catch { /* ignore */ }
+      return next;
+    });
     setIsLoadingBatch(false);
-  }, [filteredProducts.length, isLoadingBatch]);
+  }, [filteredProducts.length, isLoadingBatch, filterSig]);
 
   useEffect(() => {
     if (!hasMoreProducts || isLoadingBatch) return;

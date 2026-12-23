@@ -7,6 +7,7 @@ import { useCartStore } from "@/lib/cart-store";
 import { useToast } from "@foundation/ui";
 import { formatINR2 } from "@/lib/utils";
 import type { DisplayProduct } from "@/lib/pricing";
+import { useModalBehavior } from "@/lib/use-modal-behavior";
 
 interface AiRoomVisualizerProps {
   open: boolean;
@@ -102,6 +103,8 @@ export function AiRoomVisualizer({
       if (match) setSelectedShadeHex(match.code);
     }
   }, [initialShade, product.shades]);
+
+  useModalBehavior(open, onClose);
 
   if (!open) return null;
 

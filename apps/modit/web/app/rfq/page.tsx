@@ -10,11 +10,13 @@ import { Button, Input, Textarea, Card, EmptyState, LoadingSpinner, FormRow, Sta
 import { useToast } from "@foundation/ui";
 import { PaperListUploader } from "@/components/paper-list-uploader";
 import { Truckload3DSimulator } from "@/components/truckload-3d-simulator";
+import { useModalBehavior } from "@/lib/use-modal-behavior";
 
 export default function RFQPage() {
   const toast = useToast();
   const { data: me, loggedIn } = useCurrentUser();
   const [showCreateModal, setShowCreateModal] = useState(false);
+  useModalBehavior(showCreateModal, () => setShowCreateModal(false));
   const [newRFQ, setNewRFQ] = useState({ notes: "", due_date: "" });
   const [itemDrafts, setItemDrafts] = useState<Array<{ product_id: string; requested_quantity: number; name?: string }>>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);

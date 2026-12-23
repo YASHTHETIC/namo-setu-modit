@@ -104,11 +104,15 @@ async function listProductsPaged(
   return { ...(first as object), items, total } as typeof first;
 }
 
-export function useProducts(params?: { search?: string; category_id?: string; brand_id?: string; category_slug?: string; brand_slug?: string; supplier_id?: string; page?: number; page_size?: number; slim?: boolean }) {
+export function useProducts(
+  params?: { search?: string; category_id?: string; brand_id?: string; category_slug?: string; brand_slug?: string; supplier_id?: string; page?: number; page_size?: number; slim?: boolean },
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: moditKeys.products(params),
     // react-query aborts the in-flight request on key change/unmount via signal.
     queryFn: ({ signal }) => listProductsPaged(params, signal),
+    enabled: options?.enabled ?? true,
     ...catalogQueryOpts,
   });
 }

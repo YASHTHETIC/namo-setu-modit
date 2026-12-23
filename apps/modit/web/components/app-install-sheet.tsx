@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { Play, Apple, X, Smartphone, Share, PlusSquare, MoreVertical, Download, Check } from "lucide-react";
 import { usePwaInstall, isStandalone, isAppInstalled, markAppInstalled } from "@/lib/pwa";
+import { useModalBehavior } from "@/lib/use-modal-behavior";
 
 export type InstallTarget = "android" | "ios" | "any";
 
@@ -69,9 +70,16 @@ export function AppInstallSheetHost() {
   };
 
   // If already installed or closed or inside ops surfaces, do not render
-  if (!open || installed || isStandalone() || isAppInstalled()) return null;
   const currentPath = pathname ?? "";
-  if (currentPath.startsWith("/admin") || currentPath.startsWith("/supplier")) return null;
+  const isVisible =
+    open &&
+    !installed &&
+    !isStandalone() &&
+    !isAppInstalled() &&
+    !currentPath.startsWith("/admin") &&
+    !currentPath.startsWith("/supplier");
+  useModalBehavior(isVisible, () => setOpen(false));
+  if (!isVisible) return null;
 
   return (
     <div
