@@ -36,8 +36,11 @@ for (const file of walk(root)) {
   const re = /(["'])(\/products\/[^\n]*?)\1/g;
   let m;
   while ((m = re.exec(src))) {
-    total++;
     const ref = m[2];
+    // Skip next.config rewrite route patterns ("/products/:path(...)") —
+    // URL patterns, not on-disk file references.
+    if (/[:()]/.test(ref)) continue;
+    total++;
     const name = ref.split("/").pop();
     if (BAD.test(name)) {
       bad++;

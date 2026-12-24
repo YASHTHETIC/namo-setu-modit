@@ -37,7 +37,9 @@ const rules = {
   'type-scale': (src) => (src.match(/text-\[\d+(\.\d+)?px\]/g) || []).length,
   'z-index': (src) => (src.match(/\bz-\[\d+\]/g) || []).length,
   colors: (src, file) => {
-    if (file === GLOBALS || file.endsWith("product-data.ts")) return 0;
+    // globals.css is the token source; product-data.ts/pricing.ts hold palette
+    // DATA (paint shade codes relocated there for bundle splitting), not styling.
+    if (file === GLOBALS || file.endsWith("product-data.ts") || file.endsWith("pricing.ts")) return 0;
     return (src.match(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g) || [])
       .filter(h => !allowedHex.has(h.toLowerCase())).length;
   },
