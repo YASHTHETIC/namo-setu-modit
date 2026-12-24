@@ -80,6 +80,7 @@ export function ImageGuard({
       loading={priority ? undefined : loading}
       quality={quality}
       draggable={draggable}
+      decoding="async"
       onError={() => {
         // Thumb missing (e.g. freshly uploaded admin image): retry original once.
         if (!full && !useOriginal && effectiveSrc !== src) setUseOriginal(true);

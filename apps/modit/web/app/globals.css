@@ -356,6 +356,9 @@ button { font-family: var(--font); }
 
 img { display: block; max-width: 100%; }
 
+/* Balanced headings — no orphan last word when a title wraps to two lines.
+   No-op on single-line/nowrap headings; typesetting-only enhancement. */
+h1, h2, h3 { text-wrap: balance; }
 
 
 
@@ -367,7 +370,8 @@ img { display: block; max-width: 100%; }
 
 
 
-::selection { background: rgba(45, 27, 105, 0.18); color: var(--text); }
+
+::selection { background: var(--peach-200); color: var(--peach-ink); }
 
 
 
