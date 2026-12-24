@@ -206,7 +206,7 @@ function LoginForm() {
                   <div className="relative">
                     <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9B8CB5]" />
                     <input
-                      type="email"
+                      type="email" name="email" autoComplete="email" enterKeyHint="next"
                       placeholder="you@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -225,7 +225,7 @@ function LoginForm() {
                     <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9B8CB5]" />
                     <input
                       type={showPassword ? "text" : "password"}
-                      placeholder="Enter your password"
+                      placeholder="Enter your password" name="password" autoComplete="current-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
@@ -374,7 +374,7 @@ function OtpForm({ onSuccess }: { onSuccess: (data: { access_token: string }) =>
             <input
               type="tel"
               inputMode="numeric"
-              placeholder="98765 43210"
+              placeholder="98765 43210" name="phone" autoComplete="tel-national"
               value={phone}
               onChange={(e) => {
                 setPhone(onlyDigits(e.target.value, 10));
@@ -399,7 +399,7 @@ function OtpForm({ onSuccess }: { onSuccess: (data: { access_token: string }) =>
               <input
                 type="tel"
                 inputMode="numeric"
-                placeholder="123456"
+                placeholder="123456" name="otp" autoComplete="one-time-code"
                 value={code}
                 onChange={(e) => setCode(onlyDigits(e.target.value, 6))}
                 onKeyDown={(e) => {

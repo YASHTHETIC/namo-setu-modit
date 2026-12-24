@@ -438,7 +438,7 @@ export default function CheckoutPage() {
                     <input
                       value={gstin}
                       onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
-                      placeholder="15-digit GSTIN e.g. 27AABCU9603R1ZM"
+                      placeholder="15-digit GSTIN e.g. 27AABCU9603R1ZM" name="gstin" autoComplete="off"
                       maxLength={15}
                       inputMode="text"
                       className="w-full px-3.5 py-2.5 pr-14 rounded-xl border border-[#DDD6EE] text-body-lg font-mono font-semibold tracking-wider focus:outline-none focus:border-[#2D1B69] uppercase"
@@ -475,7 +475,7 @@ export default function CheckoutPage() {
                   ) : (
                     <>
                       <div className="flex gap-2 items-stretch">
-                        <input value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} onKeyDown={(e) => e.key === "Enter" && handleApplyCoupon()} placeholder="Enter coupon code" className="flex-1 min-w-0 px-3.5 h-11 rounded-xl border border-[#DDD6EE] text-body-lg font-mono font-semibold uppercase tracking-wider focus:outline-none focus:border-[#2D1B69]" />
+                        <input value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} onKeyDown={(e) => e.key === "Enter" && handleApplyCoupon()} placeholder="Enter coupon code" name="coupon" autoComplete="off" className="flex-1 min-w-0 px-3.5 h-11 rounded-xl border border-[#DDD6EE] text-body-lg font-mono font-semibold uppercase tracking-wider focus:outline-none focus:border-[#2D1B69]" />
                         <button onClick={handleApplyCoupon} className="px-5 h-11 inline-flex items-center justify-center rounded-xl bg-[#2D1B69] text-white text-caption font-bold hover:bg-[#1E1245] transition-all flex-shrink-0 shadow-xs">Apply</button>
                       </div>
                       {couponError && <p className="text-micro text-red-500 mt-2 font-medium">{couponError}</p>}

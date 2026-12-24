@@ -95,7 +95,7 @@ export function LocationMenu() {
               onChange={(e) => { setManual(onlyDigits(e.target.value, 6)); setError(""); }}
               inputMode="numeric"
               placeholder="Pincode"
-              aria-label="Enter pincode manually"
+              aria-label="Enter pincode manually" name="pincode" autoComplete="postal-code"
               className="flex-1 min-w-0 rounded-xl border border-[#DDD6EE] px-3 h-11 text-body-lg font-bold tabular-nums focus:outline-none focus:border-[#2D1B69]"
             />
             <button onClick={handleManual} className="rounded-xl bg-[#F0ECF9] px-4 h-11 inline-flex items-center justify-center text-caption font-bold text-[#2D1B69] hover:bg-[#E8E0F7] flex-shrink-0">

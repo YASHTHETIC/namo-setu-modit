@@ -121,27 +121,27 @@ export default function SupplierApplyPage() {
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label className={labelCls}>Business name</label>
-                <input value={form.business_name} onChange={set("business_name")} placeholder="Sharma Building Mart" className={inputCls} />
+                <input name="business_name" autoComplete="organization" value={form.business_name} onChange={set("business_name")} placeholder="Sharma Building Mart" className={inputCls} />
               </div>
               <div>
                 <label className={labelCls}>Contact person</label>
-                <input value={form.contact_name} onChange={set("contact_name")} placeholder="Ravi Sharma" className={inputCls} />
+                <input name="contact_name" autoComplete="name" value={form.contact_name} onChange={set("contact_name")} placeholder="Ravi Sharma" className={inputCls} />
               </div>
               <div>
                 <label className={labelCls}>Business email (your login)</label>
-                <input value={form.email} onChange={set("email")} placeholder="you@business.in" inputMode="email" className={inputCls} />
+                <input name="email" autoComplete="email" value={form.email} onChange={set("email")} placeholder="you@business.in" inputMode="email" className={inputCls} />
               </div>
               <div>
                 <label className={labelCls}>Mobile (10 digits, OTP/login)</label>
-                <input value={form.phone} onChange={set("phone")} placeholder="9810012345" inputMode="numeric" maxLength={10} className={inputCls} />
+                <input name="phone" autoComplete="tel-national" value={form.phone} onChange={set("phone")} placeholder="9810012345" inputMode="numeric" maxLength={10} className={inputCls} />
               </div>
               <div>
                 <label className={labelCls}>Password (min 8 characters)</label>
-                <input type="password" value={form.password} onChange={set("password")} placeholder="Choose a password" className={inputCls} />
+                <input name="password" autoComplete="new-password" type="password" value={form.password} onChange={set("password")} placeholder="Choose a password" className={inputCls} />
               </div>
               <div>
                 <label className={labelCls}>City</label>
-                <input value={form.city} onChange={set("city")} placeholder="Noida" className={inputCls} />
+                <input name="city" autoComplete="address-level2" value={form.city} onChange={set("city")} placeholder="Noida" className={inputCls} />
               </div>
               <div>
                 <label className={labelCls}>GSTIN (15 characters)</label>
@@ -153,7 +153,7 @@ export default function SupplierApplyPage() {
               </div>
               <div>
                 <label className={labelCls}>Pincode</label>
-                <input value={form.pincode} onChange={set("pincode")} placeholder="201301" inputMode="numeric" maxLength={6} className={inputCls} />
+                <input name="pincode" autoComplete="postal-code" value={form.pincode} onChange={set("pincode")} placeholder="201301" inputMode="numeric" maxLength={6} className={inputCls} />
               </div>
               <div>
                 <label className={labelCls}>Brands (comma separated)</label>

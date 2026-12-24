@@ -1041,7 +1041,7 @@ export default function HomeClient() {
                         setHighlightIdx(-1);
                       }
                     }}
-                    placeholder={searchHint}
+                    placeholder={searchHint} autoComplete="off" spellCheck={false}
                     className="w-full bg-white/10 border border-white/10 rounded-xl pl-10 pr-10 py-3.5 text-body-lg text-white placeholder-white/40 focus:outline-none focus:border-[#7CB518]/50 focus:bg-white/15 transition-all"
                   />
                   {searchQuery && (

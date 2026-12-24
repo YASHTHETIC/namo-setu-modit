@@ -117,7 +117,7 @@ export function AddressForm({
         <label className="block">
           <span className="mb-1 block text-micro font-bold text-[#150726]">Full name</span>
           <input
-            placeholder="Full Name"
+            placeholder="Full Name" name="name" autoComplete="name"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             className={field}
@@ -126,7 +126,7 @@ export function AddressForm({
         <label className="block">
           <span className="mb-1 block text-micro font-bold text-[#150726]">Phone</span>
           <input
-            placeholder="10-digit mobile"
+            placeholder="10-digit mobile" name="phone" autoComplete="tel-national"
             inputMode="numeric"
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: onlyDigits(e.target.value, 10) })}
@@ -136,7 +136,7 @@ export function AddressForm({
         <label className="block">
           <span className="mb-1 block text-micro font-bold text-[#150726]">Pincode</span>
           <input
-            placeholder="6-digit pincode"
+            placeholder="6-digit pincode" name="pincode" autoComplete="postal-code"
             inputMode="numeric"
             value={form.pincode}
             onChange={(e) => setForm({ ...form, pincode: onlyDigits(e.target.value, 6) })}
@@ -146,7 +146,7 @@ export function AddressForm({
         <label className="block sm:col-span-2">
           <span className="mb-1 block text-micro font-bold text-[#150726]">Address line 1</span>
           <input
-            placeholder="House / plot / street"
+            placeholder="House / plot / street" name="address-line1" autoComplete="street-address"
             value={form.line1}
             onChange={(e) => setForm({ ...form, line1: e.target.value })}
             className={field}
@@ -155,7 +155,7 @@ export function AddressForm({
         <label className="block">
           <span className="mb-1 block text-micro font-bold text-[#150726]">City</span>
           <input
-            placeholder="City"
+            placeholder="City" name="city" autoComplete="address-level2"
             value={form.city}
             onChange={(e) => setForm({ ...form, city: e.target.value })}
             className={field}
@@ -164,7 +164,7 @@ export function AddressForm({
         <label className="block">
           <span className="mb-1 block text-micro font-bold text-[#150726]">State</span>
           <input
-            placeholder="State"
+            placeholder="State" name="state" autoComplete="address-level1"
             value={form.state}
             onChange={(e) => setForm({ ...form, state: e.target.value })}
             className={field}

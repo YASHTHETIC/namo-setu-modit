@@ -253,7 +253,7 @@ export function ModitShell({ children }: { children: React.ReactNode }) {
                   aria-expanded={showSearch}
                   aria-controls="modit-search-listbox"
                   role="combobox"
-                  aria-autocomplete="list"
+                  aria-autocomplete="list" autoComplete="off"
                   className="h-full flex-1 border-0 bg-transparent px-3 text-body-md text-[#150726] placeholder:text-[#9B8CB5] focus:outline-none"
                 />
                 {searchQuery && (

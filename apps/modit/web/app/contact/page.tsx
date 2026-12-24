@@ -150,7 +150,7 @@ Callback phone: ${cleanPhone}` : cleanMsg;
                   <span className="block text-micro font-semibold text-[#5C4A7A] mb-1">Callback Phone (optional)</span>
                   <input
                     type="tel"
-                    aria-label="Callback phone number"
+                    aria-label="Callback phone number" name="phone" autoComplete="tel-national"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 98XXXXXXXX"
