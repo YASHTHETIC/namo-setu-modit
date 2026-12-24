@@ -1,7 +1,6 @@
 "use client";
 
 import { use, useState, useMemo, useCallback, useEffect, useRef } from "react";
-import Image from "next/image";
 import { ImageGuard } from "@/components/product-thumb";
 import Link from "next/link";
 import { ChevronRight, Star, Truck, Shield, RotateCcw, MapPin, Minus, Plus, ShoppingCart, Zap, Package, CheckCircle2, Store, Clock, CreditCard, ArrowLeft, Ruler, Sparkles } from "lucide-react";
@@ -423,7 +422,7 @@ export default function ProductDetailPage({
                         : "border-[var(--border)] hover:border-[var(--green)]/50"
                     }`}
                   >
-                    <Image src={img} alt="" width={64} height={64} loading="lazy" className="h-full w-full object-contain p-0.5" />
+                    <ImageGuard src={img} alt="" width={64} height={64} loading="lazy" className="h-full w-full object-contain p-0.5" />
                   </button>
                 ))}
               </div>
@@ -931,7 +930,7 @@ export default function ProductDetailPage({
           {/* Thumbnail */}
           <div className="relative h-11 w-11 rounded-xl bg-white p-1 flex-shrink-0 shadow-sm overflow-hidden">
             {product.images[0] ? (
-              <Image src={product.images[0]} alt={product.name} fill sizes="44px" className="object-contain p-0.5" />
+              <ImageGuard src={product.images[0]} alt={product.name} fill sizes="44px" className="object-contain p-0.5" />
             ) : (
               <Package className="h-full w-full text-stone-300" />
             )}

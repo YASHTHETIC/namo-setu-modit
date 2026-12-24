@@ -5,6 +5,7 @@ import Image from "next/image";
 import { X, ZoomIn, ZoomOut, Box, Check, ShoppingCart, Package } from "lucide-react";
 import { formatINR2 } from "@/lib/utils";
 import { useModalBehavior } from "@/lib/use-modal-behavior";
+import { ImageGuard } from "@/components/product-thumb";
 
 interface AmazonInspectionModalProps {
   open: boolean;
@@ -428,7 +429,7 @@ export function AmazonInspectionModal({
                   : "border-white/20 hover:border-white/50 opacity-70 hover:opacity-100"
               }`}
             >
-              <Image src={img} alt="" width={44} height={44} className="h-full w-full object-contain p-1" />
+              <ImageGuard src={img} alt="" width={44} height={44} loading="lazy" className="h-full w-full object-contain p-1" />
             </button>
           ))}
         </div>
