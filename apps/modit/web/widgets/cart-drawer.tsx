@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ShoppingCart, Trash2, Timer, Share2, ArrowLeft, Truck } from "lucide-react";
 
@@ -70,14 +70,15 @@ export function CartDrawer() {
     }
   };
 
-  useModalBehavior(open, closeDrawer);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  useModalBehavior(open, closeDrawer, drawerRef);
 
   if (!open) return null;
 
   const bill = computeBill();
 
   return (
-    <div className="fixed inset-0 z-sheet" role="dialog" aria-modal="true" aria-label="Cart">
+    <div ref={drawerRef} className="fixed inset-0 z-sheet" role="dialog" aria-modal="true" aria-label="Cart">
       <button
         aria-label="Close cart"
         onClick={closeDrawer}

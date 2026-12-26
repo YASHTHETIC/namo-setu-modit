@@ -84,9 +84,11 @@ export default function HomeClient() {
   const { loggedIn, isStaff, isSupplier } = useCurrentUser();
   const [showPincodeModal, setShowPincodeModal] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
+  const pincodeRef = useRef<HTMLDivElement>(null);
+  const searchSheetRef = useRef<HTMLDivElement>(null);
   const headerHidden = useHideOnScroll(140);
-  useModalBehavior(showPincodeModal, () => setShowPincodeModal(false));
-  useModalBehavior(showSearch, () => { setShowSearch(false); setSearchQuery(""); setHighlightIdx(-1); });
+  useModalBehavior(showPincodeModal, () => setShowPincodeModal(false), pincodeRef);
+  useModalBehavior(showSearch, () => { setShowSearch(false); setSearchQuery(""); setHighlightIdx(-1); }, searchSheetRef);
   const [showMenu, setShowMenu] = useState(false);
   useModalBehavior(showMenu, () => setShowMenu(false));
   const [searchQuery, setSearchQuery] = useState("");
@@ -870,7 +872,7 @@ export default function HomeClient() {
 
       {/* ═══ PINCODE MODAL ═══ */}
       {showPincodeModal && (
-        <div className="fixed inset-0 z-modal bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4" onClick={() => setShowPincodeModal(false)}>
+        <div ref={pincodeRef} role="dialog" aria-modal="true" aria-label="Enter pincode" className="fixed inset-0 z-modal bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4" onClick={() => setShowPincodeModal(false)}>
           <div
             className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6 animate-slide-in-up max-h-[85dvh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
@@ -1009,7 +1011,7 @@ export default function HomeClient() {
 
       {/* ═══ SEARCH MODAL ═══ */}
       {showSearch && (
-        <div className="fixed inset-0 z-modal bg-black/60 backdrop-blur-md" onClick={() => { setShowSearch(false); setSearchQuery(""); setHighlightIdx(-1); }}>
+        <div ref={searchSheetRef} role="dialog" aria-modal="true" aria-label="Search products" className="fixed inset-0 z-modal bg-black/60 backdrop-blur-md" onClick={() => { setShowSearch(false); setSearchQuery(""); setHighlightIdx(-1); }}>
           <div className="w-full bg-[#150726] p-4 animate-slide-in-up max-h-[85dvh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="max-w-[1600px] mx-auto">
               <div className="flex items-center gap-3">

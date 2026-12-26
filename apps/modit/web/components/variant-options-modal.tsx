@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useRef, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { thumbUrl } from "@/components/product-thumb";
@@ -63,7 +63,8 @@ export function VariantOptionsModal({ open, onClose, product }: VariantOptionsMo
     });
   }, [product.id, hasShadePalette, shades]);
 
-  useModalBehavior(open, onClose);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useModalBehavior(open, onClose, sheetRef);
 
   // Drag-to-dismiss the mobile bottom sheet: grab the handle (or header)
   // and pull down past 110px / with a fast flick. Desktop keeps tap-to-close.
@@ -132,6 +133,7 @@ export function VariantOptionsModal({ open, onClose, product }: VariantOptionsMo
 
   return createPortal(
     <div
+      ref={sheetRef}
       className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out] p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
