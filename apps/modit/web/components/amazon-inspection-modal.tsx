@@ -429,7 +429,7 @@ export function AmazonInspectionModal({
                   : "border-white/20 hover:border-white/50 opacity-70 hover:opacity-100"
               }`}
             >
-              <ImageGuard src={img} alt="" width={44} height={44} loading="lazy" className="h-full w-full object-contain p-1" />
+              <ImageGuard src={img} alt={productName} width={44} height={44} loading="lazy" className="h-full w-full object-contain p-1" />
             </button>
           ))}
         </div>

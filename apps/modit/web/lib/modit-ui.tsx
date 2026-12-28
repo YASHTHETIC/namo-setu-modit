@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { ImageGuard } from "@/components/product-thumb";
 
 // ═══════════════════════════════════════════════════════════════════
 // PANEL
@@ -512,7 +513,7 @@ export function Avatar({
       )}
     >
       {src ? (
-        <Image src={src} alt={name} width={px} height={px} loading="lazy" className="h-full w-full rounded-full object-cover" />
+        <ImageGuard src={src} alt={name} width={px} height={px} loading="lazy" className="h-full w-full rounded-full object-cover" />
       ) : (
         initials
       )}

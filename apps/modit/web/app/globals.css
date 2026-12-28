@@ -1868,8 +1868,8 @@ button { touch-action: manipulation; }
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border: none;
   background: transparent;
   color: white;
@@ -1888,8 +1888,8 @@ button { touch-action: manipulation; }
   font-variant-numeric: tabular-nums;
 }
 .stepper.stepper-compact button {
-  width: 20px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   font-size: 13px;
 }
 .stepper.stepper-compact span {
