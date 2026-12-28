@@ -12,6 +12,7 @@ import { formatINR, productLink } from "@/lib/utils";
 import { thumbUrl } from "@/components/product-thumb";
 import { VariantOptionsModal, optionsLabel } from "@/components/variant-options-modal";
 import { Particles3DVfx } from "@/components/particles-3d-vfx";
+import { useMounted } from "@/lib/use-mounted";
 
 function DigitalCountdown({ target }: { target: number }) {
   const [time, setTime] = useState({ h: 0, m: 0, s: 0 });
@@ -64,7 +65,11 @@ export function FlashDeals() {
   const [optionsFor, setOptionsFor] = useState<(typeof allProductsList)[number] | null>(null);
   const railRef = useRef<HTMLDivElement>(null);
 
-  const flashProducts = allProductsList
+  // Hydration gate: SSR renders nothing (no data yet); the API can answer
+  // before hydration on fast connections — without the gate the first client
+  // render emits the whole section and React reports a mismatch (error 418).
+  const mounted = useMounted();
+  const flashProducts = (mounted ? allProductsList : [])
     .filter((p) => p.discount >= 20 && p.inStock)
     .sort((a, b) => b.discount - a.discount)
     .slice(0, 10);

@@ -208,8 +208,14 @@ export default function HomeClient() {
   // Render order ownership: Recently Viewed → Flash Deals (top-10 discount>=20)
   // → Deals of the Day → Popular → category rails → auto rails. Deduped by SKU
   // (ids differ between static/API sources for the same product).
+  // Hydration safety: the page is ISR-static, so until mount the client must
+  // render from the SAME product set the server used. The live catalog hook
+  // can resolve before hydration on a fast local API and change rail order
+  // (React error 418). Only after mount may rails switch to live data.
+  const railProducts = useMemo(() => (cartMounted ? products : []), [cartMounted, products]);
   const { cementProducts, paintingProducts, lightingProducts, tilingProducts, discountedProducts, popularProducts, autoRails } =
     useMemo(() => {
+      const products = railProducts;
       const seen = new Set<string>();
       const keyOf = (p: Product) => p.sku || p.id;
       (cartMounted ? recentItems : []).forEach((i) => seen.add(keyOf(i.product as Product)));
@@ -255,16 +261,18 @@ export default function HomeClient() {
         .slice(0, 3);
 
       return { cementProducts, paintingProducts, lightingProducts, tilingProducts, discountedProducts, popularProducts, autoRails };
-    }, [products, cartMounted, recentItems]);
+    }, [railProducts, cartMounted, recentItems]);
 
   // Only show categories that actually have products in the live catalog.
   // While the catalog is still loading, fall back to the full static list.
+  // Same hydration gate as the rails: server and first client render must
+  // both use the full static list.
   const visibleCategories = useMemo(() => {
-    if (products.length === 0) return allCategories;
+    if (!cartMounted || railProducts.length === 0) return allCategories;
     const counts = new Map<string, number>();
-    for (const p of products) counts.set(p.categorySlug, (counts.get(p.categorySlug) ?? 0) + 1);
+    for (const p of railProducts) counts.set(p.categorySlug, (counts.get(p.categorySlug) ?? 0) + 1);
     return allCategories.filter((c) => (counts.get(c.slug) ?? 0) > 0);
-  }, [products]);
+  }, [railProducts, cartMounted]);
 
   const categories = [
     { name: "Cement", slug: "cement", img: "/products/cement/Ambuja Cement.png", count: 14, color: "#2D1B69" },
