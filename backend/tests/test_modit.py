@@ -287,17 +287,14 @@ def test_category_endpoints_require_staff(client):
     assert client.patch("/api/v1/modit/subcategories/x", json={"name": "Y"}).status_code == 401
 
 
-def test_product_mutations_are_staff_gated():
-    """Catalog deletes/patches must carry an auth dependency (no silent mass wipes)."""
-    from backend.app.main import app
+def test_product_mutations_are_staff_gated(client):
+    """Catalog deletes/patches must require staff (no silent mass wipes).
 
-    hits = 0
-    for route in app.routes:
-        if getattr(route, "path", "") == "/api/v1/modit/products/{product_id}":
-            dependant = getattr(route, "dependant", None)
-            if getattr(dependant, "dependencies", None):
-                hits += 1
-    assert hits >= 2, "PATCH + DELETE /products/{id} must be staff-gated"
+    Behavioral check (401 unauthenticated) rather than route introspection —
+    FastAPI ≥0.170 lazily includes routers, so app.routes no longer flattens.
+    """
+    assert client.patch("/api/v1/modit/products/acc-cement-50kg", json={}).status_code == 401
+    assert client.delete("/api/v1/modit/products/acc-cement-50kg").status_code == 401
 
 
 def test_category_update_schema():

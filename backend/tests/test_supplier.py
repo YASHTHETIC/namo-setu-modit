@@ -107,20 +107,19 @@ def test_supplier_endpoints_forbid_buyers(buyer_client):
     assert buyer_client.get(f"{BASE}/me").status_code == 403
 
 
-def test_all_supplier_routes_are_role_gated():
-    """Every supplier path exists; all but the public intake carry an auth dependency."""
-    routes = {
-        getattr(route, "path", ""): route
-        for route in app.routes
-        if getattr(route, "path", "").startswith(f"{BASE}/")
-    }
-    assert set(routes) == {f"{BASE}{p}" for p in PATHS + ["/apply", "/applications", "/applications/{supplier_id}", "/rfqs", "/rfq/{rfq_id}", "/rfq/{rfq_id}/quote"]}
+def test_all_supplier_routes_are_role_gated(client):
+    """Every supplier path exists (per OpenAPI schema — FastAPI ≥0.170 lazily
+    includes routers); all but the public intake reject unauthenticated calls."""
+    spec = client.get("/openapi.json").json()
+    paths = {p for p in spec["paths"] if p.startswith(f"{BASE}/")}
+    assert paths == {f"{BASE}{p}" for p in PATHS + ["/apply", "/applications", "/applications/{supplier_id}", "/rfqs", "/rfq/{rfq_id}", "/rfq/{rfq_id}/quote"]}
     public = {f"{BASE}/apply"}  # deliberate: anyone may apply to sell
-    for path, route in routes.items():
-        if path in public:
-            continue
-        dependant = getattr(route, "dependant", None)
-        assert dependant is not None and getattr(dependant, "dependencies", None), route.path
+    for path in sorted(paths - public):
+        methods = [m for m in spec["paths"][path] if m in ("get", "post", "patch", "put", "delete")]
+        probe_path = path.replace("{supplier_id}", "x").replace("{rfq_id}", "x")
+        for method in methods:
+            resp = getattr(client, method)(probe_path)
+            assert resp.status_code in (401, 403), (method.upper(), path, resp.status_code)
 
 
 def test_apply_is_public_and_lists_are_staff_gated(client):
