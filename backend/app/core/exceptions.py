@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger(__name__)
 
@@ -73,14 +74,36 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(HTTPException)
     async def handle_http_exception(request: Request, exc: HTTPException) -> JSONResponse:
         logger.warning(f"HTTPException: {exc.detail} - Status: {exc.status_code} - Path: {request.url.path}")
-        
-        return JSONResponse(
+
+        response = JSONResponse(
             status_code=exc.status_code,
             content={
                 "detail": exc.detail,
                 "code": "HTTP_ERROR",
             },
         )
+        # Preserve framework headers (e.g. WWW-Authenticate on 401s).
+        for key, value in (exc.headers or {}).items():
+            response.headers[key] = value
+        return response
+
+    # Starlette-level errors raised outside routing (unknown path 404,
+    # wrong method 405) bypass the FastAPI HTTPException handler — without
+    # this they return the default {detail} shape with no code field.
+    @app.exception_handler(StarletteHTTPException)
+    async def handle_starlette_http_exception(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        logger.warning(f"HTTPException: {exc.detail} - Status: {exc.status_code} - Path: {request.url.path}")
+
+        response = JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "detail": exc.detail,
+                "code": "HTTP_ERROR",
+            },
+        )
+        for key, value in (exc.headers or {}).items():
+            response.headers[key] = value
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(
