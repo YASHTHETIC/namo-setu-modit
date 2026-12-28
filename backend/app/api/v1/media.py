@@ -39,7 +39,7 @@ ALLOWED_DOC_TYPES = {
 }
 
 
-@router.post("/media/upload", response_model=MediaRead, status_code=status.HTTP_201_CREATED)
+@router.post("/media/upload", response_model=MediaRead, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_permission(PermissionName.FILE_UPLOAD))])
 async def upload_media(
     media_type: str,
     upload: UploadFile = File(...),
@@ -171,7 +171,7 @@ async def delete_media(media_id: str, db: AsyncSession = Depends(get_db), user: 
     return StandardResponse(message="Media deleted", data=media_id)
 
 
-@router.post("/media/upload-image", response_model=MediaUploadResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/media/upload-image", response_model=MediaUploadResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_permission(PermissionName.FILE_UPLOAD))])
 async def upload_image_cloudinary(
     folder: str = Query(..., min_length=1, max_length=200),
     product_code: str = Query(default="modit", min_length=1, max_length=20),
@@ -250,7 +250,7 @@ async def upload_image_cloudinary(
     )
 
 
-@router.post("/media/upload-document", response_model=DocumentUploadResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/media/upload-document", response_model=DocumentUploadResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_permission(PermissionName.FILE_UPLOAD))])
 async def upload_document_cloudinary(
     folder: str = Query(..., min_length=1, max_length=200),
     product_code: str = Query(default="modit", min_length=1, max_length=20),
@@ -303,7 +303,7 @@ async def upload_document_cloudinary(
     )
 
 
-@router.post("/media/upload-url", response_model=MediaUploadResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/media/upload-url", response_model=MediaUploadResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_permission(PermissionName.FILE_UPLOAD))])
 async def upload_from_url(
     body: UrlUploadRequest,
     db: AsyncSession = Depends(get_db),
@@ -376,7 +376,7 @@ async def delete_media_cloudinary(
     return StandardResponse(message="Media deleted from Cloudinary and database", data=media_id)
 
 
-@router.post("/media/batch-upload", response_model=BatchUploadResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/media/batch-upload", response_model=BatchUploadResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_permission(PermissionName.FILE_UPLOAD))])
 async def batch_upload_media(
     folder: str = Query(..., min_length=1, max_length=200),
     product_code: str = Query(default="modit", min_length=1, max_length=20),

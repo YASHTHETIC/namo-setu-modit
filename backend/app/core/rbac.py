@@ -79,6 +79,7 @@ ROLE_PERMISSIONS: dict[RoleName, set[PermissionName]] = {
     RoleName.SUPPLIER: {
         PermissionName.USER_READ_SELF,
         PermissionName.USER_UPDATE_SELF,
+        PermissionName.FILE_UPLOAD,
         PermissionName.NOTIFICATION_READ,
         PermissionName.ORGANIZATION_READ,
     },
