@@ -6,9 +6,9 @@ import { FxBackdrop } from "@/components/fx";
 
 export default function ErrorPage({ reset }: { reset: () => void }) {
   return (
-    <div className="min-h-screen bg-[#F8F6FC] flex items-center justify-center px-4 py-12 relative overflow-hidden">
+    <div className="min-h-screen bg-[#F8F6FC] px-4 pt-12 pb-[calc(var(--chrome-nav)_+_24px)] relative">
       <FxBackdrop tone="light" />
-      <div className="relative w-full max-w-[560px] rounded-2xl border border-[#DDD6EE] bg-white p-8 text-center sm:p-10">
+      <div className="relative mx-auto w-full max-w-[560px] rounded-2xl border border-[#DDD6EE] bg-white p-8 text-center sm:p-10">
         <div className="fx-float-slow mx-auto h-14 w-14 rounded-2xl bg-[#F0F9E8] flex items-center justify-center">
           <TriangleAlert className="h-7 w-7 text-[#FF9800]" />
         </div>

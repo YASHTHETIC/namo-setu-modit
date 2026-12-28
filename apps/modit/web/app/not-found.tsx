@@ -11,9 +11,9 @@ const shortcuts = [
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-[#F8F6FC] flex items-center justify-center px-4 py-12 relative overflow-hidden">
+    <div className="min-h-screen bg-[#F8F6FC] px-4 pt-12 pb-[calc(var(--chrome-nav)_+_24px)] relative">
       <FxBackdrop tone="light" />
-      <div className="relative w-full max-w-[560px] rounded-2xl border border-[#DDD6EE] bg-white p-8 text-center sm:p-10">
+      <div className="relative mx-auto w-full max-w-[560px] rounded-2xl border border-[#DDD6EE] bg-white p-8 text-center sm:p-10">
         <p className="fx-float-slow text-7xl font-black text-[#2D1B69]">404</p>
         <h1 className="mt-2 text-title-lg font-extrabold text-[#150726]">This aisle is empty</h1>
         <p className="mx-auto mt-2 max-w-[380px] text-body-sm text-[#6B5B83] leading-relaxed">
