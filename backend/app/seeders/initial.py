@@ -5,7 +5,20 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app.models import *  # noqa: F401,F403
+from backend.app.models.enums import OrganizationType
+from backend.app.models.modit import (
+    Brand,
+    Category,
+    GST,
+    Organization,
+    OrganizationUser,
+    Product,
+    SubCategory,
+    Unit,
+    Warehouse,
+)
+from backend.app.models.shared import Address, City, Country, Language, State, UserProfile
+from backend.app.models.user import Permission, Role, User
 
 
 def _get_or_create(session: Session, model, lookup: dict, defaults: dict | None = None):

@@ -305,7 +305,10 @@ async def handle_razorpay_webhook(session: AsyncSession, raw_body: bytes, signat
     if pay_entity.get("amount") != expected_paise:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Webhook amount mismatch")
 
-    is_captured = paid_status == "captured"
+    # This handler only runs for payment.captured events (filtered above), so
+    # the verified entity status is the source of truth — never a stale
+    # variable from the widget-verify flow.
+    is_captured = str(pay_entity.get("status") or "") == "captured" or event_name == "payment.captured"
     payment.payment_status = PaymentStatus.CAPTURED.value if is_captured else PaymentStatus.AUTHORIZED.value
     payment.paid_at = datetime.now(timezone.utc) if is_captured else None
     if is_captured and getattr(payment, "invoice_id", None):
