@@ -1,2 +1,8 @@
+# Next.js build output + Vercel state (never commit)
 .vercel
-.env*
+.next/
+
+# Secrets: ignore real env files, keep templates trackable
+.env
+.env.*
+!.env.example
