@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import hashlib
+import secrets
 from typing import Any
 
 import jwt
@@ -34,6 +35,7 @@ def _create_token(subject: str, expires_delta: timedelta, token_type: str, extra
     payload: dict[str, Any] = {
         "sub": subject,
         "type": token_type,
+        "jti": secrets.token_urlsafe(16),
         "iat": int(now.timestamp()),
         "exp": int((now + expires_delta).timestamp()),
         "iss": settings.app_name,

@@ -90,6 +90,18 @@ def test_verify_ok_wrong_lockout():
     assert asyncio.run(otp.verify_login_otp(redis, "9876543210", code)) is False
 
 
+def test_tokens_unique_within_same_second():
+    """Regression: tokens minted in the same second for the same subject had
+    identical claims → identical JWTs → refresh rotation collided on the
+    unique token_hash (500 on POST /auth/refresh after OTP login)."""
+    from backend.app.core.security import create_access_token, create_refresh_token, hash_token
+
+    a1, a2 = create_access_token("user-1"), create_access_token("user-1")
+    r1, r2 = create_refresh_token("user-1"), create_refresh_token("user-1")
+    assert a1 != a2 and r1 != r2
+    assert hash_token(r1) != hash_token(r2)
+
+
 def test_demo_otp_disabled_when_allow_demo_false():
     redis = FakeRedis()
     # Production disables hardcoded demo numbers/codes.
