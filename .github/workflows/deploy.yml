@@ -1,18 +1,30 @@
-# MODIT CD — production deploy to the Hostinger VPS on every main push.
+# MODIT CD — production deploy to the Hostinger VPS.
 #
-# PREREQUISITES (one-time, in GitHub repo Settings → Secrets → Actions):
+# Trigger: ONLY after CI succeeds on main (workflow_run), or manually.
+# This guarantees untested code can never reach production.
+#
+# PREREQUISITES (one-time, Settings -> Secrets and variables -> Actions):
 #   HOST         VPS address, e.g. 187.126.116.46
 #   HOST_USER    SSH user, e.g. root
-#   SSH_KEY      private key whose public half is in the VPS ~/.ssh/authorized_keys
+#   SSH_KEY      private key whose public half is in VPS ~/.ssh/authorized_keys
 #   HOST_PORT    optional, defaults to 22
-# Without these secrets the job fails with a clear message instead of
-# half-deploying. Rollback = git revert the bad commit + push again.
+# Without these secrets the job is SKIPPED with a warning (manual paste
+# deploy per DEPLOY.md stays the fallback) instead of failing red.
+#
+# Rollback: on health-gate failure the previous commit is checked out,
+# rebuilt, and restarted automatically. Manual rollback = git revert + push.
 name: Deploy production
 
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
     branches: [main]
+    types: [completed]
   workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
 
 concurrency:
   group: production-deploy
@@ -21,37 +33,50 @@ concurrency:
 jobs:
   deploy:
     name: Deploy to Hostinger VPS
+    # Only deploy when CI succeeded (workflow_run) or by manual dispatch.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     environment: production
     steps:
-      - name: Check deploy secrets
+      - name: Check deploy secrets (skip gracefully when unconfigured)
+        id: secrets
         run: |
-          test -n "${{ secrets.HOST }}" || (echo "::error::Missing secret HOST (VPS address)" && exit 1)
-          test -n "${{ secrets.HOST_USER }}" || (echo "::error::Missing secret HOST_USER" && exit 1)
-          test -n "${{ secrets.SSH_KEY }}" || (echo "::error::Missing secret SSH_KEY" && exit 1)
-      - name: Pull, migrate, seed, build, restart
-        uses: appleboy/ssh-action@v1
+          if [ -z "${{ secrets.HOST }}" ] || [ -z "${{ secrets.HOST_USER }}" ] || [ -z "${{ secrets.SSH_KEY }}" ]; then
+            echo "::warning::Deploy secrets not configured (HOST/HOST_USER/SSH_KEY) — skipping CD. Use the manual deploy in DEPLOY.md."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy (pull, install, migrate, build, restart)
+        if: steps.secrets.outputs.configured == 'true'
+        uses: appleboy/ssh-action@2ead5e36573f08b82fbfce1504f1a4b05a647c6f # v1.2.2
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.HOST_USER }}
           key: ${{ secrets.SSH_KEY }}
           port: ${{ secrets.HOST_PORT || 22 }}
-          command_timeout: 15m
+          command_timeout: 20m
           script: |
             set -e
             cd /opt/modit
-            git pull --ff-only
+            git fetch origin main
+            PREV_SHA=$(git rev-parse HEAD)
+            echo "$PREV_SHA" > /tmp/modit-prev-sha
+            git reset --hard origin/main
             npm install --legacy-peer-deps --no-audit --no-fund
-            rm -rf apps/modit/web/.next
-            npm run build --workspace=@modit/web
-            .venv/bin/pip install -q -r backend/requirements.txt
+            .venv/bin/pip install -q -r requirements.txt
             .venv/bin/python -m alembic -c backend/alembic.ini upgrade head
-            PYTHONPATH=. .venv/bin/python -m backend.app.seeders.catalog
+            npm run build --workspace=@modit/web
             pm2 restart modit-web modit-api
             sleep 8
-      - name: Health gate (fail loudly, do not proceed silently)
-        uses: appleboy/ssh-action@v1
+
+      - name: Health gate (fail loudly; rollback on failure)
+        if: steps.secrets.outputs.configured == 'true'
+        uses: appleboy/ssh-action@2ead5e36573f08b82fbfce1504f1a4b05a647c6f # v1.2.2
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.HOST_USER }}
@@ -59,9 +84,21 @@ jobs:
           port: ${{ secrets.HOST_PORT || 22 }}
           script: |
             set -e
-            pm2 status
-            curl -fsSL --max-time 20 http://127.0.0.1:8000/api/v1/healthz
-            echo
-            curl -fsSL --max-time 20 https://modit.in/api/v1/healthz
-            echo
-            echo "DEPLOY OK"
+            cd /opt/modit
+            health_ok() {
+              curl -fsSL --max-time 20 http://127.0.0.1:8000/api/v1/healthz >/dev/null && \
+              curl -fsSL --max-time 20 https://modit.in/api/v1/healthz >/dev/null && \
+              curl -fsSL --max-time 20 -o /dev/null https://modit.in/
+            }
+            if health_ok; then
+              echo "DEPLOY OK"
+              exit 0
+            fi
+            echo "::error::Health gate failed — rolling back to previous commit"
+            PREV_SHA=$(cat /tmp/modit-prev-sha)
+            git reset --hard "$PREV_SHA"
+            npm run build --workspace=@modit/web
+            pm2 restart modit-web modit-api
+            sleep 8
+            health_ok && echo "ROLLBACK OK" || echo "::error::Rollback also unhealthy — manual intervention required"
+            exit 1

@@ -1,17 +1,35 @@
-# Keep dependencies patched: weekly PRs for npm + pip + GitHub Actions.
+# Dependabot — weekly dependency update PRs (pip + npm + GitHub Actions).
+# Groups minor/patch updates so the queue stays reviewable for a solo team.
 version: 2
 updates:
-  - package-ecosystem: npm
+  - package-ecosystem: "pip"
     directory: "/"
     schedule:
-      interval: weekly
+      interval: "weekly"
+      day: "monday"
     open-pull-requests-limit: 5
-  - package-ecosystem: pip
+    groups:
+      python-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: weekly
+      interval: "weekly"
+      day: "monday"
     open-pull-requests-limit: 5
-  - package-ecosystem: github-actions
+    groups:
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: weekly
+      interval: "weekly"
+      day: "monday"
+    groups:
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
