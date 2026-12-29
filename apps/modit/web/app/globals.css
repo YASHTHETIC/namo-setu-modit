@@ -4533,10 +4533,13 @@ html[data-app-installed="true"] .install-app-cta {
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.3s ease;
+  /* Subtle sheen only: at 0.32 alpha this white wash visibly faded product
+     colours on hover (user report 2026-12-29, cement bags looked pale
+     next to their non-hovered neighbours). */
   background: radial-gradient(
     380px circle at var(--glare-x, 50%) var(--glare-y, 50%),
-    rgba(255, 255, 255, 0.32) 0%,
-    rgba(255, 255, 255, 0.08) 40%,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.03) 40%,
     transparent 75%
   );
   z-index: 25;
