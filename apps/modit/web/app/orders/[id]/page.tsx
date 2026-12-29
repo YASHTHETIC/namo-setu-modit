@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOrder, useOrderDelivery, useUpdateOrderStatus } from "@/lib/modit-api";
 import { useCartStore } from "@/lib/cart-store";
+import { useShowDemoTools } from "@/lib/use-demo-tools";
 import { createRazorpayOrder, verifyRazorpayPayment } from "@/lib/hybrid-api";
 import { loadRazorpay } from "@/lib/load-razorpay";
 import { createApiClient } from "@foundation/api-client";
@@ -188,7 +189,11 @@ function toOrderDetail(api: any): OrderDetail | null {
 
 export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { data: apiOrder, isLoading, refetch: refetchOrder } = useOrder(id, demoOrders[id] ?? null);
+  // Demo showcase orders exist only on localhost/opt-in — never in
+  // production, where a fixed demo record must not shadow real API data.
+  const showDemoTools = useShowDemoTools();
+  const demoFallback = showDemoTools ? (demoOrders[id] ?? null) : null;
+  const { data: apiOrder, isLoading, refetch: refetchOrder } = useOrder(id, demoFallback);
   // Real delivery for the Track button. Delivery rows only exist once the
   // order is dispatched, so asking earlier is a guaranteed 404 (console
   // noise) — gate on the loaded order's status.
@@ -258,11 +263,11 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
 
   const order = useMemo(() => {
-    // Demo showcase ids keep their built-in data; every real server order
-    // goes through the normalizer (raw API shape cannot render directly).
-    if (demoOrders[id]) return demoOrders[id];
+    // Demo showcase ids keep their built-in data (localhost only, see gate
+    // above); every real server order goes through the normalizer.
+    if (demoFallback) return demoFallback;
     return apiOrder ? toOrderDetail(apiOrder as unknown as Record<string, unknown>) : null;
-  }, [apiOrder, id]);
+  }, [apiOrder, demoFallback]);
   const existingReturn = useMemo(
     () => allReturns.find((r) => r.orderId === id || (order && r.orderId === order.id)),
     [allReturns, id, order]

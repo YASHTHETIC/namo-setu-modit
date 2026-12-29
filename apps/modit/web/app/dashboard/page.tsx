@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useProducts, useOrders, useRFQs, useProjects, useSuppliers } from "@/lib/modit-api";
+import { useShowDemoTools } from "@/lib/use-demo-tools";
 import { Package, Users, FileText, ShoppingCart, FolderOpen, ArrowRight, Zap, Truck, Building2 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -26,13 +27,16 @@ export default function DashboardPage() {
   const fallbackProjects = [{ id: "pr1", name: "Skyline Residency", project_code: "SKY-2026", status: "active", budget_amount: 12000000 }];
   const fallbackSuppliers = [{ id: "s1", supplier_code: "Tata Steel", is_verified: true }];
 
-  const usingSample = !ordersData && !rfqsData && !projectsData;
-  const products = productsData?.items ?? fallbackProducts;
+  // Sample fallbacks only on localhost/opt-in — production shows honest
+  // empty states instead of invented sample data.
+  const showDemoTools = useShowDemoTools();
+  const usingSample = showDemoTools && !ordersData && !rfqsData && !projectsData;
+  const products = productsData?.items ?? (showDemoTools ? fallbackProducts : []);
   const productCount = Number((productsData as { total?: number } | undefined)?.total ?? products.length);
-  const orders = (ordersData ?? fallbackOrders) as typeof fallbackOrders;
-  const rfqs = (rfqsData ?? fallbackRFQs) as typeof fallbackRFQs;
-  const projects = (projectsData ?? fallbackProjects) as typeof fallbackProjects;
-  const suppliers = (suppliersData ?? fallbackSuppliers) as typeof fallbackSuppliers;
+  const orders = (ordersData ?? (showDemoTools ? fallbackOrders : [])) as typeof fallbackOrders;
+  const rfqs = (rfqsData ?? (showDemoTools ? fallbackRFQs : [])) as typeof fallbackRFQs;
+  const projects = (projectsData ?? (showDemoTools ? fallbackProjects : [])) as typeof fallbackProjects;
+  const suppliers = (suppliersData ?? (showDemoTools ? fallbackSuppliers : [])) as typeof fallbackSuppliers;
 
   const stats = [
     { label: "Products", value: productCount, icon: Package, link: "/products", color: "#2D1B69", bg: "#F0ECF9" },
