@@ -68,12 +68,15 @@ export const moditKeys = {
 };
 
 // Product Catalog
-// The backend caps page_size at 200 (list perf budget). A few screens — the
+// The backend serves slim card rows up to page_size=2000 in ONE request
+// (full-detail stays capped at 200 server-side). A few screens — the
 // product explorer, home rails, dashboard — intentionally ask for the WHOLE
 // catalog in one cached query so client-side filters and sidebar counts can
-// never disagree. Honour that intent by walking the server pages inside this
-// single queryFn and concatenating: same hook API, same cache key, live data
-// instead of the 422 → static-catalog fallback (which hid admin edits).
+// never disagree. Try the single big request first; if a clamped response
+// comes back short (older backend / non-slim), walk the remaining 200-size
+// pages in parallel inside this single queryFn and concatenate: same hook
+// API, same cache key, live data instead of the static-catalog fallback
+// (which hid admin edits).
 const SERVER_MAX_PAGE_SIZE = 200;
 
 async function listProductsPaged(
@@ -84,19 +87,22 @@ async function listProductsPaged(
   if (!params || wanted <= SERVER_MAX_PAGE_SIZE) {
     return getModitApi().listProducts(params, { signal });
   }
-  const pageSize = SERVER_MAX_PAGE_SIZE;
-  const first = await getModitApi().listProducts({ ...params, page: 1, page_size: pageSize }, { signal });
+  const first = await getModitApi().listProducts({ ...params, page: 1, page_size: wanted }, { signal });
   const firstPage = first as { items?: unknown[]; total?: number };
   const items = [...(firstPage.items ?? [])];
   const total = Number(firstPage.total ?? items.length);
-  // Never walk past what the caller asked for (wanted/size pages), and never
-  // past what the server reports (total/size) — whichever is smaller.
+  const expected = Math.min(total, wanted);
+  if (items.length >= expected) {
+    return first;
+  }
+  // Server clamped the page size — walk the rest at the capped size.
+  const pageSize = SERVER_MAX_PAGE_SIZE;
   const pages = Math.min(Math.ceil(total / pageSize), Math.ceil(wanted / pageSize));
-  if (pages > 1) {
-    // Remaining pages in parallel — page 1 already told us the total.
+  const havePages = Math.max(1, Math.ceil(items.length / pageSize));
+  if (pages > havePages) {
     const rest = await Promise.all(
-      Array.from({ length: pages - 1 }, (_, i) =>
-        getModitApi().listProducts({ ...params, page: i + 2, page_size: pageSize }, { signal })
+      Array.from({ length: pages - havePages }, (_, i) =>
+        getModitApi().listProducts({ ...params, page: havePages + i + 1, page_size: pageSize }, { signal })
       ),
     );
     for (const next of rest) items.push(...(((next as { items?: unknown[] }).items ?? []) as unknown[]));

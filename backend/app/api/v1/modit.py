@@ -201,7 +201,10 @@ async def _count(session: AsyncSession, stmt) -> int:
 @router.get("/products", response_model=ProductSearchResponse)
 async def list_products(
     page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=200),
+    # Slim card rows are cheap enough to serve the whole catalog in one
+    # request (storefront walks page_size=2000); full-detail rows stay
+    # capped at 200 inside the handler below.
+    page_size: int = Query(20, ge=1, le=2000),
     search: str | None = None,
     category_id: str | None = None,
     brand_id: str | None = None,
@@ -220,6 +223,8 @@ async def list_products(
     `category` (legacy slug alias), or a slug inside `category_id`.
     """
     eff_category_slug = category_slug or category
+    if not slim and page_size > 200:
+        page_size = 200
     # Staff callers (admin console) also see hidden/deactivated rows.
     allow_inactive = is_staff(user)
     items, total, suggestions = await search_products(
@@ -246,7 +251,10 @@ async def list_products(
     if slim:
         # Card-only rows built directly in the service (see _slim_row_from_orm):
         # same envelope, ~2-4x smaller items so full-catalog screens ship
-        # well under the full-detail payload.
+        # well under the full-detail payload. HTTP-cached briefly so repeat
+        # page loads and back/forward navigation skip the catalog download;
+        # checkout always re-prices server-side, so a 60s list staleness
+        # window cannot change what a buyer is charged.
         return JSONResponse(
             content={
                 "items": items,
@@ -256,7 +264,8 @@ async def list_products(
                 "pages": _pages(total, page_size),
                 "filters": {"category": [], "brand": []},
                 "did_you_mean": did_you_mean,
-            }
+            },
+            headers={"Cache-Control": "public, max-age=60, stale-while-revalidate=300"},
         )
     return ProductSearchResponse(
         items=items,

@@ -36,24 +36,31 @@ function useStaticReady(): boolean {
     }
     let live = true;
     // Deferred: live API rows render first paint; the static fallback
-    // catalog (offline/low-data insurance) arrives on idle, off-cycle.
+    // catalog (offline/low-data insurance) arrives well after the critical
+    // browsing window. Parsing its 1.2MB chunk on the first idle tick used
+    // to compete with scroll/rail rendering on low-end phones — hold it
+    // back 8s, then idle-load. Explicit preloads (search focus) still
+    // fetch it immediately on demand.
     const load = () => {
       void preloadStaticCatalog().then(() => {
         if (live) setReady(true);
       });
     };
-    const ric = typeof window !== "undefined" ? (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }).requestIdleCallback : undefined;
-    if (typeof ric === "function") {
-      const id = ric(load, { timeout: 10000 });
-      return () => {
-        live = false;
-        (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(id);
-      };
-    }
-    const t = setTimeout(load, 8000);
+    let idleId: number | undefined;
+    const t = setTimeout(() => {
+      const ric = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+      if (typeof ric === "function") {
+        idleId = ric(load, { timeout: 10000 });
+      } else {
+        load();
+      }
+    }, 8000);
     return () => {
       live = false;
       clearTimeout(t);
+      if (idleId !== undefined) {
+        (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(idleId);
+      }
     };
   }, []);
   return ready;
