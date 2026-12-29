@@ -4732,16 +4732,17 @@ html[data-app-installed="true"] .install-app-cta {
   opacity: 0.65;
 }
 
-/* Category-colored inner rim accent on hover */
+/* Category-colored inner rim accent on hover.
+   Implemented as an inset box-shadow ring (transparent center) — the
+   previous mask-composite gradient rim degraded in Chrome to a solid
+   cyan fill over the whole product image on hover (user report
+   2026-12-29: hovering any card washed the photo out). A shadow ring
+   cannot fill, so the image always stays fully visible. */
 .product-image-ring {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1.5px;
-  background: linear-gradient(135deg, var(--cat-accent, var(--ambient-accent, #7CB518)), #00BCD4);
-  mask-composite: exclude;
-  -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: destination-out;
+  box-shadow: inset 0 0 0 1.5px var(--cat-accent, var(--ambient-accent, #7CB518));
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.3s var(--ease-out-expo);
