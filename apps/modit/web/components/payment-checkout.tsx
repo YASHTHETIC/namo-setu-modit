@@ -298,15 +298,18 @@ export function PaymentSection({ total, onPaymentComplete, gstin, gstinError, sh
 
   // Sticky-bar gating: the floating mobile bar exists so Pay is always one
   // tap away — but it must never double the inline button or cover content.
-  // Show it only while the inline CTA is scrolled out of view.
+  // Show it only once the inline CTA has been scrolled above the viewport
+  // (not merely partially clipped at the bottom edge, where threshold 0.15
+  // fired too early and trapped the bar over the payment options).
   const inlinePayRef = useRef<HTMLDivElement>(null);
-  const [inlinePayVisible, setInlinePayVisible] = useState(true);
+  const [inlinePayPassed, setInlinePayPassed] = useState(false);
   useEffect(() => {
     const el = inlinePayRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const obs = new IntersectionObserver(([entry]) => setInlinePayVisible(entry.isIntersecting), {
-      threshold: 0.15,
-    });
+    const obs = new IntersectionObserver(
+      ([entry]) => setInlinePayPassed(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+      { threshold: 0 }
+    );
     obs.observe(el);
     return () => obs.disconnect();
   }, []);
@@ -481,10 +484,10 @@ export function PaymentSection({ total, onPaymentComplete, gstin, gstinError, sh
       </div>
 
       {/* Sticky mobile order bar — one pay CTA at a time: visible only
-          while the inline button above is off-screen, so it can never
+          after the inline button has scrolled past, so it can never
           cover the payment options or double the pay button. */}
-      {!inlinePayVisible && (
-      <div className="amoled-glass dock-bar lg:hidden fixed left-4 right-4 z-40 rounded-2xl px-4 py-2.5 flex items-center gap-3 border-x-0 border-b-0 shadow-2xl">
+      {inlinePayPassed && (
+      <div className="amoled-glass dock-stack lg:hidden fixed left-4 right-4 z-40 rounded-2xl px-4 py-2.5 flex items-center gap-3 border-x-0 border-b-0 shadow-2xl">
         <div className="flex-1 min-w-0">
           <p className="text-tiny text-white/50">Total payable</p>
           <p className="text-body-lg font-extrabold text-white tabular-nums">{formatINR2(total)}</p>

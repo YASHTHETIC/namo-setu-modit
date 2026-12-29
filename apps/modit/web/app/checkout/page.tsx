@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, MapPin, Check, Plus, Package, Truck, Clock, CheckCircle2, ShoppingCart, Tag, Calendar, Zap, X, Trash2, Gift, FileText, Copy, ShieldCheck } from "lucide-react";
 import { useCartStore, getBulkUnitPrice } from "@/lib/cart-store";
-import { useHideOnScroll } from "@/lib/use-hide-on-scroll";
 import { useAddressStore } from "@/lib/address-store";
 import { isServiceablePin } from "@/lib/serviceability";
 import { useDeliveryStore } from "@/lib/delivery-store";
@@ -42,7 +41,6 @@ export default function CheckoutPage() {
   }, [serverCoupons.data]);
 
   const [orderPlaced, setOrderPlaced] = useState(false);
-  const headerHidden = useHideOnScroll(140);
   const [orderId, setOrderId] = useState("");
   const [couponInput, setCouponInput] = useState("");
   const [copiedOrderId, setCopiedOrderId] = useState(false);
@@ -127,7 +125,7 @@ export default function CheckoutPage() {
   if (!loggedIn) {
     return (
       <div className="fx-page min-h-screen bg-[#F8F6FC]">
-        <header className={`sticky top-0 z-header bg-[#0b0318]/90 backdrop-blur-xl border-b border-white/10 transition-all duration-300 ${headerHidden ? "-translate-y-full" : "translate-y-0"}`}>
+        <header className="relative bg-[#0b0318]/90 backdrop-blur-xl border-b border-white/10">
           <div className="max-w-[1440px] mx-auto flex items-center gap-3 px-4 py-3">
             <Link href="/cart" aria-label="Back to cart" className="text-white/70 hover:text-white transition-colors"><ArrowLeft className="h-5 w-5" /></Link>
             <h1 className="text-body-lg font-bold text-white">Checkout</h1>
@@ -150,7 +148,7 @@ export default function CheckoutPage() {
   if (items.length === 0 && !orderPlaced) {
     return (
       <div className="fx-page min-h-screen bg-[#F8F6FC]">
-        <header className={`sticky top-0 z-header bg-[#0b0318]/90 backdrop-blur-xl border-b border-white/10 transition-all duration-300 ${headerHidden ? "-translate-y-full" : "translate-y-0"}`}>
+        <header className="relative bg-[#0b0318]/90 backdrop-blur-xl border-b border-white/10">
           <div className="max-w-[1440px] mx-auto flex items-center gap-3 px-4 py-3">
             <Link href="/cart" aria-label="Back to cart" className="text-white/70 hover:text-white transition-colors"><ArrowLeft className="h-5 w-5" /></Link>
             <h1 className="text-body-lg font-bold text-white">Checkout</h1>
@@ -172,7 +170,7 @@ export default function CheckoutPage() {
   if (orderPlaced) {
     return (
       <div className="fx-page min-h-screen bg-[#F8F6FC]">
-        <header className={`sticky top-0 z-header bg-[#0b0318]/90 backdrop-blur-xl border-b border-white/10 transition-all duration-300 ${headerHidden ? "-translate-y-full" : "translate-y-0"}`}>
+        <header className="relative bg-[#0b0318]/90 backdrop-blur-xl border-b border-white/10">
           <div className="max-w-[1440px] mx-auto flex items-center gap-3 px-4 py-3">
             <h1 className="text-body-lg font-bold text-white">Order Confirmed</h1>
           </div>
@@ -250,7 +248,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="fx-page min-h-screen bg-[#F8F6FC]">
-      <header className={`sticky top-0 z-header bg-[#0b0318]/90 backdrop-blur-xl border-b border-white/10 transition-all duration-300 ${headerHidden ? "-translate-y-full" : "translate-y-0"}`}>
+      <header className="relative bg-[#0b0318]/90 backdrop-blur-xl border-b border-white/10">
         <div className="max-w-[1440px] mx-auto flex items-center gap-3 px-4 py-3">
           <Link href="/cart" aria-label="Back to cart" className="text-white/70 hover:text-white transition-colors"><ArrowLeft className="h-5 w-5" /></Link>
           <div className="flex-1">
@@ -268,7 +266,7 @@ export default function CheckoutPage() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-28 sm:px-6 lg:pb-6">
+      <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-[calc(var(--chrome-stack)+32px)] sm:px-6 lg:pb-6">
         <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
           <div className="md:col-span-7 lg:col-span-8 space-y-4">
             {/* 1 · Address Section */}
@@ -547,9 +545,11 @@ export default function CheckoutPage() {
               </Reveal>
           </div>
 
-          {/* Right — Summary */}
+          {/* Right — Summary. Desktop-only sticky: on mobile/tablet the
+              summary (incl. PaymentSection) must scroll with the page,
+              otherwise the pay CTA stays pinned under the floating bars. */}
           <div className="md:col-span-5 lg:col-span-4">
-            <div className="sticky top-20 space-y-4">
+            <div className="space-y-4 md:sticky md:top-20">
               {/* Delivery Info */}
               <div className="card-2028 rounded-2xl border border-[#DDD6EE] bg-white p-5 shadow-xs">
                 <div className="flex items-center gap-2 text-caption text-[#150726]">

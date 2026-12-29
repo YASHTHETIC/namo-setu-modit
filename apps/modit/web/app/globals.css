@@ -237,6 +237,10 @@
 /* Docked action band (view-cart bar, product buy bar, checkout pay bar) */
 .dock-bar { bottom: calc(var(--chrome-nav) + 16px); }
 
+/* Secondary band stacked ABOVE the bottom nav (checkout sticky pay bar):
+   same slot the compare bar uses, so the two never collide. */
+.dock-stack { bottom: var(--chrome-stack); }
+
 /* Floating secondary bands stacked above a docked bar */
 .dock-compare { bottom: var(--chrome-stack); }
 
