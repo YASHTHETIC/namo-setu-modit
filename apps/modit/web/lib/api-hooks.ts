@@ -359,7 +359,12 @@ export function useProducts(
     // Apply query filters
     let result = combined;
     if (params?.search) {
-      const q = params.search.toLowerCase().trim();
+      // Typo tolerance: when the API corrected the query (did_you_mean), the
+      // client-side filter must use the CORRECTED term — filtering by the
+      // raw misspelling ("cemnt") emptied the results page even though the
+      // API returned the right product.
+      const corrected = didYouMean ?? params.search;
+      const q = corrected.toLowerCase().trim();
       result = result.filter(
         (p) =>
           p.name.toLowerCase().includes(q) ||
@@ -382,7 +387,7 @@ export function useProducts(
     }
 
     return result;
-  }, [apiProducts, params?.search, params?.category_slug, params?.category_id, params?.brand_slug, params?.brand_id, staticReady]);
+  }, [apiProducts, params?.search, didYouMean, params?.category_slug, params?.category_id, params?.brand_slug, params?.brand_id, staticReady]);
 
   const fallbackQuery = useQuery({
     queryKey: ["fallback", "products", params],
