@@ -71,6 +71,10 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@foundation/ui", "@foundation/utils", "@foundation/api-client"],
   poweredByHeader: false,
   compress: true,
+  reactStrictMode: true,
+  // Next 16 blocks cross-origin dev resources (HMR) by default; allow the
+  // local QA origins explicitly so `next dev` hot-reload works on 127.0.0.1.
+  allowedDevOrigins: ["localhost", "127.0.0.1"],
   // Baseline security headers for every response (nginx adds TLS/HSTS
   // upstream on the VPS; these apply wherever the app is served).
   async headers() {
@@ -120,7 +124,7 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
   experimental: {
-    optimizePackageImports: ["lucide-react"],
+    optimizePackageImports: ["lucide-react", "motion"],
   },
   async redirects() {
     return [

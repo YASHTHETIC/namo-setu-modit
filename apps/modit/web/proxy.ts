@@ -28,7 +28,7 @@ const PRIVATE_PREFIXES = [
   "/analytics",
 ];
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isPublicSupplierApply = pathname === "/supplier/apply" || pathname.startsWith("/supplier/apply/");
   const isPrivate =

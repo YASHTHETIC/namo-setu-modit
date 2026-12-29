@@ -10,5 +10,10 @@
   },
   "dependencies": {
     "lucide-react": "^0.468.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.7.2"
   }
 }
