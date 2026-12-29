@@ -44,6 +44,11 @@ export default function CheckoutPage() {
     }
   }, [serverCoupons.data]);
 
+  // Step wizard (Blinkit-style): one section at a time —
+  // 1 Address · 2 Delivery Slot · 3 Items & Offers · 4 Payment.
+  // Completed steps stay tappable to go back and edit. The summary column
+  // (price breakdown) stays visible throughout on all breakpoints.
+  const [step, setStep] = useState(1);
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderId, setOrderId] = useState("");
   const [couponInput, setCouponInput] = useState("");
@@ -91,6 +96,15 @@ export default function CheckoutPage() {
   const bestCoupon = getBestCoupon(subtotal);
   const selectedAddr = getSelected();
   const addrServiceable = !selectedAddr || isServiceablePin(selectedAddr.pincode);
+
+  // Wizard gates: step 1 needs a selected (serviceable) address; step 3
+  // needs at least one item and a valid-or-empty GSTIN.
+  const canLeaveStep1 = Boolean(selectedAddr && addrServiceable);
+  const canLeaveStep3 = items.length > 0 && !gstinError;
+  const goToStep = (n: number) => {
+    setStep(Math.min(4, Math.max(1, n)));
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const cartCategorySlugs = items.map((i) => i.product.category).filter(Boolean);
   const handleApplyCoupon = () => {
@@ -294,9 +308,41 @@ export default function CheckoutPage() {
       </header>
 
       <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-[calc(var(--chrome-stack)+32px)] sm:px-6 lg:pb-6">
+        {/* Stepper progress — completed steps are tappable to go back */}
+        <nav aria-label="Checkout steps" className="mb-5 flex items-center gap-1.5 sm:gap-2">
+          {[
+            { n: 1, label: "Address", done: canLeaveStep1 },
+            { n: 2, label: "Delivery", done: Boolean(slot) },
+            { n: 3, label: "Items & Offers", done: canLeaveStep3 },
+            { n: 4, label: "Payment", done: false },
+          ].map((s, i) => (
+            <span key={s.n} className="flex flex-1 items-center gap-1.5 sm:gap-2 min-w-0">
+              <button
+                type="button"
+                disabled={s.n >= step}
+                onClick={() => goToStep(s.n)}
+                aria-current={step === s.n ? "step" : undefined}
+                className={`flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-micro sm:text-caption font-extrabold transition-all disabled:cursor-default ${
+                  step === s.n
+                    ? "bg-[#2D1B69] text-white shadow-xs"
+                    : s.done
+                      ? "bg-[#F0F9E8] text-[#5A8010] border border-[#7CB518]/40 hover:bg-[#7CB518]/15 cursor-pointer"
+                      : "bg-white text-[#9B8CB5] border border-[#DDD6EE]"
+                }`}
+              >
+                <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] ${step === s.n ? "bg-[#7CB518] text-white" : s.done ? "bg-[#7CB518]/20 text-[#5A8010]" : "bg-[#F0ECF9] text-[#9B8CB5]"}`}>
+                  {s.done && step !== s.n ? <Check className="h-3 w-3" strokeWidth={3.5} /> : s.n}
+                </span>
+                <span className="hidden min-[420px]:inline truncate">{s.label}</span>
+              </button>
+              {i < 3 && <span className={`h-0.5 flex-1 rounded-full ${s.done ? "bg-[#7CB518]" : "bg-[#DDD6EE]"}`} aria-hidden="true" />}
+            </span>
+          ))}
+        </nav>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
           <div className="md:col-span-7 lg:col-span-8 space-y-4">
-            {/* 1 · Address Section */}
+            {/* STEP 1 · Address */}
+            {step === 1 && (
               <Reveal>
               <div className="card-2028 rounded-2xl border border-[#DDD6EE] bg-white p-5 shadow-xs">
                 <div className="flex items-center justify-between mb-3.5">
@@ -379,8 +425,10 @@ export default function CheckoutPage() {
                 </div>
               </div>
               </Reveal>
+            )}
 
-            {/* 2 · Delivery Slot Section */}
+            {/* STEP 2 · Delivery Slot */}
+            {step === 2 && (
               <Reveal>
               <div className="card-2028 rounded-2xl border border-[#DDD6EE] bg-white p-5 shadow-xs">
                 <h3 className="text-body-md font-bold text-[#150726] flex items-center gap-2.5 mb-3.5">
@@ -450,8 +498,10 @@ export default function CheckoutPage() {
                 </div>
               </div>
               </Reveal>
+            )}
 
-            {/* 3 · Business GSTIN */}
+            {/* STEP 3 · Items & Offers (GSTIN + Coupon + Items) */}
+            {step === 3 && (
               <Reveal>
                 <div className="card-2028 rounded-2xl border border-[#DDD6EE] bg-white p-5 shadow-xs">
                   <h3 className="text-body-md font-bold text-[#150726] flex items-center gap-2.5 mb-2">
@@ -483,10 +533,9 @@ export default function CheckoutPage() {
                   )}
                 </div>
 
-                {/* 4 · Coupon */}
+                {/* Coupon (part of Step 3) */}
                 <div className="card-2028 mt-4 rounded-2xl border border-[#DDD6EE] bg-white p-5 shadow-xs">
                   <h3 className="text-body-md font-bold text-[#150726] flex items-center gap-2.5 mb-3">
-                    <span className="h-6 w-6 rounded-full bg-[#2D1B69] text-white text-tiny font-black flex items-center justify-center shadow-xs">4</span>
                     <Tag className="h-4 w-4 text-[#E91E63]" /> Apply Coupon
                   </h3>
                   {appliedCoupon ? (
@@ -537,10 +586,9 @@ export default function CheckoutPage() {
                   )}
                 </div>
 
-                {/* 5 · Order Items */}
+                {/* Order Items (part of Step 3) */}
                 <div className="card-2028 mt-4 rounded-2xl border border-[#DDD6EE] bg-white p-5 shadow-xs">
                   <h3 className="text-body-md font-bold text-[#150726] flex items-center gap-2.5 mb-3.5">
-                    <span className="h-6 w-6 rounded-full bg-[#2D1B69] text-white text-tiny font-black flex items-center justify-center shadow-xs">5</span>
                     <Package className="h-4 w-4 text-[#2D1B69]" /> Order Items ({items.length})
                   </h3>
                   <div className="space-y-2.5">
@@ -615,11 +663,96 @@ export default function CheckoutPage() {
                   </div>
                 </div>
               </Reveal>
+            )}
+
+            {/* STEP 4 · Payment (main column — Blinkit-style single flow) */}
+            {step === 4 && (
+              <Reveal>
+                <div className="card-2028 rounded-2xl border border-[#DDD6EE] bg-white p-5 shadow-xs">
+                  <h3 className="text-body-md font-bold text-[#150726] flex items-center gap-2.5 mb-1">
+                    <span className="h-6 w-6 rounded-full bg-[#2D1B69] text-white text-tiny font-black flex items-center justify-center shadow-xs">4</span>
+                    <ShieldCheck className="h-4 w-4 text-[#2D1B69]" /> Payment
+                  </h3>
+                  <p className="text-micro text-[#9B8CB5] mb-4">Review once, then pay — your address, slot and items are set above.</p>
+                </div>
+                <PaymentSection
+                  total={total}
+                  onPaymentComplete={handlePlaceOrder}
+                  gstin={gstinValid ? gstinClean : undefined}
+                  gstinError={gstinError}
+                  shippingAddress={(selectedAddr ?? null) as Record<string, unknown> | null}
+                  couponCode={appliedCoupon?.code}
+                  deliverySlot={slot?.id}
+                  clientReference={attemptKeyRef.current ?? undefined}
+                />
+                {/* Always-visible next-step hint: Place Order is disabled
+                    until an address is selected (and GSTIN, if typed, is valid).
+                    Users must never face a pale button with no explanation. */}
+                {!selectedAddr ? (
+                  <p className="mt-2 text-center text-micro font-bold text-[#9B8CB5]">
+                    Select or add a delivery address in Step 1 to proceed to payment
+                  </p>
+                ) : gstinError ? (
+                  <p className="mt-2 text-center text-micro font-bold text-[#E91E63]">
+                    Fix the GSTIN in Step 3 (or clear it) to place this order
+                  </p>
+                ) : selectedAddr && !addrServiceable ? (
+                  <p className="mt-2 text-center text-micro font-bold text-[#B45309]">
+                    This pincode is outside 60-min express zones — choose a scheduled slot in Step 2 or contact support
+                  </p>
+                ) : null}
+              </Reveal>
+            )}
+
+            {/* Wizard navigation: Back / Continue with per-step gates */}
+            <div className="flex items-center gap-2.5 pt-1">
+              {step > 1 && (
+                <button
+                  type="button"
+                  onClick={() => goToStep(step - 1)}
+                  className="flex items-center gap-1.5 rounded-xl border border-[#DDD6EE] bg-white px-4 h-12 text-body-sm font-bold text-[#150726] hover:border-[#C9B8E8] transition-all active:scale-95"
+                >
+                  <ArrowLeft className="h-4 w-4" /> Back
+                </button>
+              )}
+              {step === 1 && (
+                <button
+                  type="button"
+                  disabled={!canLeaveStep1}
+                  onClick={() => goToStep(2)}
+                  className="btn-shine flex-1 h-12 rounded-xl bg-gradient-to-r from-[#7CB518] to-[#5A8010] text-white text-body-md font-black hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-cyber-green"
+                >
+                  {selectedAddr && !addrServiceable ? "Outside express zone — pick a scheduled slot" : "Continue to Delivery"}
+                </button>
+              )}
+              {step === 2 && (
+                <button
+                  type="button"
+                  disabled={!slot}
+                  onClick={() => goToStep(3)}
+                  className="btn-shine flex-1 h-12 rounded-xl bg-gradient-to-r from-[#7CB518] to-[#5A8010] text-white text-body-md font-black hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-cyber-green"
+                >
+                  Continue to Items &amp; Offers
+                </button>
+              )}
+              {step === 3 && (
+                <button
+                  type="button"
+                  disabled={!canLeaveStep3}
+                  onClick={() => goToStep(4)}
+                  className="btn-shine flex-1 h-12 rounded-xl bg-gradient-to-r from-[#7CB518] to-[#5A8010] text-white text-body-md font-black hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-cyber-green"
+                >
+                  Continue to Payment
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Right — Summary. Desktop-only sticky: on mobile/tablet the
-              summary (incl. PaymentSection) must scroll with the page,
-              otherwise the pay CTA stays pinned under the floating bars. */}
+              summary must scroll with the page, otherwise the pay CTA
+              stays pinned under the floating bars. Payment itself (Step 4)
+              renders in the main column (mobile-first, like Blinkit);
+              the sidebar keeps delivery info + price breakdown. */}
           <div className="md:col-span-5 lg:col-span-4">
             <div className="space-y-4 md:sticky md:top-20">
               {/* Delivery Info */}
@@ -683,33 +816,24 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              {/* 6 · Pay */}
-              <PaymentSection
-                total={total}
-                onPaymentComplete={handlePlaceOrder}
-                gstin={gstinValid ? gstinClean : undefined}
-                gstinError={gstinError}
-                shippingAddress={(selectedAddr ?? null) as Record<string, unknown> | null}
-                couponCode={appliedCoupon?.code}
-                deliverySlot={slot?.id}
-                clientReference={attemptKeyRef.current ?? undefined}
-              />
-              {/* Always-visible next-step hint: Place Order is disabled
-                  until an address is selected (and GSTIN, if typed, is valid).
-                  Users must never face a pale button with no explanation. */}
-              {!selectedAddr ? (
-                <p className="mt-2 text-center text-micro font-bold text-[#9B8CB5]">
-                  Select or add a delivery address above to proceed to payment
-                </p>
-              ) : gstinError ? (
-                <p className="mt-2 text-center text-micro font-bold text-[#E91E63]">
-                  Fix the GSTIN above (or clear it) to place this order
-                </p>
-              ) : selectedAddr && !addrServiceable ? (
-                <p className="mt-2 text-center text-micro font-bold text-[#B45309]">
-                  This pincode is outside 60-min express zones — choose a scheduled slot above or contact support
-                </p>
-              ) : null}
+              {/* Sidebar keeps delivery info + totals on every step. */}
+              {step === 4 && (
+                <div className="card-2028 rounded-2xl border border-[#DDD6EE] bg-white p-5 shadow-xs">
+                  <h4 className="flex items-center gap-2 text-body-md font-bold text-[#150726]">
+                    <FileText className="h-4 w-4 text-[#2D1B69]" /> Order recap
+                  </h4>
+                  {selectedAddr && (
+                    <p className="mt-2 text-micro text-[#5C4A7A] leading-relaxed">
+                      <span className="font-bold text-[#150726]">{selectedAddr.name}</span> · {selectedAddr.line1}, {selectedAddr.city} - {selectedAddr.pincode}
+                    </p>
+                  )}
+                  <p className="mt-1.5 text-micro text-[#5C4A7A]">
+                    {slot?.label ?? "60 min Express"} · {items.length} item{items.length === 1 ? "" : "s"}
+                    {appliedCoupon ? ` · Coupon ${appliedCoupon.code}` : ""}
+                    {gstinValid ? " · GST invoice" : ""}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </div>
