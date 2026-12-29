@@ -32,7 +32,11 @@ export default function CheckoutPage() {
   const addItem = useCartStore((s) => s.addItem);
 
   const { addresses, selectedAddressId, selectAddress, addAddress, deleteAddress, setDefault, getSelected } = useAddressStore();
-  const { selectedSlotId, slots, selectSlot, getSelected: getSlot } = useDeliveryStore();
+  const { selectedSlotId, selectSlot, getSelected: getSlot, getExpressSlots, getScheduledSlots } = useDeliveryStore();
+  // Enriched slots: availability + cutoff labels from the single slot
+  // module (lib/delivery-slots) — never recompute hour logic inline here.
+  const expressSlots = getExpressSlots();
+  const scheduledSlots = getScheduledSlots();
   const { appliedCoupon, couponError, applyCoupon, removeCoupon, getDiscount, getBestCoupon, availableCoupons } = useCouponStore();
   const toast = useToast();
   // Coupons come from the server (same rows checkout validates) — hydrate
@@ -442,10 +446,8 @@ export default function CheckoutPage() {
                     <p className="text-micro font-extrabold text-[#7CB518] uppercase">Express 60-Minute Slots</p>
                   </div>
                   <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5">
-                    {slots.filter((s) => s.type === "express").map((s) => {
-                      const now = new Date();
-                      const hour = now.getHours();
-                      const isAvailable = s.id === "express-30" || s.id === "express-60" ? (hour >= 8 && hour < 22) : true;
+                    {expressSlots.map((s) => {
+                      const isAvailable = s.available;
                       return (
                         <button key={s.id} onClick={() => isAvailable && selectSlot(s.id)} disabled={!isAvailable} className={`p-3.5 rounded-xl border-2 text-left transition-all ${
                           !isAvailable ? "border-[#E8E0F7] bg-[#F8F6FC] opacity-50 cursor-not-allowed" :
@@ -468,14 +470,8 @@ export default function CheckoutPage() {
                 <div>
                   <p className="text-micro font-bold text-[#9B8CB5] uppercase mb-2">Standard & Scheduled Delivery</p>
                   <div className="grid grid-cols-1 gap-2">
-                    {slots.filter((s) => s.type === "scheduled" || s.type === "standard").map((s) => {
-                      const now = new Date();
-                      const hour = now.getHours();
-                      let isAvailable = true;
-                      if (s.id === "standard-2hr") isAvailable = hour < 18;
-                      else if (s.id === "scheduled-morning") isAvailable = hour < 22;
-                      else if (s.id === "scheduled-afternoon") isAvailable = hour < 14;
-                      else if (s.id === "scheduled-evening") isAvailable = hour < 18;
+                    {scheduledSlots.map((s) => {
+                      const isAvailable = s.available;
                       return (
                         <button key={s.id} onClick={() => isAvailable && selectSlot(s.id)} disabled={!isAvailable} className={`flex items-center gap-3 p-3 rounded-xl border-2 text-left transition-all ${
                           !isAvailable ? "border-[#E8E0F7] bg-[#F8F6FC] opacity-50 cursor-not-allowed" :
