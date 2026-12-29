@@ -96,7 +96,7 @@ export function FlashDeals() {
         style={{ background: "linear-gradient(135deg, #0b0318 0%, #150726 35%, #2D1B69 70%, #150726 100%)" }}
       >
         {/* Solid Multi-tone Neon Accent Top Line (No moving or strobing lasers) */}
-        <div className="absolute top-0 inset-x-0 h-[2px] z-20" style={{ background: "linear-gradient(90deg, #F8CB46 0%, #FF8F57 35%, #E91E63 68%, #7CB518 100%)" }} />
+        <div className="absolute top-0 inset-x-0 h-[2px] z-20 bg-[#DDD6EE]" />
 
         {/* 3D Holographic Particle Matrix VFX */}
         <Particles3DVfx particleCount={20} speed={0.5} />

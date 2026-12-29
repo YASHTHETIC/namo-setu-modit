@@ -4183,7 +4183,7 @@ html[data-app-installed="true"] .install-app-cta {
   right: 0;
   height: 3px;
   z-index: 80;
-  background: linear-gradient(90deg, var(--brand), var(--green), var(--cyan));
+  background: #DDD6EE;
   transform-origin: 0 50%;
   transform: scaleX(0);
   opacity: 0;
@@ -4422,12 +4422,9 @@ html[data-app-installed="true"] .install-app-cta {
   box-shadow: 0 0 15px -3px rgba(124, 181, 24, 0.25);
 }
 
-/* Shimmering Holographic Gradient Text — peach sunset signature */
+/* Single-colour accent text (was a multi-stop holographic gradient) */
 .text-holo {
-  background: linear-gradient(120deg, #FFD0AF 0%, #FF8F57 35%, #F8CB46 65%, #FFAF7D 100%);
-  background-size: 250% auto;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #FF8F57;
 }
 
 /* Futuristic Card Lift with Dynamic Ambient Halo */

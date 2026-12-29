@@ -85,7 +85,7 @@ function LoginForm() {
         <div className="absolute inset-0 opacity-20" style={{
           background: "radial-gradient(circle at 30% 70%, rgba(124,181,24,0.4), transparent 50%), radial-gradient(circle at 80% 20%, rgba(233,30,99,0.3), transparent 50%), radial-gradient(circle at 62% 42%, rgba(255,143,87,0.38), transparent 52%)",
         }} />
-        <div className="absolute top-0 left-0 w-full h-[3px]" style={{ background: "linear-gradient(90deg, #7CB518 0%, #FF8F57 38%, #E91E63 68%, #00BCD4 100%)" }} />
+        <div className="absolute top-0 left-0 w-full h-[3px] bg-[#DDD6EE]" />
 
         <div className="relative z-10">
           <ModitLogo className="h-[48px] w-auto" light />
