@@ -249,7 +249,7 @@ async def otp_request(
         settings.sms_api_key,
         settings.sms_sender,
         settings.otp_debug_to_logs,
-        allow_demo=settings.environment != "production",
+        allow_demo=settings.enable_demo_login or settings.environment != "production",
     )
     return OtpRequestResponse(sent=True)
 
@@ -266,7 +266,7 @@ async def otp_verify(
         redis,
         phone,
         payload.code,
-        allow_demo=settings.environment != "production",
+        allow_demo=settings.enable_demo_login or settings.environment != "production",
     ):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired code")
 

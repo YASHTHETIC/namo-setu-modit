@@ -3,23 +3,21 @@
 import { useEffect, useState } from "react";
 
 /**
- * Hydration-safe check for showing developer demo/test shortcuts.
- * Keeps SSR HTML and production domains (e.g. modit.in) completely free of
- * pre-filled demo credentials or quick-fill buttons while preserving local
- * development and E2E testability.
+ * Demo/test shortcuts visibility (owner directive 2026-12-29: restore the
+ * pre-hardening demo experience so the team can log in and place orders
+ * easily). Shown by default after mount; hide for a public launch build
+ * with NEXT_PUBLIC_ENABLE_DEMO_TOOLS=false.
+ *
+ * NOTE: demo credentials are public once shown (demo@modit.in is a seeded
+ * test account). The backend demo-OTP shortcut additionally requires the
+ * server-side ENABLE_DEMO_LOGIN=true opt-in (backend Settings), so the
+ * frontend alone cannot enable it.
  */
 export function useShowDemoTools(): boolean {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if (process.env.NEXT_PUBLIC_ENABLE_DEMO_TOOLS === "true") {
-      setShow(true);
-      return;
-    }
-    const host = window.location.hostname;
-    if (host === "localhost" || host === "127.0.0.1" || host.endsWith(".local")) {
-      setShow(true);
-    }
+    setShow(process.env.NEXT_PUBLIC_ENABLE_DEMO_TOOLS !== "false");
   }, []);
 
   return show;

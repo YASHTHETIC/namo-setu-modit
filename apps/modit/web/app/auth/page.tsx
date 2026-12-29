@@ -176,7 +176,11 @@ function LoginForm() {
                 type="button"
                 onClick={() => {
                   setMode("email");
-                  setEmail("admin@modit.in");
+                  // admin@modit.in exists only in local seeds; the live
+                  // demo@modit.in account carries super_admin there.
+                  const host = window.location.hostname;
+                  const isLocal = host === "localhost" || host === "127.0.0.1" || host.endsWith(".local");
+                  setEmail(isLocal ? "admin@modit.in" : "demo@modit.in");
                   setPassword("Demo@1234");
                 }}
                 className="rounded-md bg-white px-2 py-1 text-tiny font-bold text-[#2D1B69] border border-[#DDD6EE] hover:border-[#2D1B69] transition-all cursor-pointer shadow-2xs"

@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     sms_api_key: str | None = None
     sms_sender: str = "MODIT"
     otp_debug_to_logs: bool = False
+    # Owner opt-in (server .env only): allow the fixed demo OTP numbers
+    # (9999900001/9999900000 + code 123456) in production for team testing.
+    # Default off — demo OTP stays disabled on live until explicitly set.
+    enable_demo_login: bool = False
     # Unexpected-500 alerting: a Discord/Slack-style webhook that receives a
     # message whenever the API logs a 500 (see app/services/alerting.py).
     # Unset = disabled. Server-only value, never in git.

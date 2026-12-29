@@ -79,6 +79,22 @@ def test_production_accepts_strong_config():
     assert s.environment == "production"
 
 
+def test_production_demo_login_is_explicit_opt_in():
+    # Owner opt-in: ENABLE_DEMO_LOGIN=true must boot in production (it is a
+    # deliberate testing switch, unlike otp_debug_to_logs which stays banned),
+    # and must default off.
+    from backend.app.core.config import Settings
+
+    base = {
+        "environment": "production",
+        "jwt_secret_key": "x" * 48,
+        "database_url": "postgresql+asyncpg://modit:realpassword@db.internal:5432/modit",
+        "backend_cors_origins": ["https://modit.in"],
+    }
+    assert Settings(**base).enable_demo_login is False
+    assert Settings(**base, enable_demo_login=True).enable_demo_login is True
+
+
 def test_development_still_boots_with_defaults():
     from backend.app.core.config import Settings
 

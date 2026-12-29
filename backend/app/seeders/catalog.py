@@ -226,7 +226,11 @@ async def seed_catalog(session: AsyncSession, items: list[dict], *, allow_demo: 
     stats = {"products_created": 0, "products_updated": 0, "products_deactivated": 0, "skipped": 0}
     if allow_demo is None:
         env = (get_settings().environment or "development").lower()
-        allow_demo = env != "production" or os.getenv("SEED_DEMO_ACCOUNTS", "").lower() == "true"
+        allow_demo = (
+            env != "production"
+            or os.getenv("SEED_DEMO_ACCOUNTS", "").lower() == "true"
+            or os.getenv("ENABLE_DEMO_LOGIN", "").lower() == "true"
+        )
 
     country, _ = await _get_or_create(
         session, Country, {"iso2": "IN"},
