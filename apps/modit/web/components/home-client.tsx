@@ -389,7 +389,7 @@ export default function HomeClient() {
         <div className="relative z-10 p-3.5 min-[390px]:p-4 sm:p-6 lg:p-8 flex items-center justify-between gap-2.5 sm:gap-4 lg:gap-6">
           <div className="flex-1 min-w-0 pr-1 sm:pr-4">
             <h1 className="text-white text-title-md sm:text-title-lg lg:text-display font-black leading-tight tracking-tight">
-              Site Material, <span className="text-holo drop-shadow-[0_0_25px_rgba(255,143,87,0.5)]">On Door</span>
+              Site Material, <span className="text-holo">On Door</span>
             </h1>
             <p className="text-white/85 text-micro sm:text-caption lg:text-body-md mt-1.5 sm:mt-2.5 leading-relaxed max-w-md">
               Cement, paints, tiles, electricals &amp; steel delivered direct to your site gate with official GST tax invoices.
