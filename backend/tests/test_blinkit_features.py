@@ -95,6 +95,18 @@ def test_correct_query_picks_best_candidate():
     assert correct_query("brwn brd", candidates) == "Brown Bread 500g"
 
 
+def test_correct_query_single_letter_token_does_not_win_prefix_rule():
+    # Regression (live 2026-12-29): "cemnt" startswith the lone "(Part C)"
+    # token scored 0.9 via the prefix rule, beating the real "cement"
+    # skeleton match (0.85) — users searching the typo landed on MYK grout.
+    candidates = [
+        "MYK Laticrete SP-100 Epoxy Tile Grout Colour Powder (Part C)",
+        "ACC Cement 50kg",
+        "UltraTech Cement 50kg",
+    ]
+    assert correct_query("cemnt", candidates) == "ACC Cement 50kg"
+
+
 def test_correct_query_none_when_exact_or_hopeless():
     candidates = ["UltraTech Cement 50kg"]
     assert correct_query("ultratech cement 50kg", candidates) is None

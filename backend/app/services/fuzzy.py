@@ -51,14 +51,21 @@ def token_score(query_token: str, candidate_token: str) -> float:
         return 0.0
     if query_token == candidate_token:
         return 1.0
-    if candidate_token.startswith(query_token) or query_token.startswith(candidate_token):
+    # Prefix/substring rules need a meaningful shorter side: without a
+    # length floor, "cemnt" startswith "c" (the lone "(Part C)" token in a
+    # long product name) scored 0.9 and beat the real "cement" match (0.85)
+    # in suggest_correction — live bug found 2026-12-29.
+    shorter = min(len(query_token), len(candidate_token))
+    if shorter >= 3 and (
+        candidate_token.startswith(query_token) or query_token.startswith(candidate_token)
+    ):
         return 0.9
-    if query_token in candidate_token or candidate_token in query_token:
+    if shorter >= 3 and (query_token in candidate_token or candidate_token in query_token):
         return 0.82
     qsk, csk = consonant_skeleton(query_token), consonant_skeleton(candidate_token)
     if qsk and qsk == csk:
         return 0.85
-    if qsk and csk and (csk.startswith(qsk) or qsk.startswith(csk)):
+    if qsk and csk and min(len(qsk), len(csk)) >= 3 and (csk.startswith(qsk) or qsk.startswith(csk)):
         return 0.78
     edit = _edit_similarity(query_token, candidate_token)
     return edit if edit >= _EDIT_FLOOR else 0.0
@@ -91,7 +98,10 @@ def correct_query(
     if not norm_q or not candidates:
         return None
     scored = [(fuzzy_score(norm_q, c), c) for c in candidates]
-    scored.sort(key=lambda s: s[0], reverse=True)
+    # Deterministic tie-break: equal scores (every "* Cement 50kg" ties on a
+    # "cemnt" typo) pick the shortest, then alphabetical — so the banner is
+    # stable across DB row orders and repeated calls.
+    scored.sort(key=lambda s: (-s[0], len(normalize(s[1])), normalize(s[1])))
     best_score, best = scored[0]
     if best_score < threshold:
         return None

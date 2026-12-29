@@ -319,13 +319,16 @@ async def suggest_correction(
     query: str | None,
     category_id: str | None = None,
     brand_id: str | None = None,
-    limit: int = 200,
+    limit: int = 2000,
     category_slug: str | None = None,
     brand_slug: str | None = None,
 ) -> str | None:
     """Return a corrected query when `query` looks mistyped, else None.
 
     Used as a fallback: only called when the exact search returned nothing.
+    The candidate pool covers the whole catalog (names only, ordered for
+    determinism): the previous first-200-rows cap silently excluded the
+    best match whenever it sat past row 200 in heap order.
     """
     from backend.app.services.fuzzy import correct_query
 
@@ -338,7 +341,7 @@ async def suggest_correction(
         stmt = stmt.where(Product.category_id == resolved_category_id)
     if resolved_brand_id:
         stmt = stmt.where(Product.brand_id == resolved_brand_id)
-    rows = (await session.execute(stmt.limit(limit))).all()
+    rows = (await session.execute(stmt.order_by(Product.name.asc()).limit(limit))).all()
     names = [r if isinstance(r, str) else r[0] for r in rows if (r if isinstance(r, str) else r[0])]
     return correct_query(query, names)
 
