@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { thumbUrl } from "@/components/product-thumb";
 import { Search, X, ChevronRight, Sparkles, Truck, Package, Clock, TrendingUp } from "lucide-react";
@@ -26,6 +27,7 @@ interface NeuralSearchProps {
 }
 
 export function NeuralSearch({ className = "", placeholder = "Search materials, brands, categories…" }: NeuralSearchProps) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const [highlighted, setHighlighted] = useState(-1);
@@ -85,8 +87,8 @@ export function NeuralSearch({ className = "", placeholder = "Search materials, 
     setFocused(false);
     setHighlighted(-1);
     haptic("success");
-    window.location.href = `/products?search=${encodeURIComponent(s.query)}`;
-  }, [saveRecent]);
+    router.push(`/products?search=${encodeURIComponent(s.query)}`);
+  }, [saveRecent, router]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -105,14 +107,14 @@ export function NeuralSearch({ className = "", placeholder = "Search materials, 
           selectSuggestion(suggestions[highlighted]);
         } else if (query.trim()) {
           saveRecent(query.trim());
-          window.location.href = `/products?search=${encodeURIComponent(query.trim())}`;
+          router.push(`/products?search=${encodeURIComponent(query.trim())}`);
         }
       } else if (e.key === "Escape") {
         setFocused(false);
         setHighlighted(-1);
       }
     },
-    [open, query, highlighted, suggestions, selectSuggestion, saveRecent],
+    [open, query, highlighted, suggestions, selectSuggestion, saveRecent, router],
   );
 
   const scrollToHighlighted = useCallback(() => {
@@ -258,7 +260,7 @@ export function NeuralSearch({ className = "", placeholder = "Search materials, 
                 <button
                   key={r}
                   type="button"
-                  onClick={() => { saveRecent(r); haptic("tick"); window.location.href = `/products?search=${encodeURIComponent(r)}`; }}
+                  onClick={() => { saveRecent(r); haptic("tick"); router.push(`/products?search=${encodeURIComponent(r)}`); }}
                   className="px-2.5 py-1 rounded-full text-tiny font-bold border border-[#2D1B69]/25 bg-white/90 text-[#2D1B69] hover:bg-[#2D1B69] hover:text-white transition-all shadow-sm"
                 >
                   {r}
@@ -281,7 +283,7 @@ export function NeuralSearch({ className = "", placeholder = "Search materials, 
               <button
                 key={t}
                 type="button"
-                onClick={() => { saveRecent(t); haptic("tick"); window.location.href = `/products?search=${encodeURIComponent(t)}`; }}
+                onClick={() => { saveRecent(t); haptic("tick"); router.push(`/products?search=${encodeURIComponent(t)}`); }}
                 className="px-2.5 py-1 rounded-full text-tiny font-bold border border-[#7CB518]/40 bg-[#F0F9E8] text-[#2D1B69] hover:bg-[#7CB518] hover:text-white transition-all shadow-sm"
               >
                 {t}
@@ -298,7 +300,7 @@ export function NeuralSearch({ className = "", placeholder = "Search materials, 
                   setQuery("");
                   setFocused(false);
                   haptic("tick");
-                  window.location.href = `/products?category=${slug}`;
+                  router.push(`/products?category=${slug}`);
                 }}
                 className="px-3 py-1.5 rounded-full text-tiny font-bold border border-white/20 bg-white/80 text-[#2D1B69] hover:bg-[#7CB518] hover:text-white transition-all shadow-sm"
               >

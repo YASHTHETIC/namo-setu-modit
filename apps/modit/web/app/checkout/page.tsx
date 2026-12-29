@@ -330,7 +330,7 @@ export default function CheckoutPage() {
                       : "bg-white text-[#9B8CB5] border border-[#DDD6EE]"
                 }`}
               >
-                <span className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] ${step === s.n ? "bg-[#7CB518] text-white" : s.done ? "bg-[#7CB518]/20 text-[#5A8010]" : "bg-[#F0ECF9] text-[#9B8CB5]"}`}>
+                <span className={`flex h-4 w-4 items-center justify-center rounded-full text-tiny ${step === s.n ? "bg-[#7CB518] text-white" : s.done ? "bg-[#7CB518]/20 text-[#5A8010]" : "bg-[#F0ECF9] text-[#9B8CB5]"}`}>
                   {s.done && step !== s.n ? <Check className="h-3 w-3" strokeWidth={3.5} /> : s.n}
                 </span>
                 <span className="hidden min-[420px]:inline truncate">{s.label}</span>

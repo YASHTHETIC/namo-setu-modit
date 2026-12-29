@@ -1,16 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { useRecentlyViewed } from "@/lib/recently-viewed";
+import { useMounted } from "@/lib/use-mounted";
 import { ProductCard } from "@/widgets/product-card";
 
 export function RecentlyViewed() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const allItems = useRecentlyViewed((s) => s.items);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   if (!mounted) return null;
 

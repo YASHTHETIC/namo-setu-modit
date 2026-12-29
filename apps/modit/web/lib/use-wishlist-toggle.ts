@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useWishlistStore } from "@/lib/wishlist-store";
+import { useMounted } from "@/lib/use-mounted";
 import type { Product } from "@/lib/product-data";
 
 /**
@@ -13,8 +13,7 @@ import type { Product } from "@/lib/product-data";
 export function useWishlistToggle(product: Product | null | undefined) {
   const toggleWishlist = useWishlistStore((s) => s.toggleWishlist);
   const isWishlisted = useWishlistStore((s) => s.isWishlisted);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
+  const mounted = useMounted();
 
   const wishlisted = mounted && product ? isWishlisted(product.id) : false;
   const toggle = () => {

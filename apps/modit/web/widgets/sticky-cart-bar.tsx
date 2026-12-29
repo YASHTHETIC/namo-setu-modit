@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { thumbUrl } from "@/components/product-thumb";
 import { X, ArrowRight } from "lucide-react";
 import { useCartStore } from "@/lib/cart-store";
 import { useCartUi } from "@/lib/cart-ui";
 import { useHideOnScroll } from "@/lib/use-hide-on-scroll";
+import { useMounted } from "@/lib/use-mounted";
 import { BorderBeam } from "@/components/border-beam";
 
 interface StickyCartBarProps {
@@ -23,8 +24,7 @@ export function StickyCartBar({ itemCount, total }: StickyCartBarProps) {
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
   // Mounted gate: persisted cart exists only on client — rendering the bar
   // on first paint caused a hydration mismatch flash.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
+  const mounted = useMounted();
   if (!mounted || itemCount === 0) return null;
 
   const lastItem = items[items.length - 1];

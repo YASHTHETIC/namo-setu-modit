@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { ImageGuard } from "@/components/product-thumb";
 import Link from "next/link";
 import { ChevronRight, Star, Truck, Shield, RotateCcw, MapPin, Minus, Plus, ShoppingCart, Zap, Package, CheckCircle2, Store, Clock, CreditCard, ArrowLeft, Ruler, Sparkles } from "lucide-react";
@@ -61,11 +62,19 @@ export default function ProductDetailPage({
   params: Promise<{ id: string }>;
   initialProduct?: Product;
 }) {
+  const router = useRouter();
   const { id } = use(params);
   const fetched = useProduct(id);
-  // Server-passed product renders instantly (SSR ships real H1/price/stock);
-  // the live API result replaces it once it resolves (fresh price/stock).
-  const rawProduct = (fetched.data as Product | undefined) ?? initialProduct;
+  // Hydration gate: SSR renders the static initialProduct (or the loading
+  // state when there is none). If the live API result lands before hydration
+  // completes, swapping it in during the hydration render mismatches the
+  // server HTML (React error 418, intermittent under fast prod loads). So the API
+  // product only takes over after mount; first client render always
+  // matches the server exactly.
+  const mounted = useMounted();
+  const rawProduct = mounted
+    ? ((fetched.data as Product | undefined) ?? initialProduct)
+    : initialProduct;
   const isLoading = fetched.isLoading && !initialProduct;
   const adminOverrides = useAdminStore((s) => s.overrides);
   const adminSales = useAdminStore((s) => s.sales);
@@ -202,7 +211,14 @@ export default function ProductDetailPage({
     product ? { category_slug: product.categorySlug, page_size: 14, slim: true } : undefined,
     { enabled: Boolean(product?.categorySlug) }
   );
-  const categoryList = categoryProducts as Product[];
+  // Mount-gated for the same hydration reason as the main product above:
+  // useProducts can resolve synchronously from the static catalog / warm
+  // cache before hydration completes, which would render the related rails
+  // on the client while SSR rendered them empty. Empty until mounted.
+  const categoryList = useMemo(
+    () => (mounted ? categoryProducts : []) as Product[],
+    [mounted, categoryProducts]
+  );
 
   const relatedProducts = useMemo(() => {
     if (!product) return [];
@@ -260,15 +276,14 @@ export default function ProductDetailPage({
     }
     setShadeWarning(false);
     if (!tryAdd(product, quantity, activeVariantId ?? undefined, chosenShadeColor)) return;
-    window.location.href = "/checkout";
-  }, [product, hasShadeOptions, quantity, tryAdd, activeVariantId, selectedShade, customColorCode, chosenShadeColor]);
+    router.push("/checkout");
+  }, [router, product, hasShadeOptions, quantity, tryAdd, activeVariantId, selectedShade, customColorCode, chosenShadeColor]);
 
   // Blinkit stepper: current selection's cart qty, adjustable in place.
   // Mount-gated: persisted cart is empty on the server, so the stepper must
   // not render until after hydration (mismatch flash otherwise).
   const cartLines = useCartStore((s) => s.items);
   const stepDown = useCartStore((s) => s.stepDown);
-  const mounted = useMounted();
   const inCartQty = !mounted || !product
     ? 0
     : cartLines

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMounted } from "@/lib/use-mounted";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { X, GitCompareArrows } from "lucide-react";
@@ -13,8 +13,7 @@ export function ComparisonBar() {
   const pathname = usePathname();
   const { items, removeFromCompare, clearCompare } = useComparisonStore();
   // Mount-gated: persisted compare list exists only on the client.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
+  const mounted = useMounted();
 
   if (!mounted || items.length === 0) return null;
   const currentPath = pathname ?? "";

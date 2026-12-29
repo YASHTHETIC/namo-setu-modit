@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode, type MouseEvent as ReactMouseEvent } from "react";
 import { animate, motion, useMotionValue } from "motion/react";
 import { Heart, Trash2 } from "lucide-react";
 import { haptic } from "@/lib/haptics";
@@ -95,7 +95,7 @@ export function SwipeRow({
         dragMomentum={false}
         dragConstraints={{ left: maxX, right: 0 }}
         dragElastic={0.08}
-        onDragEnd={(_, info) => {
+        onDragEnd={(_event: unknown, info: { offset: { x: number }; velocity: { x: number } }) => {
           const shouldOpen = info.offset.x < maxX * 0.55 || info.velocity.x < -420;
           if (shouldOpen) {
             if (!open.current) haptic("light");
@@ -105,7 +105,7 @@ export function SwipeRow({
             shut();
           }
         }}
-        onClickCapture={(e) => {
+        onClickCapture={(e: ReactMouseEvent) => {
           // While the actions are revealed, a tap anywhere just closes the row.
           if (open.current) {
             e.preventDefault();

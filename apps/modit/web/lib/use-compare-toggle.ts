@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useComparisonStore } from "@/lib/comparison-store";
+import { useMounted } from "@/lib/use-mounted";
 import type { Product } from "@/lib/product-data";
 
 /**
@@ -14,8 +14,7 @@ export function useCompareToggle(product: Product | null | undefined) {
   const removeFromCompare = useComparisonStore((s) => s.removeFromCompare);
   const isInCompare = useComparisonStore((s) => s.isInCompare);
   const canAdd = useComparisonStore((s) => s.canAdd);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
+  const mounted = useMounted();
 
   const comparing = mounted && product ? isInCompare(product.id) : false;
   const toggle = () => {

@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useRef, useState, useEffect } from "react";
+import { useMemo, useRef, useState, useEffect, type MouseEvent as ReactMouseEvent } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { thumbUrl } from "@/components/product-thumb";
 import { X, Check, ShoppingCart, ChevronDown, ChevronUp } from "lucide-react";
 import { motion, useDragControls } from "motion/react";
 import { useCartStore } from "@/lib/cart-store";
+import { useMounted } from "@/lib/use-mounted";
 import { useModalBehavior } from "@/lib/use-modal-behavior";
 import { haptic } from "@/lib/haptics";
 import type { DisplayProduct } from "@/lib/pricing";
@@ -45,11 +46,7 @@ export function VariantOptionsModal({ open, onClose, product }: VariantOptionsMo
   const [customColorCode, setCustomColorCode] = useState("");
   const [showAllShades, setShowAllShades] = useState(false);
   const [shadeRequiredError, setShadeRequiredError] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   useEffect(() => {
     if (!hasShadePalette) {
@@ -146,14 +143,14 @@ export function VariantOptionsModal({ open, onClose, product }: VariantOptionsMo
     >
       <motion.div
         className="w-full sm:max-w-md bg-white sm:rounded-2xl rounded-t-3xl shadow-2xl max-h-[88dvh] overflow-hidden flex flex-col animate-slide-in-up"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e: ReactMouseEvent) => e.stopPropagation()}
         drag={dragEnabled ? "y" : false}
         dragListener={false}
         dragControls={dragControls}
         dragConstraints={{ top: 0, bottom: 0 }}
         dragElastic={{ top: 0.45, bottom: 0 }}
         dragMomentum={false}
-        onDragEnd={(_, info) => {
+        onDragEnd={(_event: unknown, info: { offset: { y: number }; velocity: { y: number } }) => {
           if (info.offset.y > 110 || info.velocity.y > 500) {
             haptic("light");
             onClose();

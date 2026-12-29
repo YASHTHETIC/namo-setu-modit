@@ -313,7 +313,7 @@ export default function HomeClient() {
           </RippleButton>
           <div className="flex-1 flex justify-center">
             <Link href="/" className="transition-all hover:scale-105 active:scale-95 group">
-              <ModitLogo className="h-[40px] w-auto drop-shadow-[0_0_12px_rgba(255,255,255,0.2)]" light={true} />
+              <ModitLogo className="h-[40px] w-auto drop-shadow-[0_0_12px_rgba(255,255,255,0.2)]" light={true} priority />
             </Link>
           </div>
           <div className="flex items-center gap-1.5">
