@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, MapPin, Check, Plus, Package, Truck, Clock, CheckCircle2, ShoppingCart, Tag, Calendar, Zap, X, Trash2, Gift, FileText, Copy, ShieldCheck } from "lucide-react";
+import { ArrowLeft, MapPin, Check, Plus, Minus, Package, Truck, Clock, CheckCircle2, ShoppingCart, Tag, Calendar, Zap, X, Trash2, Gift, FileText, Copy, ShieldCheck, Heart } from "lucide-react";
 import { useCartStore, getBulkUnitPrice } from "@/lib/cart-store";
 import { useAddressStore } from "@/lib/address-store";
 import { isServiceablePin } from "@/lib/serviceability";
@@ -26,6 +26,10 @@ export default function CheckoutPage() {
   const getCartTotal = useCartStore((s) => s.getCartTotal);
   const getCartGST = useCartStore((s) => s.getCartGST);
   const clearCart = useCartStore((s) => s.clearCart);
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
+  const removeItem = useCartStore((s) => s.removeItem);
+  const saveForLater = useCartStore((s) => s.saveForLater);
+  const addItem = useCartStore((s) => s.addItem);
 
   const { addresses, selectedAddressId, selectAddress, addAddress, deleteAddress, setDefault, getSelected } = useAddressStore();
   const { selectedSlotId, slots, selectSlot, getSelected: getSlot } = useDeliveryStore();
@@ -113,6 +117,29 @@ export default function CheckoutPage() {
     setOrderId(id);
     setServerTotal(typeof due === "number" ? due : null);
     setOrderPlaced(true);
+  };
+
+  // Checkout item management (parity with Cart): quantity stepper,
+  // Save for Later, and Remove with an Undo toast so a mistaken tap at
+  // checkout never forces a trip back to the cart page.
+  const handleRemoveCheckoutItem = (item: (typeof items)[number]) => {
+    const snapshot = item;
+    removeItem(item.product.id, item.variantId, item.shade);
+    toast.toast({
+      type: "info",
+      title: "Removed from order",
+      message: item.product.name,
+      duration: 6000,
+      action: {
+        label: "Undo",
+        onClick: () => addItem(snapshot.product, snapshot.quantity, snapshot.variantId, snapshot.shade),
+      },
+    });
+  };
+
+  const handleSaveCheckoutItem = (item: (typeof items)[number]) => {
+    saveForLater(item.product.id, item.variantId ?? "", item.shade ?? "");
+    toast.info("Saved for later", `${item.product.name} moved to Saved items in your cart.`);
   };
 
   const handleCopyOrderId = () => {
@@ -522,21 +549,66 @@ export default function CheckoutPage() {
                       const variant = item.variantId ? item.product.variants?.find((v) => v.id === item.variantId) : null;
                       const mrp = variant?.mrp ?? item.product.mrp;
                       const discount = mrp > unitPrice ? Math.round(((mrp - unitPrice) / mrp) * 100) : 0;
+                      const maxStock = variant?.stockLevel ?? item.product.stockLevel;
+                      const moq = item.product.moq || 1;
                       return (
-                        <div key={`${item.product.id}:${item.variantId || "default"}:${item.shade || ""}`} className="flex gap-3 p-3 rounded-xl bg-[#F8F6FC] border border-[#DDD6EE]/60">
-                          <ProductThumb src={item.product.images[0]} alt={item.product.name} className="h-14 w-14 rounded-lg object-contain bg-[#F0ECF9] flex-shrink-0" />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-micro font-semibold text-[#2D1B69]">{item.product.brand}</p>
-                            <p className="text-caption font-semibold text-[#150726] truncate">{item.product.name}</p>
-                            {variant && <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#F0ECF9] text-tiny font-bold text-[#2D1B69]">{variant.label}</span>}
-                            {item.shade && <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#F0ECF9] text-tiny font-bold text-[#2D1B69] ml-1">{item.shade}</span>}
-                            <div className="flex items-center gap-2 mt-0.5">
-                              <span className="text-caption font-bold text-[#150726]">{formatINR2(unitPrice)}</span>
-                              {discount > 0 && <span className="text-tiny font-bold text-[#E91E63]">{discount}% OFF</span>}
-                              <span className="text-tiny text-[#9B8CB5]">× {item.quantity}</span>
+                        <div key={`${item.product.id}:${item.variantId || "default"}:${item.shade || ""}`} className="p-3 rounded-xl bg-[#F8F6FC] border border-[#DDD6EE]/60">
+                          <div className="flex gap-3">
+                            <ProductThumb src={item.product.images[0]} alt={item.product.name} className="h-14 w-14 rounded-lg object-contain bg-[#F0ECF9] flex-shrink-0" />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-micro font-semibold text-[#2D1B69]">{item.product.brand}</p>
+                              <p className="text-caption font-semibold text-[#150726] truncate">{item.product.name}</p>
+                              {variant && <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#F0ECF9] text-tiny font-bold text-[#2D1B69]">{variant.label}</span>}
+                              {item.shade && <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#F0ECF9] text-tiny font-bold text-[#2D1B69] ml-1">{item.shade}</span>}
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <span className="text-caption font-bold text-[#150726]">{formatINR2(unitPrice)}</span>
+                                {discount > 0 && <span className="text-tiny font-bold text-[#E91E63]">{discount}% OFF</span>}
+                              </div>
+                            </div>
+                            <p className="text-body-sm font-bold text-[#150726] whitespace-nowrap">{formatINR2(unitPrice * item.quantity)}</p>
+                          </div>
+                          {/* Manage this line without leaving checkout */}
+                          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center border border-[#DDD6EE] bg-white rounded-xl overflow-hidden shadow-xs" aria-label={`Quantity for ${item.product.name}`}>
+                              <button
+                                type="button"
+                                aria-label="Decrease quantity"
+                                disabled={item.quantity <= moq}
+                                onClick={() => updateQuantity(item.product.id, Math.max(moq, item.quantity - 1), item.variantId, item.shade)}
+                                className="h-9 w-9 flex items-center justify-center text-[#150726] hover:bg-[#F8F6FC] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                              >
+                                <Minus className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="h-9 w-10 flex items-center justify-center text-body-sm font-extrabold text-[#150726] border-x border-[#DDD6EE] tabular-nums">{item.quantity}</span>
+                              <button
+                                type="button"
+                                aria-label="Increase quantity"
+                                disabled={item.quantity >= maxStock}
+                                onClick={() => updateQuantity(item.product.id, Math.min(maxStock, item.quantity + 1), item.variantId, item.shade)}
+                                className="h-9 w-9 flex items-center justify-center text-[#150726] hover:bg-[#F8F6FC] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleSaveCheckoutItem(item)}
+                                className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-micro font-semibold text-[#9B8CB5] hover:bg-[#F0ECF9] hover:text-[#2D1B69] transition-colors"
+                                aria-label={`Save ${item.product.name} for later`}
+                              >
+                                <Heart className="h-3.5 w-3.5" /> Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveCheckoutItem(item)}
+                                className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-micro font-semibold text-[#E91E63] hover:bg-[#E91E63]/10 transition-colors"
+                                aria-label={`Remove ${item.product.name} from order`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" /> Remove
+                              </button>
                             </div>
                           </div>
-                          <p className="text-body-sm font-bold text-[#150726] whitespace-nowrap">{formatINR2(unitPrice * item.quantity)}</p>
                         </div>
                       );
                     })}
