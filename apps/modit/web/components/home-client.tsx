@@ -338,8 +338,8 @@ export default function HomeClient() {
         <div className="mx-auto w-full max-w-[1600px] lg:w-[84vw] px-4 sm:px-6 pb-3 hidden sm:block relative">
           <NeuralSearch className="w-full" />
         </div>
-        {/* Futuristic Laser Horizon Line */}
-        <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-[#7CB518]/60 via-[#00BCD4]/70 to-transparent" />
+        {/* Single light hairline under the dark header */}
+        <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-[#DDD6EE]/50 to-transparent" />
       </header>
 
       {/* ═══ DELIVERY HEADER — 2028 Cyber Bar ═══ */}

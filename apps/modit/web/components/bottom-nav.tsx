@@ -37,8 +37,8 @@ export function BottomNav() {
       className="fixed bottom-2 inset-x-2 sm:inset-x-4 z-bottomnav mx-auto max-w-md sm:max-w-lg rounded-2xl sm:rounded-3xl bg-[#0b0318]/95 backdrop-blur-2xl border border-white/20 lg:hidden shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8),0_0_25px_-5px_rgba(124,181,24,0.25)] overflow-hidden pb-[env(safe-area-inset-bottom,0px)]"
       style={{ paddingBottom: "max(6px, env(safe-area-inset-bottom))" }}
     >
-      {/* Top Laser Horizon Hairline */}
-      <div className="h-[1.5px] w-full bg-gradient-to-r from-transparent via-[#7CB518] via-[#00BCD4] to-transparent opacity-85" />
+      {/* Single light hairline along the top edge */}
+      <div className="h-[1.5px] w-full bg-gradient-to-r from-transparent via-[#DDD6EE]/50 to-transparent" />
 
       <div className="grid grid-cols-4 gap-1 w-full px-2 pt-2 pb-1">
         {NAV_ITEMS.map((item) => {
