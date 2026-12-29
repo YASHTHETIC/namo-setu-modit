@@ -694,11 +694,22 @@ export default function CheckoutPage() {
                 deliverySlot={slot?.id}
                 clientReference={attemptKeyRef.current ?? undefined}
               />
-              {!selectedAddr && (
+              {/* Always-visible next-step hint: Place Order is disabled
+                  until an address is selected (and GSTIN, if typed, is valid).
+                  Users must never face a pale button with no explanation. */}
+              {!selectedAddr ? (
                 <p className="mt-2 text-center text-micro font-bold text-[#9B8CB5]">
                   Select or add a delivery address above to proceed to payment
                 </p>
-              )}
+              ) : gstinError ? (
+                <p className="mt-2 text-center text-micro font-bold text-[#E91E63]">
+                  Fix the GSTIN above (or clear it) to place this order
+                </p>
+              ) : selectedAddr && !addrServiceable ? (
+                <p className="mt-2 text-center text-micro font-bold text-[#B45309]">
+                  This pincode is outside 60-min express zones — choose a scheduled slot above or contact support
+                </p>
+              ) : null}
             </div>
           </div>
         </div>
