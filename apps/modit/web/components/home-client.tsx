@@ -11,7 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { clearAccessToken } from "@/lib/auth";
 import { useCurrentUser } from "@/lib/use-current-user";
 import { ModitLogo } from "@/components/modit-logo";
-import { RecentlyViewed } from "@/components/recently-viewed";
+// RecentlyViewed is below the fold — lazy chunk (see AiProjectKitsSection).
 import { useRecentlyViewed } from "@/lib/recently-viewed";
 import { FlashDeals } from "@/components/flash-deals";
 import { usePincode } from "@/lib/pincode-context";
@@ -25,7 +25,9 @@ import { useHideOnScroll } from "@/lib/use-hide-on-scroll";
 import { Reveal } from "@/components/reveal";
 import { Tilt3D } from "@/components/fx";
 import { StickyCartBar } from "@/widgets/sticky-cart-bar";
-import { CartDrawer } from "@/widgets/cart-drawer";
+// CartDrawer is also lazily mounted by the global shell — alias the same
+// lazy chunk here instead of a second static import on the home bundle.
+const CartDrawer = dynamic(() => import("@/widgets/cart-drawer").then((m) => m.CartDrawer), { ssr: false });
 import { useCartUi } from "@/lib/cart-ui";
 import { useProducts, useSearchProducts, type Product } from "@/lib/api-hooks";
 import { useNearestWarehouse } from "@/lib/modit-api";
@@ -41,6 +43,10 @@ import dynamic from "next/dynamic";
 const AiProjectKitsSection = dynamic(() => import("@/components/ai-project-kits").then((m) => m.AiProjectKitsSection), {
   ssr: false,
   loading: () => <div className="min-h-[320px] rounded-3xl bg-[#F0ECF9] animate-pulse" aria-hidden="true" />,
+});
+
+const RecentlyViewed = dynamic(() => import("@/components/recently-viewed").then((m) => m.RecentlyViewed), {
+  ssr: false,
 });
 
 

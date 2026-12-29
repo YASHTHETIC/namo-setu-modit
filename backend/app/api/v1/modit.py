@@ -5,7 +5,7 @@ import pathlib
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response, status
 from fastapi.responses import JSONResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -336,7 +336,10 @@ async def add_product_image(product_id: str, payload: ProductImageCreate, db: As
 
 # Categories
 @router.get("/categories", response_model=list[CategoryRead])
-async def list_categories(db: AsyncSession = Depends(get_db)) -> list[dict]:
+async def list_categories(response: Response, db: AsyncSession = Depends(get_db)) -> list[dict]:
+    # Lookup dictionaries are fetched on every page load; HTTP-cache briefly
+    # (counts lag ≤60s, names are stable) to cut DB hits and repeat-load time.
+    response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
     """List all categories with live product counts."""
     counts = dict(
         (
@@ -383,7 +386,8 @@ async def update_category(category_id: str, payload: CategoryUpdate, db: AsyncSe
 
 # Subcategories
 @router.get("/subcategories", response_model=list[SubCategoryRead])
-async def list_subcategories(category_id: str | None = None, db: AsyncSession = Depends(get_db)) -> list[SubCategory]:
+async def list_subcategories(response: Response, category_id: str | None = None, db: AsyncSession = Depends(get_db)) -> list[SubCategory]:
+    response.headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=600"
     """List subcategories."""
     stmt = select(SubCategory).where(SubCategory.is_active.is_(True), SubCategory.deleted_at.is_(None))
     if category_id:
@@ -418,7 +422,8 @@ async def update_subcategory(subcategory_id: str, payload: SubCategoryUpdate, db
 
 # Brands
 @router.get("/brands", response_model=list[BrandRead])
-async def list_brands(db: AsyncSession = Depends(get_db)) -> list[Brand]:
+async def list_brands(response: Response, db: AsyncSession = Depends(get_db)) -> list[Brand]:
+    response.headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=600"
     """List all brands."""
     result = await db.execute(select(Brand).where(Brand.is_active.is_(True), Brand.deleted_at.is_(None)).order_by(Brand.name.asc()))
     return result.scalars().all()
@@ -436,7 +441,8 @@ async def create_brand(payload: BrandCreate, db: AsyncSession = Depends(get_db))
 
 # Units
 @router.get("/units", response_model=list[UnitRead])
-async def list_units(db: AsyncSession = Depends(get_db)) -> list[Unit]:
+async def list_units(response: Response, db: AsyncSession = Depends(get_db)) -> list[Unit]:
+    response.headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=600"
     """List all units."""
     result = await db.execute(select(Unit).where(Unit.is_active.is_(True), Unit.deleted_at.is_(None)).order_by(Unit.name.asc()))
     return result.scalars().all()

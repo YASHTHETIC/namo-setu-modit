@@ -18,7 +18,11 @@ import { useDisplayProducts } from "@/lib/pricing";
 import { useRotatingText, SEARCH_HINTS } from "@/lib/use-rotating-text";
 import { ModitLogo } from "@/components/modit-logo";
 import { BottomNav } from "@/components/bottom-nav";
-import { CartDrawer } from "@/widgets/cart-drawer";
+import dynamic from "next/dynamic";
+
+// Cart drawer is on-demand UI mounted on every page — lazy chunk so its
+// code (quantity/preferences logic) doesn't weigh down first load.
+const CartDrawer = dynamic(() => import("@/widgets/cart-drawer").then((m) => m.CartDrawer), { ssr: false });
 import { useCartUi } from "@/lib/cart-ui";
 import { ComparisonBar } from "@/components/comparison-bar";
 import { PushNotificationPrompt } from "@/components/push-notification-prompt";
