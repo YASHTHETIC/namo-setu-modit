@@ -2,7 +2,7 @@
 
 import { useState, useRef, useCallback, useEffect, MouseEvent } from "react";
 import Image from "next/image";
-import { Heart, Share2, Check, Package, RotateCw, Maximize2 } from "lucide-react";
+import { Heart, Share2, Check, Package, RotateCw, Maximize2, MessageCircle, Link2 } from "lucide-react";
 
 interface ProductZoom3DViewerProps {
   images: string[];
@@ -13,6 +13,8 @@ interface ProductZoom3DViewerProps {
   toggleWishlist: () => void;
   shared: boolean;
   handleShare: () => void;
+  onCopyShare?: () => void;
+  whatsappShareUrl?: string;
   onOpenLightbox: () => void;
   isPaintProduct?: boolean;
   selectedShadeColor?: string | null;
@@ -30,12 +32,15 @@ export function ProductZoom3DViewer({
   toggleWishlist,
   shared,
   handleShare,
+  onCopyShare,
+  whatsappShareUrl,
   onOpenLightbox,
   isPaintProduct = false,
   selectedShadeColor = null,
   selectedShadeName = null,
 }: ProductZoom3DViewerProps) {
   const [revolve, setRevolve] = useState(false);
+  const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [tilt, setTilt] = useState<{ rx: number; ry: number }>({ rx: 0, ry: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
@@ -243,17 +248,77 @@ export function ProductZoom3DViewer({
           >
             <Heart className={`h-5 w-5 ${wishlisted ? "fill-[#E91E63]" : ""}`} />
           </button>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              handleShare();
-            }}
-            title="Share this product"
-            aria-label="Share this product"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-[var(--text-secondary)] shadow-md backdrop-blur-sm transition-all hover:text-[#2D1B69] active:scale-90 cursor-pointer"
-          >
-            {shared ? <Check className="h-5 w-5 text-[#7CB518]" /> : <Share2 className="h-5 w-5" />}
-          </button>
+          <div className="relative">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                // Touch devices: native share sheet (includes WhatsApp).
+                // Desktop (fine pointer): small menu with WhatsApp deep
+                // link + copy link — desktop Chrome also exposes
+                // navigator.share, so pointer type decides, not API presence.
+                const coarse =
+                  typeof window !== "undefined" &&
+                  typeof window.matchMedia === "function" &&
+                  window.matchMedia("(pointer: coarse)").matches;
+                if (coarse && typeof navigator !== "undefined" && "share" in navigator) {
+                  handleShare();
+                } else {
+                  setShareMenuOpen((v) => !v);
+                }
+              }}
+              title="Share this product"
+              aria-label="Share this product"
+              aria-expanded={shareMenuOpen}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-[var(--text-secondary)] shadow-md backdrop-blur-sm transition-all hover:text-[#2D1B69] active:scale-90 cursor-pointer"
+            >
+              {shared ? <Check className="h-5 w-5 text-[#7CB518]" /> : <Share2 className="h-5 w-5" />}
+            </button>
+            {shareMenuOpen && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Close share menu"
+                  onClick={() => setShareMenuOpen(false)}
+                  className="fixed inset-0 z-30 cursor-default bg-transparent"
+                />
+                <div className="absolute right-0 top-[calc(100%+8px)] z-40 w-56 rounded-2xl border border-[#DDD6EE] bg-white p-2 shadow-xl shadow-black/10 animate-[fadeIn_0.15s_ease-out]">
+                  {whatsappShareUrl && (
+                    <a
+                      href={whatsappShareUrl}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      onClick={() => setShareMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 hover:bg-[#F0F9E8] transition-colors"
+                    >
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#7CB518] text-white">
+                        <MessageCircle className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-caption font-bold text-[#150726]">WhatsApp</span>
+                        <span className="block truncate text-tiny text-[#9B8CB5]">Send product + price</span>
+                      </span>
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onCopyShare?.();
+                      setShareMenuOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left hover:bg-[#F8F6FC] transition-colors cursor-pointer"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F0ECF9] text-[#2D1B69]">
+                      <Link2 className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-caption font-bold text-[#150726]">Copy link</span>
+                      <span className="block truncate text-tiny text-[#9B8CB5]">modit.in product page</span>
+                    </span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
         {shared && (

@@ -29,6 +29,7 @@ import { ProductCard3D } from "@/components/product-card-3d";
 import { haptic } from "@/lib/haptics";
 import { MessageSquareQuote, Bell } from "lucide-react";
 import { useStockAlertStore } from "@/lib/stock-alert-store";
+import { buildProductShareText, buildWhatsAppShareUrl } from "@/lib/share-product";
 import { notifyOrderEvent } from "@/lib/order-notifications";
 
 const CATEGORY_ACCENTS: Record<string, string> = {
@@ -295,6 +296,16 @@ export default function ProductDetailPage({
         )
         .reduce((s, i) => s + i.quantity, 0);
 
+  const handleCopyShare = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setShared(true);
+      setTimeout(() => setShared(false), 2000);
+    } catch {
+      /* clipboard unavailable */
+    }
+  }, []);
+
   const handleShare = useCallback(async () => {
     if (!product) return;
     const url = window.location.href;
@@ -306,14 +317,8 @@ export default function ProductDetailPage({
       }
       return;
     }
-    try {
-      await navigator.clipboard.writeText(url);
-      setShared(true);
-      setTimeout(() => setShared(false), 2000);
-    } catch {
-      /* clipboard unavailable */
-    }
-  }, [product]);
+    await handleCopyShare();
+  }, [product, handleCopyShare]);
 
   const activeVariant = useMemo(() => {
     if (!product?.variants || !activeVariantId) return null;
@@ -322,6 +327,17 @@ export default function ProductDetailPage({
 
   const displayPrice = activeVariant?.price ?? product?.price ?? 0;
   const displayMrp = activeVariant?.mrp ?? product?.mrp ?? 0;
+  // WhatsApp share text carries the variant-aware live price (quote-ready).
+  const shareText = useMemo(() => {
+    if (!product || !mounted || displayPrice <= 0) return "";
+    return buildProductShareText({
+      name: product.name,
+      price: displayPrice,
+      mrp: displayMrp,
+      url: window.location.href,
+    });
+  }, [product, mounted, displayPrice, displayMrp]);
+  const whatsappShareUrl = shareText ? buildWhatsAppShareUrl(shareText) : undefined;
   const displayUnit = activeVariant?.unit ?? product?.unit ?? "";
   const displayDiscount = activeVariant?.discount ?? product?.discount ?? 0;
   const displayStock = activeVariant?.stockLevel ?? product?.stockLevel ?? 0;
@@ -402,6 +418,8 @@ export default function ProductDetailPage({
               toggleWishlist={toggleWishlist}
               shared={shared}
               handleShare={handleShare}
+              onCopyShare={handleCopyShare}
+              whatsappShareUrl={whatsappShareUrl}
               onOpenLightbox={() => setLightboxOpen(true)}
               isPaintProduct={hasShadeOptions}
               selectedShadeColor={
