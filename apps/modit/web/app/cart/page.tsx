@@ -18,6 +18,7 @@ import {
   Plus,
   Check,
   Sparkles,
+  MessageCircle,
 } from "lucide-react";
 import { useCartStore, getBulkUnitPrice, isBulkApplied, getLiveUnitPrice, type SavedItem } from "@/lib/cart-store";
 import { useHideOnScroll } from "@/lib/use-hide-on-scroll";
@@ -29,6 +30,7 @@ import { formatINR, productLink } from "@/lib/utils";
 import { Reveal } from "@/components/reveal";
 import { VariantOptionsModal } from "@/components/variant-options-modal";
 import { SwipeRow } from "@/components/swipe-row";
+import { buildCartShareText, buildWhatsAppShareUrl } from "@/lib/share-cart";
 
 function SavedItemsSection({
   savedItems,
@@ -523,6 +525,29 @@ export default function CartPage() {
                     Place Order →
                   </button>
                 </Link>
+
+                {/* WhatsApp quote: forward this cart (items + total) for approval */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const text = buildCartShareText(
+                      items.map((item) => ({
+                        name: resolveProduct(item.product).name,
+                        quantity: item.quantity,
+                        unitPrice: getBulkUnitPrice(item),
+                      })),
+                      {
+                        total: grandTotal,
+                        savings: totalSavings,
+                        url: `${window.location.origin}/cart`,
+                      },
+                    );
+                    window.open(buildWhatsAppShareUrl(text), "_blank", "noopener,noreferrer");
+                  }}
+                  className="mt-2.5 flex w-full h-11 items-center justify-center gap-2 rounded-xl border-2 border-[#7CB518] bg-white text-body-sm font-extrabold text-[#5A8010] transition-all hover:bg-[#F0F9E8] active:scale-[0.98] cursor-pointer"
+                >
+                  <MessageCircle className="h-5 w-5" /> Send Quote on WhatsApp
+                </button>
 
                 <div className="mt-4 pt-3 border-t border-[#DDD6EE]/60 space-y-2">
                   <div className="flex items-center gap-2 text-micro text-[#9B8CB5]">
